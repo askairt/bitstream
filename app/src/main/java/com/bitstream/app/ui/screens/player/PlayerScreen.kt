@@ -1991,69 +1991,134 @@ fun PlayerScreen(
                     }
                 )
                 Spacer(Modifier.height(10.dp))
-                // Primary actions: only the most-used controls sit on the bar so
-                // it never buries the video. Everything else lives in the More
-                // sheet, opened from the trailing chip.
+                // One tidy, scrollable row of actions with a pinned More chip for
+                // the few rarely-used tools. Nothing sits on the screen edges, so
+                // the video stays clear.
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_cc,
-                        label = activeSubtitle?.take(14) ?: "CC",
-                        active = activeSubtitle != null
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        pauseForSheet()
-                        showSubtitleSheet = true
-                        bumpControls()
-                    }
-                    if (audioEntries.size > 1) {
                         OptionChip(
-                            icon = R.drawable.ic_player_audio,
-                            label = activeAudio?.take(12) ?: s.audio,
-                            active = false
-                        ) {
-                            showAudioSheet = true
-                            bumpControls()
-                        }
-                    }
-                    // Delay only applies to the side-loaded track that is active
-                    // (embedded tracks can't be offset), like CloudStream.
-                    if (selectedSideSubtitleUrl != null) {
-                        OptionChip(
-                            icon = R.drawable.ic_player_sync,
-                            label = if (subOffset == 0L) s.subtitleSync else subtitleOffsetText(subOffset),
-                            active = subOffset != 0L || showSyncSheet
+                            icon = R.drawable.ic_player_cc,
+                            label = activeSubtitle?.take(14) ?: "CC",
+                            active = activeSubtitle != null
                         ) {
                             pauseForSheet()
-                            syncEditMs = subOffset
-                            showSyncSheet = true
+                            showSubtitleSheet = true
                             bumpControls()
                         }
-                    }
-                    if (videoHeights.size > 1) {
+                        if (audioEntries.size > 1) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_audio,
+                                label = activeAudio?.take(12) ?: s.audio,
+                                active = false
+                            ) {
+                                showAudioSheet = true
+                                bumpControls()
+                            }
+                        }
+                        // Delay only applies to the side-loaded track that is active
+                        // (embedded tracks can't be offset), like CloudStream.
+                        if (selectedSideSubtitleUrl != null) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_sync,
+                                label = if (subOffset == 0L) s.subtitleSync else subtitleOffsetText(subOffset),
+                                active = subOffset != 0L || showSyncSheet
+                            ) {
+                                pauseForSheet()
+                                syncEditMs = subOffset
+                                showSyncSheet = true
+                                bumpControls()
+                            }
+                        }
                         OptionChip(
-                            icon = R.drawable.ic_player_quality,
-                            label = if (maxHeight > 0) "${maxHeight}p" else s.auto,
-                            active = maxHeight > 0
+                            icon = R.drawable.ic_player_subtitle_style,
+                            label = s.subtitleStyle,
+                            active = showSubtitleStyleSheet
                         ) {
                             pauseForSheet()
-                            showQualitySheet = true
+                            showSubtitleStyleSheet = true
+                            bumpControls()
+                        }
+                        if (videoHeights.size > 1) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_quality,
+                                label = if (maxHeight > 0) "${maxHeight}p" else s.auto,
+                                active = maxHeight > 0
+                            ) {
+                                pauseForSheet()
+                                showQualitySheet = true
+                                bumpControls()
+                            }
+                        }
+                        OptionChip(
+                            icon = R.drawable.ic_player_speed,
+                            label = speedLabel(SPEEDS[speedIndex]),
+                            active = SPEEDS[speedIndex] != 1.0f
+                        ) {
+                            pauseForSheet()
+                            showSpeedSheet = true
+                            bumpControls()
+                        }
+                        OptionChip(
+                            icon = R.drawable.ic_player_volume,
+                            label = s.extra.volumeBoostDb(volumeBoostDb),
+                            active = volumeBoostDb > 0
+                        ) {
+                            pauseForSheet()
+                            showBoostSheet = true
+                            bumpControls()
+                        }
+                        if (episodeList.isNotEmpty()) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_episodes,
+                                label = s.episodes,
+                                active = showEpisodeSheet
+                            ) {
+                                pauseForSheet()
+                                showEpisodeSheet = true
+                                bumpControls()
+                            }
+                        }
+                        if (hasNextEpisode) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_next,
+                                label = s.nextEpisode,
+                                active = false
+                            ) {
+                                playNextEpisode()
+                                bumpControls()
+                            }
+                        }
+                        if (apiName != null && !currentData.isNullOrBlank()) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_sources,
+                                label = s.source,
+                                active = false
+                            ) {
+                                pauseForSheet()
+                                loadSources(reload = false)
+                                showSourceSheet = true
+                                bumpControls()
+                            }
+                        }
+                        OptionChip(
+                            icon = R.drawable.ic_player_aspect,
+                            label = ASPECT_LABELS[aspectIndex],
+                            active = aspectIndex != 0
+                        ) {
+                            aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
                             bumpControls()
                         }
                     }
-                    OptionChip(
-                        icon = R.drawable.ic_player_speed,
-                        label = speedLabel(SPEEDS[speedIndex]),
-                        active = SPEEDS[speedIndex] != 1.0f
-                    ) {
-                        pauseForSheet()
-                        showSpeedSheet = true
-                        bumpControls()
-                    }
+                    Spacer(Modifier.width(8.dp))
                     OptionChip(
                         icon = R.drawable.ic_player_more,
                         label = s.extra.moreActions,
@@ -2550,9 +2615,8 @@ fun PlayerScreen(
     }
 
     if (showMoreSheet) {
-        // Secondary actions live here so the player screen stays clear. Picking an
-        // item closes this sheet; when it opens another sheet the pause is kept
-        // until that sheet closes (pauseForSheet is already held).
+        // Only the rarely-used tools live here, so the video stays clear on the
+        // sides. Picking an item closes the sheet and resumes playback.
         val closeAndResume = {
             showMoreSheet = false
             resumeAfterSheetIfNeeded()
@@ -2563,85 +2627,6 @@ fun PlayerScreen(
             subtitle = playingTitle,
             onClose = closeAndResume
         ) {
-            if (apiName != null && !currentData.isNullOrBlank()) {
-                MoreActionRow(R.drawable.ic_player_sources, s.source) {
-                    showMoreSheet = false
-                    loadSources(reload = false)
-                    showSourceSheet = true
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (episodeList.isNotEmpty()) {
-                MoreActionRow(R.drawable.ic_player_episodes, s.episodes) {
-                    showMoreSheet = false
-                    showEpisodeSheet = true
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (hasNextEpisode) {
-                MoreActionRow(R.drawable.ic_player_next, s.nextEpisode) {
-                    closeAndResume()
-                    playNextEpisode()
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (selectedSideSubtitleUrl != null) {
-                MoreActionRow(
-                    R.drawable.ic_player_sync,
-                    s.subtitleSync,
-                    if (subOffset == 0L) null else subtitleOffsetText(subOffset)
-                ) {
-                    showMoreSheet = false
-                    syncEditMs = subOffset
-                    showSyncSheet = true
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            MoreActionRow(R.drawable.ic_player_subtitle_style, s.subtitleStyle) {
-                showMoreSheet = false
-                showSubtitleStyleSheet = true
-            }
-            Spacer(Modifier.height(8.dp))
-            MoreActionRow(
-                R.drawable.ic_player_volume,
-                s.extra.volumeBoost,
-                s.extra.volumeBoostDb(volumeBoostDb)
-            ) {
-                showMoreSheet = false
-                showBoostSheet = true
-            }
-            Spacer(Modifier.height(8.dp))
-            MoreActionRow(
-                R.drawable.ic_player_aspect,
-                s.extra.aspectRatio,
-                ASPECT_LABELS[aspectIndex]
-            ) {
-                aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
-                showMoreSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Spacer(Modifier.height(8.dp))
-                MoreActionRow(R.drawable.ic_player_pip, s.extra.pictureInPicture) {
-                    showMoreSheet = false
-                    resumeAfterSheetIfNeeded()
-                    enterPip()
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            MoreActionRow(
-                R.drawable.ic_player_sleep,
-                s.extra.sleepTimer,
-                when {
-                    sleepEndOfEpisode -> s.extra.sleepTimerEnd
-                    sleepRemainingMs > 0 -> sleepLabel(s.extra, sleepRemainingMs)
-                    else -> null
-                }
-            ) {
-                showMoreSheet = false
-                showSleepSheet = true
-            }
-            Spacer(Modifier.height(8.dp))
             MoreActionRow(
                 R.drawable.ic_player_download,
                 when {
@@ -2670,6 +2655,28 @@ fun PlayerScreen(
                     }
                 }
                 closeAndResume()
+            }
+            Spacer(Modifier.height(8.dp))
+            MoreActionRow(
+                R.drawable.ic_player_sleep,
+                s.extra.sleepTimer,
+                when {
+                    sleepEndOfEpisode -> s.extra.sleepTimerEnd
+                    sleepRemainingMs > 0 -> sleepLabel(s.extra, sleepRemainingMs)
+                    else -> null
+                }
+            ) {
+                // The sleep sheet resumes playback on its own close.
+                showMoreSheet = false
+                showSleepSheet = true
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Spacer(Modifier.height(8.dp))
+                MoreActionRow(R.drawable.ic_player_pip, s.extra.pictureInPicture) {
+                    showMoreSheet = false
+                    resumeAfterSheetIfNeeded()
+                    enterPip()
+                }
             }
             Spacer(Modifier.height(8.dp))
             MoreActionRow(R.drawable.ic_player_external, s.extra.externalPlayer) {

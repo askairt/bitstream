@@ -373,7 +373,6 @@ data class BitStringsExtra(
     val downloadsProgress: (Int) -> String = { pct -> "$pct%" },
     val downloading: (Int) -> String = { pct -> "Downloading $pct%" },
     val moreActions: String = "More",
-    val aspectRatio: String = "Aspect ratio",
     val pictureInPicture: String = "Picture in picture"
 )
 

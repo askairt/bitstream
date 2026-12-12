@@ -52,7 +52,6 @@ private val EXTRA_ID = BitStringsExtra(
     downloadsProgress = { pct -> "${pct} persen" },
     downloading = { pct -> "Mengunduh ${pct} persen" },
     moreActions = "Lainnya",
-    aspectRatio = "Rasio aspek",
     pictureInPicture = "Gambar dalam gambar",
     episodeNotifications = "Notifikasi episode baru",
     episodeNotificationsDesc = "Memberi tahu saat seri di daftarmu tayang episode baru.",
