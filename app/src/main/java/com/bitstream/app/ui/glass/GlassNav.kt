@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -59,6 +60,13 @@ private val GlassIndicator = Color.White.copy(alpha = 0.16f)
 private val GlassSolidFallback = Color(0xF212141A)
 
 /**
+ * The nav pill is a touch more transparent than the flat glass surfaces, so the
+ * blurred page behind it stays visible (this is what makes it read as glass on
+ * dark screens such as Home, where the content behind is mostly flat).
+ */
+private val GlassNavTint = Color(0xFF0B0D12).copy(alpha = 0.34f)
+
+/**
  * Floating liquid-glass navigation pill.
  *
  * When RenderEffect is available (Android 12+) the bar draws a real blurred,
@@ -80,7 +88,7 @@ fun BitGlassNavigationBar(
 ) {
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
-    val blurPx = with(density) { 20.dp.toPx() }
+    val blurPx = with(density) { 26.dp.toPx() }
 
     val glassModifier = if (isRenderEffectSupported()) {
         Modifier.drawBackdrop(
@@ -91,13 +99,24 @@ fun BitGlassNavigationBar(
                 // Slight refraction (lens) so the bar reads as glass bending the
                 // content behind it, not a flat frosted panel. Only on Android 13+.
                 lens(
-                    refractionHeight = with(density) { 8.dp.toPx() },
-                    refractionAmount = with(density) { 2.dp.toPx() }
+                    refractionHeight = with(density) { 10.dp.toPx() },
+                    refractionAmount = with(density) { 3.dp.toPx() }
                 )
             },
             highlight = { Highlight.Default },
             shadow = { Shadow.Default },
-            onDrawSurface = { drawRect(color = GlassTint, size = size) }
+            onDrawSurface = {
+                drawRect(color = GlassNavTint, size = size)
+                // A soft top sheen catches the "light" and makes the surface read
+                // as glass even when the blurred content is a flat dark backdrop.
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.12f),
+                        0.5f to Color.Transparent
+                    ),
+                    size = size
+                )
+            }
         )
     } else {
         Modifier
