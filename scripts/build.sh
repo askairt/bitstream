@@ -89,6 +89,25 @@ GRADLE_ARGS=(
 [ "$CONFIG_CACHE" = 1 ] && GRADLE_ARGS+=("--configuration-cache")
 [ "$UNIVERSAL_ONLY" = 1 ] && GRADLE_ARGS+=("-PbitstreamUniversalOnly=true")
 
+# --- Dex reference (release only) -------------------------------------------
+# The native guard compares classes*.dex against a digest baked in at build
+# time. That digest depends on the dex, which the build itself produces, so a
+# release build reconciles it in a small loop: build, read the digest from the
+# packaged APK, and rebuild with it embedded when it changed.
+GUARD_REF_FILE="$PROJECT_DIR/build/guard/dexref.txt"
+GUARD_REF=""
+if [ "$TYPE" = "release" ] && [ -f "$GUARD_REF_FILE" ]; then
+  GUARD_REF="$(cat "$GUARD_REF_FILE")"
+fi
+
+gradle_build() {
+  local extra=()
+  if [ "$TYPE" = "release" ] && [ -n "$GUARD_REF" ]; then
+    extra+=("-PguardDexRef=$GUARD_REF")
+  fi
+  ./gradlew "${GRADLE_ARGS[@]}" "${extra[@]}"
+}
+
 if [ "$DO_CLEAN" = 1 ]; then
   echo "⚠️  Clean build diminta: ini membuang cache dan lebih lambat."
   ./gradlew :app:clean --console=plain
@@ -98,7 +117,32 @@ fi
 
 echo "▶ Building $TYPE  version=$VERSION  code=$VCODE  $([ "$UNIVERSAL_ONLY" = 1 ] && echo '(universal APK, test build)' || echo '(ABI variants, release)')"
 START=$(date +%s)
-./gradlew "${GRADLE_ARGS[@]}"
+gradle_build
+
+if [ "$TYPE" = "release" ]; then
+  OUTDIR_GUARD="$PROJECT_DIR/app/build/outputs/apk/release"
+  pick_guard_apk() {
+    local f
+    for f in "$OUTDIR_GUARD"/*universal*.apk "$OUTDIR_GUARD"/*.apk; do
+      [ -f "$f" ] && { echo "$f"; return; }
+    done
+  }
+  mkdir -p "$(dirname "$GUARD_REF_FILE")"
+  NEW_REF="$(python3 "$PROJECT_DIR/scripts/guard_ref.py" "$(pick_guard_apk)")"
+  for attempt in 1 2; do
+    [ "$NEW_REF" = "$GUARD_REF" ] && break
+    GUARD_REF="$NEW_REF"
+    printf '%s' "$GUARD_REF" > "$GUARD_REF_FILE"
+    echo "  dex reference changed; rebuilding with it (pass $attempt)"
+    gradle_build
+    NEW_REF="$(python3 "$PROJECT_DIR/scripts/guard_ref.py" "$(pick_guard_apk)")"
+  done
+  if [ "$NEW_REF" != "$GUARD_REF" ]; then
+    echo "✗ Dex reference did not stabilize; aborting." >&2
+    exit 1
+  fi
+  printf '%s' "$GUARD_REF" > "$GUARD_REF_FILE"
+fi
 ELAPSED=$(( $(date +%s) - START ))
 
 # --- Collect + sign ----------------------------------------------------------
