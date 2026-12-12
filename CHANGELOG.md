@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-0233
+
+### Changed: controls spread across the bar and side rails
+- The bottom bar keeps the actions that belong together (quality, source, next
+  episode, episodes). Subtitles and audio (CC, audio, subtitle delay, subtitle
+  style) sit in a rail on the left edge, and the short playback settings (speed,
+  volume boost, aspect ratio) in a rail on the right edge, both vertically
+  centred.
+
+### Fixed: glass nav on Home
+- The navigation pill looked like a solid dark panel on Home, where the content
+  behind it is often flat. The blur is stronger (26dp), the tint lighter (34%)
+  so the blurred page stays visible, refraction is a touch stronger, and a soft
+  top sheen makes the surface read as glass even over low-detail content.
+
 ## 2026.12.13-0200
 
 ### Changed: calmer player controls
