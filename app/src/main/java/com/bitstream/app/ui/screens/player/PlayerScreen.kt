@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -55,7 +54,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -682,6 +680,7 @@ fun PlayerScreen(
     var showEpisodeSheet by remember { mutableStateOf(false) }
     var showBoostSheet by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
+    var showMoreSheet by remember { mutableStateOf(false) }
     // Sleep timer: ms still left to play before pausing. 0 = off.
     var sleepRemainingMs by remember { mutableLongStateOf(0L) }
     // True = stop when the current episode finishes instead of a fixed countdown.
@@ -1435,9 +1434,9 @@ fun PlayerScreen(
     // Keyed on controlsEpoch (bumped whenever the controls are shown) instead of
     // controlsVisible, so the screen body does not subscribe to the visibility
     // flag; reading it inside the block is not a composition read.
-    LaunchedEffect(controlsEpoch, isPlaying, playbackError, controlsTimeoutSec, showSyncSheet, showEpisodeSheet) {
+    LaunchedEffect(controlsEpoch, isPlaying, playbackError, controlsTimeoutSec, showSyncSheet, showEpisodeSheet, showMoreSheet) {
         if (controlsVisible && isPlaying && playbackError == null && controlsTimeoutSec > 0 &&
-            !showSyncSheet && !showEpisodeSheet
+            !showSyncSheet && !showEpisodeSheet && !showMoreSheet
         ) {
             delay(controlsTimeoutSec * 1000L)
             controlsVisible = false
@@ -1992,7 +1991,9 @@ fun PlayerScreen(
                     }
                 )
                 Spacer(Modifier.height(10.dp))
-                // Primary actions, centered under the seek bar.
+                // Primary actions: only the most-used controls sit on the bar so
+                // it never buries the video. Everything else lives in the More
+                // sheet, opened from the trailing chip.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2027,28 +2028,9 @@ fun PlayerScreen(
                             label = if (subOffset == 0L) s.subtitleSync else subtitleOffsetText(subOffset),
                             active = subOffset != 0L || showSyncSheet
                         ) {
-                            if (showSyncSheet) {
-                                showSyncSheet = false
-                                resumeAfterSheetIfNeeded()
-                            } else {
-                                // Pause while syncing, like CloudStream: the cues
-                                // cannot track playback cleanly while it runs.
-                                pauseForSheet()
-                                syncEditMs = subOffset
-                                showSyncSheet = true
-                                bumpControls()
-                            }
-                        }
-                    }
-                    if (apiName != null && !currentData.isNullOrBlank()) {
-                        OptionChip(
-                            icon = R.drawable.ic_player_sources,
-                            label = s.source,
-                            active = false
-                        ) {
                             pauseForSheet()
-                            loadSources(reload = false)
-                            showSourceSheet = true
+                            syncEditMs = subOffset
+                            showSyncSheet = true
                             bumpControls()
                         }
                     }
@@ -2073,156 +2055,20 @@ fun PlayerScreen(
                         bumpControls()
                     }
                     OptionChip(
-                        icon = R.drawable.ic_player_subtitle_style,
-                        label = s.subtitleStyle,
-                        active = showSubtitleStyleSheet
+                        icon = R.drawable.ic_player_more,
+                        label = s.extra.moreActions,
+                        active = showMoreSheet
                     ) {
                         pauseForSheet()
-                        showSubtitleStyleSheet = true
-                        bumpControls()
-                    }
-                    OptionChip(
-                        icon = R.drawable.ic_player_volume,
-                        label = s.extra.volumeBoostDb(volumeBoostDb),
-                        active = volumeBoostDb > 0
-                    ) {
-                        pauseForSheet()
-                        showBoostSheet = true
+                        showMoreSheet = true
                         bumpControls()
                     }
                 }
             }
         }
 
-        // Right rail: secondary actions.
-        AnimatedVisibility(
-            visible = controlsVisible && !locked && !showSyncSheet,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(end = 16.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 340.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (episodeList.isNotEmpty()) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_episodes,
-                        label = s.episodes,
-                        active = showEpisodeSheet
-                    ) {
-                        pauseForSheet()
-                        showEpisodeSheet = true
-                        bumpControls()
-                    }
-                }
-                if (hasNextEpisode) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_next,
-                        label = s.nextEpisode,
-                        active = false
-                    ) {
-                        playNextEpisode()
-                        bumpControls()
-                    }
-                }
-                OptionChip(
-                    icon = R.drawable.ic_player_external,
-                    label = s.extra.externalPlayer,
-                    active = false
-                ) {
-                    openInExternalPlayer()
-                    bumpControls()
-                }
-                OptionChip(
-                    icon = R.drawable.ic_player_sleep,
-                    label = when {
-                        sleepEndOfEpisode -> s.extra.sleepTimerEnd
-                        sleepRemainingMs > 0 -> sleepLabel(s.extra, sleepRemainingMs)
-                        else -> s.extra.sleepTimer
-                    },
-                    active = sleepEndOfEpisode || sleepRemainingMs > 0
-                ) {
-                    pauseForSheet()
-                    showSleepSheet = true
-                    bumpControls()
-                }
-                // Offline download of the current source. The label reflects the
-                // live media3 state: Download, Downloading x%, or Downloaded.
-                OptionChip(
-                    icon = R.drawable.ic_player_download,
-                    label = when {
-                        downloadState == Download.STATE_COMPLETED -> s.extra.downloaded
-                        downloadState == Download.STATE_QUEUED ||
-                            downloadState == Download.STATE_DOWNLOADING ->
-                            s.extra.downloading(downloadPercent)
-                        else -> s.extra.download
-                    },
-                    active = downloadState == Download.STATE_COMPLETED
-                ) {
-                    when (downloadState) {
-                        Download.STATE_COMPLETED -> {
-                            OfflineStore.remove(context, variant.url)
-                            downloadState = Download.STATE_STOPPED
-                        }
-                        Download.STATE_QUEUED,
-                        Download.STATE_DOWNLOADING -> {
-                            // Tap while in flight cancels the download.
-                            OfflineStore.remove(context, variant.url)
-                            downloadState = Download.STATE_STOPPED
-                        }
-                        else -> {
-                            OfflineStore.enqueue(
-                                context,
-                                variant.url,
-                                OfflineStore.mimeForType(variant.type),
-                                title
-                            )
-                            downloadState = Download.STATE_QUEUED
-                        }
-                    }
-                    bumpControls()
-                }
-            }
-        }
-
-        // Left rail: aspect ratio and picture-in-picture.
-        AnimatedVisibility(
-            visible = controlsVisible && !locked,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(start = 16.dp)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.Start,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OptionChip(
-                    icon = R.drawable.ic_player_aspect,
-                    label = ASPECT_LABELS[aspectIndex],
-                    active = aspectIndex != 0
-                ) {
-                    aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
-                    bumpControls()
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_pip,
-                        label = "PiP",
-                        active = false
-                    ) { enterPip() }
-                }
-            }
-        }
+        // Secondary actions no longer sit on the screen edges: they live in the
+        // More sheet opened from the bottom bar, so the video stays uncovered.
 
     }
 
@@ -2702,6 +2548,136 @@ fun PlayerScreen(
             }
         }
     }
+
+    if (showMoreSheet) {
+        // Secondary actions live here so the player screen stays clear. Picking an
+        // item closes this sheet; when it opens another sheet the pause is kept
+        // until that sheet closes (pauseForSheet is already held).
+        val closeAndResume = {
+            showMoreSheet = false
+            resumeAfterSheetIfNeeded()
+        }
+        PickerOverlay(
+            windowInsets = rememberSymmetricSafeDrawing(),
+            title = s.extra.moreActions,
+            subtitle = playingTitle,
+            onClose = closeAndResume
+        ) {
+            if (apiName != null && !currentData.isNullOrBlank()) {
+                MoreActionRow(R.drawable.ic_player_sources, s.source) {
+                    showMoreSheet = false
+                    loadSources(reload = false)
+                    showSourceSheet = true
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (episodeList.isNotEmpty()) {
+                MoreActionRow(R.drawable.ic_player_episodes, s.episodes) {
+                    showMoreSheet = false
+                    showEpisodeSheet = true
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (hasNextEpisode) {
+                MoreActionRow(R.drawable.ic_player_next, s.nextEpisode) {
+                    closeAndResume()
+                    playNextEpisode()
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (selectedSideSubtitleUrl != null) {
+                MoreActionRow(
+                    R.drawable.ic_player_sync,
+                    s.subtitleSync,
+                    if (subOffset == 0L) null else subtitleOffsetText(subOffset)
+                ) {
+                    showMoreSheet = false
+                    syncEditMs = subOffset
+                    showSyncSheet = true
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            MoreActionRow(R.drawable.ic_player_subtitle_style, s.subtitleStyle) {
+                showMoreSheet = false
+                showSubtitleStyleSheet = true
+            }
+            Spacer(Modifier.height(8.dp))
+            MoreActionRow(
+                R.drawable.ic_player_volume,
+                s.extra.volumeBoost,
+                s.extra.volumeBoostDb(volumeBoostDb)
+            ) {
+                showMoreSheet = false
+                showBoostSheet = true
+            }
+            Spacer(Modifier.height(8.dp))
+            MoreActionRow(
+                R.drawable.ic_player_aspect,
+                s.extra.aspectRatio,
+                ASPECT_LABELS[aspectIndex]
+            ) {
+                aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
+                showMoreSheet = false
+                resumeAfterSheetIfNeeded()
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Spacer(Modifier.height(8.dp))
+                MoreActionRow(R.drawable.ic_player_pip, s.extra.pictureInPicture) {
+                    showMoreSheet = false
+                    resumeAfterSheetIfNeeded()
+                    enterPip()
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            MoreActionRow(
+                R.drawable.ic_player_sleep,
+                s.extra.sleepTimer,
+                when {
+                    sleepEndOfEpisode -> s.extra.sleepTimerEnd
+                    sleepRemainingMs > 0 -> sleepLabel(s.extra, sleepRemainingMs)
+                    else -> null
+                }
+            ) {
+                showMoreSheet = false
+                showSleepSheet = true
+            }
+            Spacer(Modifier.height(8.dp))
+            MoreActionRow(
+                R.drawable.ic_player_download,
+                when {
+                    downloadState == Download.STATE_COMPLETED -> s.extra.downloaded
+                    downloadState == Download.STATE_QUEUED ||
+                        downloadState == Download.STATE_DOWNLOADING ->
+                        s.extra.downloading(downloadPercent)
+                    else -> s.extra.download
+                }
+            ) {
+                when (downloadState) {
+                    Download.STATE_COMPLETED,
+                    Download.STATE_QUEUED,
+                    Download.STATE_DOWNLOADING -> {
+                        OfflineStore.remove(context, variant.url)
+                        downloadState = Download.STATE_STOPPED
+                    }
+                    else -> {
+                        OfflineStore.enqueue(
+                            context,
+                            variant.url,
+                            OfflineStore.mimeForType(variant.type),
+                            title
+                        )
+                        downloadState = Download.STATE_QUEUED
+                    }
+                }
+                closeAndResume()
+            }
+            Spacer(Modifier.height(8.dp))
+            MoreActionRow(R.drawable.ic_player_external, s.extra.externalPlayer) {
+                closeAndResume()
+                openInExternalPlayer()
+            }
+        }
+    }
 }
 
 /** Human readable sleep-timer countdown, e.g. "15m 12s left". */
@@ -2939,6 +2915,30 @@ private fun OptionChip(
             )
         }
     }
+}
+
+/** One row inside the player's More sheet: icon, label and optional value. */
+@Composable
+private fun MoreActionRow(
+    icon: Int,
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit
+) {
+    PickerRow(
+        title = title,
+        subtitle = subtitle,
+        showChevron = true,
+        leading = {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        },
+        onClick = onClick
+    )
 }
 
 @Composable

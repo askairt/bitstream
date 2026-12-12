@@ -371,7 +371,10 @@ data class BitStringsExtra(
     val downloadsEmpty: String = "No downloads yet. Use the download chip in the player.",
     val downloadsRemove: String = "Remove",
     val downloadsProgress: (Int) -> String = { pct -> "$pct%" },
-    val downloading: (Int) -> String = { pct -> "Downloading $pct%" }
+    val downloading: (Int) -> String = { pct -> "Downloading $pct%" },
+    val moreActions: String = "More",
+    val aspectRatio: String = "Aspect ratio",
+    val pictureInPicture: String = "Picture in picture"
 )
 
 val EnglishStrings = BitStrings(
