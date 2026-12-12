@@ -483,6 +483,15 @@ fun PlayerScreen(
 
     val hasNextEpisode = episodeList.size > 1 && episodeIdx < episodeList.size - 1
 
+    // Header info: for a series show the season/episode number next to the title
+    // and the episode name on the meta line, so it is obvious what is playing.
+    val currentEpisodeRef = episodeList.getOrNull(episodeIdx)
+    val episodeLabel = if (currentSubSeason != null && currentSubEpisode != null) {
+        s.extra.episodeLabel(currentSubSeason, currentSubEpisode)
+    } else null
+    val episodeName = currentEpisodeRef?.title
+        ?.takeIf { it.isNotBlank() && it != title }
+
     // Mirror CloudStream: app OkHttp client (+provider interceptor), real UA.
     val dataSourceFactory = remember(variant) {
         val link = runCatching {
@@ -1908,17 +1917,21 @@ fun PlayerScreen(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     FitTitle(
-                        text = playingTitle,
+                        text = if (episodeLabel != null) "$title · $episodeLabel" else title,
                         color = Color.White,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         minFontSize = 12.sp
                     )
-                    if (resolutionLabel != null || !source.isNullOrBlank()) {
+                    val metaParts = listOfNotNull(
+                        episodeName,
+                        resolutionLabel,
+                        source?.takeIf { it.isNotBlank() }
+                    )
+                    if (metaParts.isNotEmpty()) {
                         Text(
-                            text = listOfNotNull(resolutionLabel, source?.takeIf { it.isNotBlank() })
-                                .joinToString(" • "),
+                            text = metaParts.joinToString(" • "),
                             color = CloudMuted,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
