@@ -7,6 +7,7 @@ import com.bitstream.app.engine.CrashLog
 import com.bitstream.app.engine.Engine
 import com.bitstream.app.engine.EpisodeCheckScheduler
 import com.bitstream.app.engine.Network
+import com.bitstream.app.security.TamperGuard
 import com.lagradost.cloudstream3.CloudStreamApp
 
 class BitstreamApp : Application() {
@@ -17,6 +18,7 @@ class BitstreamApp : Application() {
         CloudStreamApp.init(this)
         Network.apply(this)
         EpisodeCheckScheduler.schedule(this)
+        TamperGuard.start(this)
         Engine.start(this)
     }
 }

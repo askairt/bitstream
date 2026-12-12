@@ -3,6 +3,7 @@ package com.bitstream.app.engine
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.bitstream.app.security.TamperGuard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,8 +59,25 @@ object PlaybackResolver {
 
     private fun key(apiName: String, data: String) = "$apiName\u0000$data"
 
+    /** A session that reports no links and is already finished. */
+    private fun emptySession(): Session {
+        val flow = MutableSharedFlow<PlaybackEvent>(replay = 1, extraBufferCapacity = 1)
+        flow.tryEmit(PlaybackEvent.Done)
+        return Session(
+            ConcurrentHashMap(),
+            ConcurrentHashMap(),
+            flow,
+            Job().apply { complete() },
+            System.currentTimeMillis()
+        )
+    }
+
     /** Opens (or reuses) a resolution session. Never blocks; collection is by the caller. */
     fun session(apiName: String, data: String): Session {
+        // Silent degrade: a tampered install still opens and browses, but never
+        // resolves a playable link.
+        if (TamperGuard.compromised) return emptySession()
+
         val key = key(apiName, data)
         val now = System.currentTimeMillis()
         prune(now)

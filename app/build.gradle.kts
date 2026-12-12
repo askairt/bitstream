@@ -19,6 +19,31 @@ android {
             ?: libs.versions.versionCode.get().toInt()
         versionName = (findProperty("bitstreamVersion") as String?)
             ?: libs.versions.versionName.get()
+
+        // The tamper guard is native code, built only for the ABIs we ship.
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
+        externalNativeBuild {
+            cmake {
+                arguments.add("-DANDROID_STL=c++_static")
+                // Per-build, XOR-obfuscated classes*.dex digest supplied by
+                // scripts/build.sh on release builds.
+                val guardDexRef = (findProperty("guardDexRef") as String?)?.trim().orEmpty()
+                if (guardDexRef.isNotEmpty()) {
+                    arguments.add("-DGUARD_DEX_REF=$guardDexRef")
+                }
+            }
+        }
+    }
+
+    ndkVersion = "27.3.13750724"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildTypes {
