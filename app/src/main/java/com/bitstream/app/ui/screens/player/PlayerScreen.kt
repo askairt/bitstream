@@ -2039,48 +2039,6 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OptionChip(
-                            icon = R.drawable.ic_player_cc,
-                            label = activeSubtitle?.take(14) ?: "CC",
-                            active = activeSubtitle != null
-                        ) {
-                            pauseForSheet()
-                            showSubtitleSheet = true
-                            bumpControls()
-                        }
-                        if (audioEntries.size > 1) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_audio,
-                                label = activeAudio?.take(12) ?: s.audio,
-                                active = false
-                            ) {
-                                showAudioSheet = true
-                                bumpControls()
-                            }
-                        }
-                        // Delay only applies to the side-loaded track that is active
-                        // (embedded tracks can't be offset), like CloudStream.
-                        if (selectedSideSubtitleUrl != null) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_sync,
-                                label = if (subOffset == 0L) s.subtitleSync else subtitleOffsetText(subOffset),
-                                active = subOffset != 0L || showSyncSheet
-                            ) {
-                                pauseForSheet()
-                                syncEditMs = subOffset
-                                showSyncSheet = true
-                                bumpControls()
-                            }
-                        }
-                        OptionChip(
-                            icon = R.drawable.ic_player_subtitle_style,
-                            label = s.subtitleStyle,
-                            active = showSubtitleStyleSheet
-                        ) {
-                            pauseForSheet()
-                            showSubtitleStyleSheet = true
-                            bumpControls()
-                        }
                         if (videoHeights.size > 1) {
                             OptionChip(
                                 icon = R.drawable.ic_player_quality,
@@ -2089,45 +2047,6 @@ fun PlayerScreen(
                             ) {
                                 pauseForSheet()
                                 showQualitySheet = true
-                                bumpControls()
-                            }
-                        }
-                        OptionChip(
-                            icon = R.drawable.ic_player_speed,
-                            label = speedLabel(SPEEDS[speedIndex]),
-                            active = SPEEDS[speedIndex] != 1.0f
-                        ) {
-                            pauseForSheet()
-                            showSpeedSheet = true
-                            bumpControls()
-                        }
-                        OptionChip(
-                            icon = R.drawable.ic_player_volume,
-                            label = s.extra.volumeBoostDb(volumeBoostDb),
-                            active = volumeBoostDb > 0
-                        ) {
-                            pauseForSheet()
-                            showBoostSheet = true
-                            bumpControls()
-                        }
-                        if (episodeList.isNotEmpty()) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_episodes,
-                                label = s.episodes,
-                                active = showEpisodeSheet
-                            ) {
-                                pauseForSheet()
-                                showEpisodeSheet = true
-                                bumpControls()
-                            }
-                        }
-                        if (hasNextEpisode) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_next,
-                                label = s.nextEpisode,
-                                active = false
-                            ) {
-                                playNextEpisode()
                                 bumpControls()
                             }
                         }
@@ -2143,21 +2062,136 @@ fun PlayerScreen(
                                 bumpControls()
                             }
                         }
-                        OptionChip(
-                            icon = R.drawable.ic_player_aspect,
-                            label = ASPECT_LABELS[aspectIndex],
-                            active = aspectIndex != 0
-                        ) {
-                            aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
-                            bumpControls()
+                        if (hasNextEpisode) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_next,
+                                label = s.nextEpisode,
+                                active = false
+                            ) {
+                                playNextEpisode()
+                                bumpControls()
+                            }
+                        }
+                        if (episodeList.isNotEmpty()) {
+                            OptionChip(
+                                icon = R.drawable.ic_player_episodes,
+                                label = s.episodes,
+                                active = showEpisodeSheet
+                            ) {
+                                pauseForSheet()
+                                showEpisodeSheet = true
+                                bumpControls()
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Nothing sits on the screen edges: the few rare tools live in the More
-        // sheet opened from the top-right button.
+        // Tracks and subtitles, on the left edge, vertically centred so they are
+        // reachable without crowding the bottom bar.
+        AnimatedVisibility(
+            visible = controlsVisible && !locked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(start = 16.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OptionChip(
+                    icon = R.drawable.ic_player_cc,
+                    label = "CC",
+                    active = activeSubtitle != null
+                ) {
+                    pauseForSheet()
+                    showSubtitleSheet = true
+                    bumpControls()
+                }
+                if (audioEntries.size > 1) {
+                    OptionChip(
+                        icon = R.drawable.ic_player_audio,
+                        label = s.audio,
+                        active = false
+                    ) {
+                        showAudioSheet = true
+                        bumpControls()
+                    }
+                }
+                // Delay only applies to the side-loaded track that is active
+                // (embedded tracks can't be offset), like CloudStream.
+                if (selectedSideSubtitleUrl != null) {
+                    OptionChip(
+                        icon = R.drawable.ic_player_sync,
+                        label = if (subOffset == 0L) s.subtitleSync else subtitleOffsetText(subOffset),
+                        active = subOffset != 0L || showSyncSheet
+                    ) {
+                        pauseForSheet()
+                        syncEditMs = subOffset
+                        showSyncSheet = true
+                        bumpControls()
+                    }
+                }
+                OptionChip(
+                    icon = R.drawable.ic_player_subtitle_style,
+                    label = s.subtitleStyle,
+                    active = showSubtitleStyleSheet
+                ) {
+                    pauseForSheet()
+                    showSubtitleStyleSheet = true
+                    bumpControls()
+                }
+            }
+        }
+
+        // Short playback settings, on the right edge, vertically centred.
+        AnimatedVisibility(
+            visible = controlsVisible && !locked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(end = 16.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OptionChip(
+                    icon = R.drawable.ic_player_speed,
+                    label = speedLabel(SPEEDS[speedIndex]),
+                    active = SPEEDS[speedIndex] != 1.0f
+                ) {
+                    pauseForSheet()
+                    showSpeedSheet = true
+                    bumpControls()
+                }
+                OptionChip(
+                    icon = R.drawable.ic_player_volume,
+                    label = s.extra.volumeBoostDb(volumeBoostDb),
+                    active = volumeBoostDb > 0
+                ) {
+                    pauseForSheet()
+                    showBoostSheet = true
+                    bumpControls()
+                }
+                OptionChip(
+                    icon = R.drawable.ic_player_aspect,
+                    label = ASPECT_LABELS[aspectIndex],
+                    active = aspectIndex != 0
+                ) {
+                    aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
+                    bumpControls()
+                }
+            }
+        }
+
+        // The few rare tools live in the More sheet opened from the top-right button.
 
     }
 
