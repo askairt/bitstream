@@ -3,6 +3,26 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-0200
+
+### Changed: calmer player controls
+- The player no longer frames the video with three clusters of buttons. The
+  scrolling side rails are gone. The playback controls (subtitles, audio,
+  subtitle delay, subtitle style, quality, speed, volume boost, episodes, next
+  episode, sources, aspect ratio) sit in one tidy bottom row.
+- The rarely-used tools (download, sleep timer, picture-in-picture, play in
+  another app) moved into a More sheet, opened from a small vertical-dots
+  button tucked under the lock on the top-right.
+
+### Added: clear series header
+- The player header now shows the season and episode after the title (for
+  example "Show · S1 E5") with the episode name, resolution and provider on the
+  meta line, so a series is no longer indistinguishable from a movie.
+
+### Improved: download details
+- The Downloads tab now shows the downloaded and total size, the percentage and
+  the live speed for each download, not just a bare percentage.
+
 ## 2026.12.12-2151
 
 ### Fixed: download service crash on start
