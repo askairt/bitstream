@@ -79,13 +79,33 @@ fun LibraryScreen(
     val listRevision = WatchlistStore.revision
     val listEntries = remember(listRevision) { WatchlistStore.all(context) }
 
-    // Downloads refresh whenever the tab is shown so in-flight progress updates.
+    // Downloads refresh every second while the tab is shown; the byte delta
+    // between samples gives the live download speed.
     var downloads by remember { mutableStateOf(OfflineStore.listDownloads(context)) }
+    var downloadSpeeds by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     LaunchedEffect(tab) {
         if (tab == 2) {
+            var prevBytes = OfflineStore.listDownloads(context)
+                .associate { it.url to it.bytesDownloaded }
+            var prevTime = System.currentTimeMillis()
             while (true) {
-                downloads = OfflineStore.listDownloads(context)
                 delay(1_000)
+                val now = OfflineStore.listDownloads(context)
+                val time = System.currentTimeMillis()
+                val seconds = ((time - prevTime).coerceAtLeast(1)) / 1000.0
+                downloadSpeeds = buildMap {
+                    now.forEach { row ->
+                        val before = prevBytes[row.url]
+                        if (before != null && row.state == Download.STATE_DOWNLOADING &&
+                            row.bytesDownloaded >= before
+                        ) {
+                            put(row.url, ((row.bytesDownloaded - before) / seconds).toLong())
+                        }
+                    }
+                }
+                downloads = now
+                prevBytes = now.associate { it.url to it.bytesDownloaded }
+                prevTime = time
             }
         }
     }
@@ -180,6 +200,9 @@ fun LibraryScreen(
                             title = row.title,
                             percent = row.percent,
                             done = row.state == Download.STATE_COMPLETED,
+                            bytesDownloaded = row.bytesDownloaded,
+                            totalBytes = row.totalBytes,
+                            speed = downloadSpeeds[row.url] ?: 0L,
                             removeLabel = s.extra.downloadsRemove,
                             onRemove = {
                                 OfflineStore.remove(context, row.url)
@@ -232,16 +255,23 @@ private fun EmptyState(message: String) {
     }
 }
 
-/** One row in the Downloads tab: title, progress bar or "done", remove. */
+/** One row in the Downloads tab: title, progress bar or "done", size and speed. */
 @Composable
 private fun DownloadRow(
     title: String,
     percent: Int,
     done: Boolean,
+    bytesDownloaded: Long,
+    totalBytes: Long,
+    speed: Long,
     removeLabel: String,
     onRemove: () -> Unit
 ) {
-    val s = LocalStrings.current
+    val context = LocalContext.current
+    val downloaded = formatBytes(context, bytesDownloaded)
+    val totalLabel = if (totalBytes > 0) formatBytes(context, totalBytes) else null
+    val sizeText = if (totalLabel != null) "$downloaded / $totalLabel" else downloaded
+    val speedText = if (!done && speed > 0) " · ${formatBytes(context, speed)}/s" else ""
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -261,18 +291,22 @@ private fun DownloadRow(
             Spacer(Modifier.height(6.dp))
             if (done) {
                 Text(
-                    text = "✓",
+                    text = "✓ $sizeText",
                     color = BitCyan,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             } else {
                 ProgressTrack(progress = percent / 100f)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = s.extra.downloadsProgress(percent),
+                    text = "$sizeText · $percent%$speedText",
                     style = MaterialTheme.typography.labelSmall,
-                    color = CloudMuted
+                    color = CloudMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -290,6 +324,10 @@ private fun DownloadRow(
         }
     }
 }
+
+/** Short human size such as "12 MB"; used by the Downloads rows. */
+private fun formatBytes(context: android.content.Context, bytes: Long): String =
+    android.text.format.Formatter.formatShortFileSize(context, bytes.coerceAtLeast(0L))
 
 @Composable
 private fun ContinueRow(

@@ -182,7 +182,9 @@ object OfflineStore {
         val url: String,
         val title: String,
         val state: Int,
-        val percent: Int
+        val percent: Int,
+        val bytesDownloaded: Long,
+        val totalBytes: Long
     )
 
     /** Live list of every download, most recent first. */
@@ -199,7 +201,9 @@ object OfflineStore {
                         url = d.request.id,
                         title = title,
                         state = d.state,
-                        percent = (d.percentDownloaded.coerceIn(0f, 100f)).toInt()
+                        percent = (d.percentDownloaded.coerceIn(0f, 100f)).toInt(),
+                        bytesDownloaded = d.bytesDownloaded.coerceAtLeast(0L),
+                        totalBytes = d.contentLength.coerceAtLeast(0L)
                     )
                 )
             }
