@@ -1940,6 +1940,28 @@ fun PlayerScreen(
             }
         }
 
+        // More tools, tucked right under the lock so the action bar stays short.
+        // Holds download, sleep timer, picture-in-picture and external player.
+        AnimatedVisibility(
+            visible = controlsVisible && !locked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(top = 56.dp, end = 16.dp)
+        ) {
+            CircleButton(
+                R.drawable.ic_player_more,
+                size = 40,
+                contentDescription = s.extra.moreActions
+            ) {
+                pauseForSheet()
+                showMoreSheet = true
+                bumpControls()
+            }
+        }
+
         // Center transport controls (hidden while the sync panel is open).
         AnimatedVisibility(
             visible = controlsVisible && !locked && !showSyncSheet,
@@ -1960,7 +1982,7 @@ fun PlayerScreen(
             }
         }
 
-        // Bottom bar: seek only. Actions live on the side rails below.
+        // Bottom bar: seek plus the action chips, all in one row.
         AnimatedVisibility(
             visible = controlsVisible && !locked,
             enter = fadeIn(),
@@ -1991,9 +2013,8 @@ fun PlayerScreen(
                     }
                 )
                 Spacer(Modifier.height(10.dp))
-                // One tidy, scrollable row of actions with a pinned More chip for
-                // the few rarely-used tools. Nothing sits on the screen edges, so
-                // the video stays clear.
+                // One tidy, scrollable row of actions. The rarely-used tools live
+                // in the More sheet, opened from the button under the lock.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -2118,22 +2139,12 @@ fun PlayerScreen(
                             bumpControls()
                         }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    OptionChip(
-                        icon = R.drawable.ic_player_more,
-                        label = s.extra.moreActions,
-                        active = showMoreSheet
-                    ) {
-                        pauseForSheet()
-                        showMoreSheet = true
-                        bumpControls()
-                    }
                 }
             }
         }
 
-        // Secondary actions no longer sit on the screen edges: they live in the
-        // More sheet opened from the bottom bar, so the video stays uncovered.
+        // Nothing sits on the screen edges: the few rare tools live in the More
+        // sheet opened from the top-right button.
 
     }
 
