@@ -43,6 +43,7 @@ import com.bitstream.app.engine.AppLog
 import com.bitstream.app.engine.CrashLog
 import com.bitstream.app.engine.LogcatReader
 import com.bitstream.app.ui.components.BackPill
+import com.bitstream.app.ui.components.ConfirmDialog
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
@@ -63,6 +64,7 @@ fun LogsScreen(onBack: () -> Unit) {
     var systemLines by remember { mutableStateOf<List<String>>(emptyList()) }
     var onlyApp by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
 
     val appLines = remember(revision) { AppLog.snapshot() }
     val crash = remember(revision) { CrashLog.read(context) }
@@ -138,23 +140,14 @@ fun LogsScreen(onBack: () -> Unit) {
                 ActionPill(s.btnShare) {
                     share(context, "$s.settingsLogs (Bitstream)", AppLog.text())
                 }
-                ActionPill(s.clear) {
-                    AppLog.clear()
-                    CrashLog.clear(context)
-                    toast(s.done)
-                }
+                ActionPill(s.clear) { confirmClear = true }
             } else {
                 ActionPill(s.copy) { copyText(systemLines.joinToString("\n")) }
                 ActionPill(s.btnShare) {
                     share(context, "$s.settingsLogs (Bitstream)", systemLines.joinToString("\n"))
                 }
                 ActionPill(s.refresh) { loadSystem() }
-                ActionPill(s.clear) {
-                    scope.launch {
-                        LogcatReader.clear()
-                        loadSystem()
-                    }
-                }
+                ActionPill(s.clear) { confirmClear = true }
             }
         }
 
@@ -183,6 +176,29 @@ fun LogsScreen(onBack: () -> Unit) {
                 else -> SystemLogList(systemLines, loading)
             }
         }
+    }
+
+    if (confirmClear) {
+        ConfirmDialog(
+            title = s.clear,
+            message = s.confirmUndo,
+            confirmLabel = s.clear,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                confirmClear = false
+                if (tab == 0) {
+                    AppLog.clear()
+                    CrashLog.clear(context)
+                    toast(s.done)
+                } else {
+                    scope.launch {
+                        LogcatReader.clear()
+                        loadSystem()
+                    }
+                }
+            },
+            onCancel = { confirmClear = false }
+        )
     }
 }
 
