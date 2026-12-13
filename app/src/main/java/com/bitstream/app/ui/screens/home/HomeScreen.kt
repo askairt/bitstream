@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import com.bitstream.app.R
 import com.bitstream.app.data.InterfacePrefs
@@ -79,6 +81,7 @@ import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import kotlinx.coroutines.delay
+import kotlin.math.absoluteValue
 
 private sealed interface FeedState {
     data object Loading : FeedState
@@ -352,15 +355,23 @@ private fun FeedContent(
 /** Auto-advancing featured carousel: the "hero" at the top of Home. */
 @Composable
 private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Unit) {
-    val pagerState = rememberPagerState(pageCount = { items.size })
+    val count = items.size
+    // A very large virtual page count makes the carousel loop forever: swiping
+    // past the last item wraps to the first and the auto-rotate keeps going. The
+    // real item is looked up with a modulo, and the start sits near the middle so
+    // there is room to swipe both ways.
+    val initialPage = remember(count) {
+        if (count > 1) Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2) % count else 0
+    }
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { Int.MAX_VALUE })
     val context = LocalContext.current
     val autoRotate = remember { InterfacePrefs.heroAutoRotate(context) }
 
-    LaunchedEffect(items.size, autoRotate) {
-        if (autoRotate && items.size > 1) {
+    LaunchedEffect(count, autoRotate) {
+        if (autoRotate && count > 1) {
             while (true) {
                 delay(6_500)
-                pagerState.animateScrollToPage((pagerState.currentPage + 1) % items.size)
+                pagerState.animateScrollToPage(pagerState.currentPage + 1)
             }
         }
     }
@@ -372,25 +383,47 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
             contentPadding = PaddingValues(horizontal = 20.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(440.dp)
+                .height(470.dp)
         ) { page ->
-            HeroSlide(items[page], onOpenLive)
+            // Depth: the focused card is full size and opaque, the neighbours
+            // shrink, fade and drop a little, so the row reads as layered.
+            val distance = (
+                (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                ).absoluteValue.coerceIn(0f, 1f)
+            val depth = 1f - distance
+            HeroSlide(
+                item = items[Math.floorMod(page, count)],
+                onOpenLive = onOpenLive,
+                modifier = Modifier.graphicsLayer {
+                    val scale = lerp(0.85f, 1f, depth)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = lerp(0.5f, 1f, depth)
+                    translationY = lerp(22f, 0f, depth)
+                }
+            )
         }
 
+        // Page indicator, in the top corner of the artwork so it never sits on the
+        // title panel.
         Row(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 34.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0x59000000))
+                .padding(horizontal = 9.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            repeat(items.size) { i ->
-                val active = i == pagerState.currentPage
+            repeat(count) { i ->
+                val active = i == Math.floorMod(pagerState.currentPage, count)
                 Box(
                     modifier = Modifier
-                        .width(if (active) 20.dp else 7.dp)
-                        .height(7.dp)
+                        .width(if (active) 16.dp else 6.dp)
+                        .height(6.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(if (active) BitCyan else Color.White.copy(alpha = 0.35f))
+                        .background(if (active) BitCyan else Color.White.copy(alpha = 0.45f))
                 )
             }
         }
