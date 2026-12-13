@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.takeWhile
@@ -92,9 +93,12 @@ object PlaybackResolver {
         }
 
         val cached = LinkCache.get(apiName, data)
+        // tryEmit never suspends, so a full buffer would silently drop events.
+        // Dropping the oldest keeps the newest (including the terminal Done).
         val flow = MutableSharedFlow<PlaybackEvent>(
             replay = 128,
-            extraBufferCapacity = 64
+            extraBufferCapacity = 64,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
         )
         val linksMap = ConcurrentHashMap<String, ExtractorLink>()
         val subsMap = ConcurrentHashMap<String, SubtitleFile>()
