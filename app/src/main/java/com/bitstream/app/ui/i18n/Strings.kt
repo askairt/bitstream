@@ -377,7 +377,22 @@ data class BitStringsExtra(
     val resumeFrom: (String) -> String = { time -> "Resume from $time" },
     val startOver: String = "Start over",
     val nextIn: (Int) -> String = { seconds -> "Next episode in ${seconds}s" },
-    val subtitleSearchHint: String = "Search to find subtitles"
+    val subtitleSearchHint: String = "Search to find subtitles",
+    val sectionPlayer: String = "Player",
+    val playerShowSource: String = "Show the source name",
+    val playerShowSourceDesc: String = "The provider or link the stream came from, next to the title.",
+    val playerShowEpisode: String = "Show the episode title",
+    val playerShowEpisodeDesc: String = "The episode name after the season and episode number.",
+    val playerShowResolution: String = "Show the resolution badge",
+    val playerShowResolutionDesc: String = "The quality pill in the top corner while playing.",
+    val playerShowTrackRail: String = "Show the track buttons",
+    val playerShowTrackRailDesc: String = "The subtitles, audio, sync and subtitle style buttons on the left.",
+    val playerShowToolRail: String = "Show the playback buttons",
+    val playerShowToolRailDesc: String = "The speed, volume boost and aspect buttons on the right.",
+    val playerShowProgress: String = "Show the playback bar",
+    val playerShowProgressDesc: String = "The seek bar and time in the bottom bar.",
+    val playerShowChips: String = "Show the quick actions",
+    val playerShowChipsDesc: String = "The quality, source, next episode and episodes buttons."
 )
 
 val EnglishStrings = BitStrings(

@@ -17,6 +17,13 @@ object InterfacePrefs {
     private const val KEY_CONTINUE = "show_continue"
     private const val KEY_CAST = "show_cast"
     private const val KEY_SIMILAR = "show_similar"
+    private const val KEY_PLAYER_SOURCE = "player_show_source"
+    private const val KEY_PLAYER_EPISODE = "player_show_episode"
+    private const val KEY_PLAYER_RESOLUTION = "player_show_resolution"
+    private const val KEY_PLAYER_TRACK_RAIL = "player_show_track_rail"
+    private const val KEY_PLAYER_TOOL_RAIL = "player_show_tool_rail"
+    private const val KEY_PLAYER_PROGRESS = "player_show_progress"
+    private const val KEY_PLAYER_CHIPS = "player_show_chips"
 
     /** Minimum poster width in dp, from compact to large. */
     val POSTER_SIZES_DP = listOf(84, 96, 112)
@@ -74,6 +81,55 @@ object InterfacePrefs {
 
     fun setShowSimilar(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_SIMILAR, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowSource(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_SOURCE, true)
+
+    fun setPlayerShowSource(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_SOURCE, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowEpisode(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_EPISODE, true)
+
+    fun setPlayerShowEpisode(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_EPISODE, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowResolution(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_RESOLUTION, true)
+
+    fun setPlayerShowResolution(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_RESOLUTION, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowTrackRail(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_TRACK_RAIL, true)
+
+    fun setPlayerShowTrackRail(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_TRACK_RAIL, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowToolRail(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_TOOL_RAIL, true)
+
+    fun setPlayerShowToolRail(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_TOOL_RAIL, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowProgress(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_PROGRESS, true)
+
+    fun setPlayerShowProgress(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_PROGRESS, value).apply()
+        revisionState.intValue++
+    }
+
+    fun playerShowChips(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_CHIPS, true)
+
+    fun setPlayerShowChips(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_CHIPS, value).apply()
         revisionState.intValue++
     }
 

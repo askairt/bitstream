@@ -134,6 +134,7 @@ import com.bitstream.app.data.SettingsPrefs
 import com.bitstream.app.data.SubtitleAccountPrefs
 import com.bitstream.app.data.WatchEntry
 import com.bitstream.app.data.EpisodeProgressStore
+import com.bitstream.app.data.InterfacePrefs
 import com.bitstream.app.data.WatchStore
 import com.bitstream.app.data.decodeEpisodes
 import com.bitstream.app.engine.AppLog
@@ -435,6 +436,14 @@ fun PlayerScreen(
     var volumeBoostDb by remember { mutableIntStateOf(SettingsPrefs.volumeBoostDb(context)) }
     LaunchedEffect(volumeBoostDb) { VolumeBoost.setGainDb(volumeBoostDb.toFloat()) }
     val defaultQuality = remember { SettingsPrefs.defaultQualityHeight(context) }
+    // Which player elements to show, from Settings > Interface.
+    val showPlayerSource = remember { InterfacePrefs.playerShowSource(context) }
+    val showPlayerEpisode = remember { InterfacePrefs.playerShowEpisode(context) }
+    val showPlayerResolution = remember { InterfacePrefs.playerShowResolution(context) }
+    val showTrackRail = remember { InterfacePrefs.playerShowTrackRail(context) }
+    val showToolRail = remember { InterfacePrefs.playerShowToolRail(context) }
+    val showPlayerProgress = remember { InterfacePrefs.playerShowProgress(context) }
+    val showPlayerChips = remember { InterfacePrefs.playerShowChips(context) }
     val bufferProfile = remember { SettingsPrefs.BUFFER_PROFILES[SettingsPrefs.bufferProfile(context)] }
 
     // The currently playing stream; swapping a source / episode replaces this.
@@ -515,6 +524,16 @@ fun PlayerScreen(
     } else null
     val episodeName = currentEpisodeRef?.title
         ?.takeIf { it.isNotBlank() && it != title }
+
+    // Header title on one line: series, season/episode, then the episode name.
+    // The episode name is optional (Settings > Interface); the source, when
+    // shown, goes on the line below.
+    val headerTitle = listOfNotNull(
+        title,
+        episodeLabel,
+        episodeName?.takeIf { showPlayerEpisode }
+    ).joinToString(" · ")
+    val headerSource = source?.takeIf { it.isNotBlank() && showPlayerSource }
 
     // Mirror CloudStream: app OkHttp client (+provider interceptor), real UA.
     val dataSourceFactory = remember(variant) {
@@ -2217,21 +2236,16 @@ fun PlayerScreen(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     FitTitle(
-                        text = if (episodeLabel != null) "$title · $episodeLabel" else title,
+                        text = headerTitle,
                         color = Color.White,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         minFontSize = 12.sp
                     )
-                    val metaParts = listOfNotNull(
-                        episodeName,
-                        resolutionLabel,
-                        source?.takeIf { it.isNotBlank() }
-                    )
-                    if (metaParts.isNotEmpty()) {
+                    if (headerSource != null) {
                         Text(
-                            text = metaParts.joinToString(" • "),
+                            text = headerSource,
                             color = CloudMuted,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
@@ -2240,12 +2254,14 @@ fun PlayerScreen(
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                if (resolutionLabel != null) {
-                    InfoPill(resolutionLabel)
-                } else if (playbackError == null) {
-                    InfoPillLoading()
+                if (showPlayerResolution) {
+                    if (resolutionLabel != null) {
+                        InfoPill(resolutionLabel)
+                    } else if (playbackError == null) {
+                        InfoPillLoading()
+                    }
+                    Spacer(Modifier.width(10.dp))
                 }
-                Spacer(Modifier.width(10.dp))
                 CircleButton(R.drawable.ic_player_lock, size = 40, contentDescription = s.extra.lock) {
                     locked = true
                     controlsVisible = false
@@ -2329,69 +2345,73 @@ fun PlayerScreen(
                     fallbackSeconds = skipIntroSeconds,
                     onInteraction = { bumpControls() }
                 )
-                PlayerProgressRow(
-                    exo = exo,
-                    onSeek = {
-                        exo.seekTo(it)
-                        controlsEpoch++
-                    }
-                )
-                Spacer(Modifier.height(10.dp))
-                // One tidy, scrollable row of actions. The rarely-used tools live
-                // in the More sheet, opened from the button under the lock.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                if (showPlayerProgress) {
+                    PlayerProgressRow(
+                        exo = exo,
+                        onSeek = {
+                            exo.seekTo(it)
+                            controlsEpoch++
+                        }
+                    )
+                }
+                if (showPlayerChips) {
+                    Spacer(Modifier.height(10.dp))
+                    // One tidy, scrollable row of actions. The rarely-used tools
+                    // live in the More sheet, opened from the button under the lock.
                     Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (videoHeights.size > 1) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_quality,
-                                label = if (maxHeight > 0) "${maxHeight}p" else s.auto,
-                                active = maxHeight > 0
-                            ) {
-                                pauseForSheet()
-                                showQualitySheet = true
-                                bumpControls()
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (videoHeights.size > 1) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_quality,
+                                    label = if (maxHeight > 0) "${maxHeight}p" else s.auto,
+                                    active = maxHeight > 0
+                                ) {
+                                    pauseForSheet()
+                                    showQualitySheet = true
+                                    bumpControls()
+                                }
                             }
-                        }
-                        if (apiName != null && !currentData.isNullOrBlank()) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_sources,
-                                label = s.source,
-                                active = false
-                            ) {
-                                pauseForSheet()
-                                loadSources(reload = false)
-                                showSourceSheet = true
-                                bumpControls()
+                            if (apiName != null && !currentData.isNullOrBlank()) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_sources,
+                                    label = s.source,
+                                    active = false
+                                ) {
+                                    pauseForSheet()
+                                    loadSources(reload = false)
+                                    showSourceSheet = true
+                                    bumpControls()
+                                }
                             }
-                        }
-                        if (hasNextEpisode) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_next,
-                                label = s.nextEpisode,
-                                active = false
-                            ) {
-                                playNextEpisode()
-                                bumpControls()
+                            if (hasNextEpisode) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_next,
+                                    label = s.nextEpisode,
+                                    active = false
+                                ) {
+                                    playNextEpisode()
+                                    bumpControls()
+                                }
                             }
-                        }
-                        if (episodeList.isNotEmpty()) {
-                            OptionChip(
-                                icon = R.drawable.ic_player_episodes,
-                                label = s.episodes,
-                                active = showEpisodeSheet
-                            ) {
-                                pauseForSheet()
-                                showEpisodeSheet = true
-                                bumpControls()
+                            if (episodeList.isNotEmpty()) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_episodes,
+                                    label = s.episodes,
+                                    active = showEpisodeSheet
+                                ) {
+                                    pauseForSheet()
+                                    showEpisodeSheet = true
+                                    bumpControls()
+                                }
                             }
                         }
                     }
@@ -2400,9 +2420,10 @@ fun PlayerScreen(
         }
 
         // Tracks and subtitles, on the left edge, vertically centred so they are
-        // reachable without crowding the bottom bar.
+        // reachable without crowding the bottom bar. Optional (Settings >
+        // Interface).
         AnimatedVisibility(
-            visible = controlsVisible && !locked,
+            visible = controlsVisible && !locked && showTrackRail,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -2459,9 +2480,10 @@ fun PlayerScreen(
             }
         }
 
-        // Short playback settings, on the right edge, vertically centred.
+        // Short playback settings, on the right edge, vertically centred. Optional
+        // (Settings > Interface).
         AnimatedVisibility(
-            visible = controlsVisible && !locked,
+            visible = controlsVisible && !locked && showToolRail,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier

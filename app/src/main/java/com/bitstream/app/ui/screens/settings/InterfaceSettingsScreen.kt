@@ -53,6 +53,13 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     var showContinue by remember { mutableStateOf(InterfacePrefs.showContinueWatching(context)) }
     var showCast by remember { mutableStateOf(InterfacePrefs.showCast(context)) }
     var showSimilar by remember { mutableStateOf(InterfacePrefs.showSimilar(context)) }
+    var playerSource by remember { mutableStateOf(InterfacePrefs.playerShowSource(context)) }
+    var playerEpisode by remember { mutableStateOf(InterfacePrefs.playerShowEpisode(context)) }
+    var playerResolution by remember { mutableStateOf(InterfacePrefs.playerShowResolution(context)) }
+    var playerTrackRail by remember { mutableStateOf(InterfacePrefs.playerShowTrackRail(context)) }
+    var playerToolRail by remember { mutableStateOf(InterfacePrefs.playerShowToolRail(context)) }
+    var playerProgress by remember { mutableStateOf(InterfacePrefs.playerShowProgress(context)) }
+    var playerChips by remember { mutableStateOf(InterfacePrefs.playerShowChips(context)) }
 
     Column(
         modifier = Modifier
@@ -136,6 +143,60 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
             ToggleRow(s.extra.showSimilar, null, showSimilar) {
                 showSimilar = it
                 InterfacePrefs.setShowSimilar(context, it)
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        SettingsGroup(s.extra.sectionPlayer) {
+            ToggleRow(s.extra.playerShowSource, s.extra.playerShowSourceDesc, playerSource) {
+                playerSource = it
+                InterfacePrefs.setPlayerShowSource(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra.playerShowEpisode, s.extra.playerShowEpisodeDesc, playerEpisode) {
+                playerEpisode = it
+                InterfacePrefs.setPlayerShowEpisode(context, it)
+            }
+            RowDivider()
+            ToggleRow(
+                s.extra.playerShowResolution,
+                s.extra.playerShowResolutionDesc,
+                playerResolution
+            ) {
+                playerResolution = it
+                InterfacePrefs.setPlayerShowResolution(context, it)
+            }
+            RowDivider()
+            ToggleRow(
+                s.extra.playerShowTrackRail,
+                s.extra.playerShowTrackRailDesc,
+                playerTrackRail
+            ) {
+                playerTrackRail = it
+                InterfacePrefs.setPlayerShowTrackRail(context, it)
+            }
+            RowDivider()
+            ToggleRow(
+                s.extra.playerShowToolRail,
+                s.extra.playerShowToolRailDesc,
+                playerToolRail
+            ) {
+                playerToolRail = it
+                InterfacePrefs.setPlayerShowToolRail(context, it)
+            }
+            RowDivider()
+            ToggleRow(
+                s.extra.playerShowProgress,
+                s.extra.playerShowProgressDesc,
+                playerProgress
+            ) {
+                playerProgress = it
+                InterfacePrefs.setPlayerShowProgress(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra.playerShowChips, s.extra.playerShowChipsDesc, playerChips) {
+                playerChips = it
+                InterfacePrefs.setPlayerShowChips(context, it)
             }
         }
 
