@@ -2495,6 +2495,7 @@ fun PlayerScreen(
                         label = s.audio,
                         active = false
                     ) {
+                        pauseForSheet()
                         showAudioSheet = true
                         bumpControls()
                     }
@@ -2767,7 +2768,10 @@ fun PlayerScreen(
                     windowInsets = rememberSymmetricSafeDrawing(),
                 title = s.audio,
                 subtitle = activeAudio,
-                onClose = { showAudioSheet = false }
+                onClose = {
+                    showAudioSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
             ) {
                 audioEntries.forEach { entry ->
                     PickerRow(
@@ -2776,6 +2780,7 @@ fun PlayerScreen(
                     ) {
                         selectAudio(entry.key)
                         showAudioSheet = false
+                        resumeAfterSheetIfNeeded()
                     }
                     Spacer(Modifier.height(8.dp))
                 }
