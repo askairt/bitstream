@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -72,13 +73,13 @@ import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.components.SearchGlyph
 import com.bitstream.app.ui.components.SectionHeader
 import com.bitstream.app.ui.components.ShimmerHomeFeed
+import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.BitViolet
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
-import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
@@ -383,7 +384,7 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
             contentPadding = PaddingValues(horizontal = 20.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(470.dp)
+                .height(440.dp)
         ) { page ->
             // Depth: the focused card is full size and opaque, the neighbours
             // shrink, fade and drop a little, so the row reads as layered.
@@ -439,60 +440,76 @@ private fun HeroSlide(
     val s = LocalStrings.current
     val context = LocalContext.current
     var saved by remember(item.url) { mutableStateOf(WatchlistStore.contains(context, item.url)) }
+    val hasPoster = !item.posterUrl.isNullOrBlank()
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(26.dp))
-            .background(InkSurface)
+            .background(Brush.linearGradient(listOf(Color(0xFF233A7A), BitBlue, BitViolet)))
     ) {
-        // The artwork stays clean: the title lives in the panel below, so nothing
-        // is drawn over the poster.
-        Box(
+        // A blurred copy of the art fills the card, so the hero still reads as
+        // full-bleed while the poster itself is shown uncropped on top of it.
+        if (hasPoster) {
+            AsyncImage(
+                model = item.posterUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(26.dp)
+            )
+            Box(Modifier.fillMaxSize().background(Color(0x8C0B0D12)))
+        }
+
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(Brush.linearGradient(listOf(Color(0xFF233A7A), BitBlue, BitViolet)))
+                .align(Alignment.TopStart)
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (!item.posterUrl.isNullOrBlank()) {
+            GlassChip(item.apiName)
+            item.type?.takeIf { it.isNotBlank() }?.let { GlassChip(it) }
+        }
+
+        // The poster, fitted so it is fully visible, in the space above the bar.
+        if (hasPoster) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 48.dp, bottom = 122.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 AsyncImage(
                     model = item.posterUrl,
                     contentDescription = item.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(16.dp))
                 )
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                GlassChip(item.apiName)
-                item.type?.takeIf { it.isNotBlank() }?.let { GlassChip(it) }
             }
         }
 
-        // Caption panel: title plus the two actions.
+        // Title and actions in one compact glass bar, clear of the poster.
         Column(
             modifier = Modifier
+                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .background(InkSurface)
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)
+                .padding(12.dp)
+                .glassSurface(RoundedCornerShape(20.dp), tint = Color(0xB30B0D12))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             FitTitle(
                 text = item.name,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                minFontSize = 14.sp
+                minFontSize = 12.sp
             )
-            Spacer(Modifier.height(12.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Pressable(
                     onClick = { onOpenLive(item.apiName, item.url) },
                     modifier = Modifier
@@ -503,7 +520,7 @@ private fun HeroSlide(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 11.dp),
+                            .padding(vertical = 9.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -511,9 +528,9 @@ private fun HeroSlide(
                             painter = painterResource(R.drawable.ic_player_play),
                             contentDescription = null,
                             tint = Ink,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(7.dp))
                         Text(
                             text = s.watch,
                             color = Ink,
@@ -522,6 +539,7 @@ private fun HeroSlide(
                         )
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Pressable(
                     onClick = {
                         saved = WatchlistStore.toggle(
@@ -538,9 +556,9 @@ private fun HeroSlide(
                         )
                     },
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(38.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(InkSurfaceVariant)
+                        .background(Color(0x33FFFFFF))
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
@@ -549,7 +567,7 @@ private fun HeroSlide(
                             ),
                             contentDescription = s.addToList,
                             tint = if (saved) BitCyan else Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
