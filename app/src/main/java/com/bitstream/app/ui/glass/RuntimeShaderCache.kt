@@ -9,12 +9,18 @@
  */
 package com.bitstream.app.ui.glass
 
+import android.annotation.SuppressLint
+
 
 sealed interface RuntimeShaderCache {
 
     fun obtainRuntimeShader(key: String, string: String): RuntimeShader
 }
 
+// RuntimeShader itself is Android 13+, and every caller (Lens, RenderEffect,
+// HighlightStyle) guards with isRuntimeShaderSupported() before asking for one.
+// Lint cannot follow that helper, so the check is declared here.
+@SuppressLint("NewApi")
 internal class RuntimeShaderCacheImpl : RuntimeShaderCache {
 
     private val runtimeShaders = mutableMapOf<String, RuntimeShader>()
