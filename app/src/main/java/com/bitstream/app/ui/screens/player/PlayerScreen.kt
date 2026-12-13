@@ -358,6 +358,34 @@ private fun speedLabel(speed: Float): String =
 /** media3 prefixes side-loaded subtitle ids with their index ("287:…"); strip it. */
 private fun stripSubtitleIndex(id: String): String = id.replaceFirst(Regex("^\\d+:"), "")
 
+private val SUBTITLE_FORMATS = setOf("srt", "vtt", "ass", "ssa", "ttml", "dfxp", "xml")
+
+/**
+ * Host and file format of a side-loaded subtitle, shown next to the language so
+ * two "Indonesian" tracks are distinguishable by where they came from instead of
+ * an arbitrary number.
+ */
+private fun subtitleSourceDetail(raw: String): String? {
+    val url = stripSubtitleIndex(raw)
+    val isUri = url.startsWith("http://") || url.startsWith("https://") ||
+        url.startsWith("content://") || url.startsWith("file://")
+    if (!isUri) return null
+    val host = if (url.startsWith("http")) {
+        runCatching { java.net.URI(url).host }.getOrNull()
+            ?.removePrefix("www.")
+            ?.takeIf { it.isNotBlank() }
+    } else {
+        null
+    }
+    val ext = url.substringBefore('?')
+        .substringAfterLast('.', "")
+        .lowercase()
+        .takeIf { it in SUBTITLE_FORMATS }
+    return listOfNotNull(host, ext?.uppercase())
+        .joinToString(" · ")
+        .takeIf { it.isNotBlank() }
+}
+
 /** Stable identity for a text track, independent of the track list order. */
 private fun trackKey(format: Format): String =
     stripSubtitleIndex(format.id ?: "${format.language.orEmpty()}|${format.label.orEmpty()}")
@@ -610,7 +638,10 @@ fun PlayerScreen(
     }
 
     val allSubtitleTracks = remember(effectiveTracks, downloadedSubs) {
-        effectiveTracks + downloadedSubs.map { SubtitleTrack(it.url, it.lang, it.langTag) }
+        // The provider list and the download list can both contain the same URL;
+        // one entry per URL is enough and keeps the picker free of exact copies.
+        (effectiveTracks + downloadedSubs.map { SubtitleTrack(it.url, it.lang, it.langTag) })
+            .distinctBy { it.url }
     }
 
     val mediaItem = remember(variant, effectiveSubtitles, downloadedSubs) {
@@ -2630,12 +2661,10 @@ fun PlayerScreen(
 
         if (showSubtitleSheet) {
             val resume = { resumeAfterSheetIfNeeded() }
-            SubtitlePickerOverlay(
-                activeName = activeSubtitle,
-                offSelected = activeSubtitle == null,
-                tracks = subtitleEntries.map { entry ->
-                    val selected = entry.selected ||
-                        (!subtitlesOff && selectedSubtitleKey == entry.key)
+            // Tell tracks that share a language apart by their source and format.
+            // A variant number is appended only when even that would be identical.
+            val pickerTracks = remember(subtitleEntries, subtitlesOff, selectedSubtitleKey) {
+                val base = subtitleEntries.map { entry ->
                     SubtitleTrack(
                         key = entry.key,
                         label = entry.label,
@@ -2644,9 +2673,29 @@ fun PlayerScreen(
                         badge = flagForLanguage(entry.lang)
                             ?: flagForLanguage(entry.label)
                             ?: languageCodeLabel(entry.lang).ifBlank { entry.label.take(2).uppercase() },
-                        selected = selected
+                        detail = subtitleSourceDetail(entry.key),
+                        selected = entry.selected || (!subtitlesOff && selectedSubtitleKey == entry.key)
                     )
-                },
+                }
+                val counts = base.groupingBy { Triple(it.label, it.kind, it.detail) }.eachCount()
+                val seen = mutableMapOf<Triple<String, String?, String?>, Int>()
+                base.map { track ->
+                    val signature = Triple(track.label, track.kind, track.detail)
+                    if ((counts[signature] ?: 0) > 1) {
+                        val n = (seen[signature] ?: 0) + 1
+                        seen[signature] = n
+                        track.copy(
+                            detail = listOfNotNull(track.detail, "#$n").joinToString(" · ")
+                        )
+                    } else {
+                        track
+                    }
+                }
+            }
+            SubtitlePickerOverlay(
+                activeName = activeSubtitle,
+                offSelected = activeSubtitle == null,
+                tracks = pickerTracks,
                 loading = trackInfo == null,
                 canSync = selectedSideSubtitleUrl != null,
                 onSelectOff = {

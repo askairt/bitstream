@@ -31,6 +31,8 @@ data class SubtitleTrack(
     val kind: String? = null,
     /** Flag or language code shown in the leading badge. */
     val badge: String? = null,
+    /** Extra distinguishing text: source host, file format, or a variant index. */
+    val detail: String? = null,
     val selected: Boolean = false
 )
 
@@ -85,7 +87,9 @@ fun SubtitlePickerOverlay(
                     Spacer(Modifier.height(8.dp))
                     PickerRow(
                         title = track.label,
-                        subtitle = track.kind,
+                        subtitle = listOfNotNull(track.kind, track.detail)
+                            .joinToString(" · ")
+                            .takeIf { it.isNotBlank() },
                         selected = track.selected,
                         leading = { PickerBadge(text = track.badge, accent = track.selected) },
                         onClick = { onSelectTrack(track) }
