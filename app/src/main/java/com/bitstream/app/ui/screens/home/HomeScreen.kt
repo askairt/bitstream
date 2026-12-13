@@ -73,6 +73,8 @@ import com.bitstream.app.ui.components.BitstreamMark
 import com.bitstream.app.ui.components.FitTitle
 import com.bitstream.app.ui.components.GhostButton
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.components.remainingLabel
+import com.bitstream.app.ui.components.timeAgo
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.components.SearchGlyph
 import com.bitstream.app.ui.components.SectionHeader
@@ -90,6 +92,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
 private sealed interface FeedState {
     data object Loading : FeedState
@@ -287,7 +290,14 @@ private fun FeedContent(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     itemsIndexed(continueEntries) { i, entry ->
-                        val remainingMin = ((entry.remainingMs + 59_999L) / 60_000L).toInt()
+                        val extra = s.extra
+                        val episode = if (entry.season != null && entry.episode != null) {
+                            extra.episodeLabel(entry.season, entry.episode)
+                        } else {
+                            null
+                        }
+                        val left = remainingLabel(extra, entry.remainingMs)
+                        val hasDuration = entry.durationMs > 0
                         Pressable(onClick = {
                             val api = entry.apiName
                             val detail = entry.detailUrl
@@ -303,15 +313,46 @@ private fun FeedContent(
                         }) {
                             RemotePosterCard(
                                 title = entry.title,
-                                subtitle = if (entry.durationMs > 0) {
-                                    s.resumeLeft(remainingMin)
-                                } else {
-                                    entry.apiName.orEmpty()
-                                },
+                                subtitle = "",
                                 posterUrl = entry.posterUrl,
                                 index = i,
-                                width = 132.dp,
-                                progress = entry.progress
+                                width = 146.dp,
+                                // A stream without a duration used to draw an empty
+                                // 0% track, which reads as a broken bar.
+                                progress = entry.progress.takeIf { hasDuration },
+                                footer = {
+                                    Text(
+                                        text = listOfNotNull(episode, left)
+                                            .joinToString(" · ")
+                                            .ifBlank { entry.apiName.orEmpty() },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CloudMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    if (hasDuration) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = "${(entry.progress * 100).roundToInt()}%",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = BitCyan,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "  ·  ${timeAgo(extra, entry.updatedAt)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = CloudMuted
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            text = timeAgo(extra, entry.updatedAt),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = CloudMuted
+                                        )
+                                    }
+                                }
                             )
                         }
                     }

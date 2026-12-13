@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,8 +40,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.data.InterfacePrefs
+import com.bitstream.app.R
+import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.theme.BitBlue
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.BitMagenta
@@ -248,7 +252,8 @@ fun RemotePosterCard(
     modifier: Modifier = Modifier,
     width: Dp = 132.dp,
     fillWidth: Boolean = false,
-    progress: Float? = null
+    progress: Float? = null,
+    footer: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     val interfaceRevision = InterfacePrefs.revision
@@ -286,17 +291,37 @@ fun RemotePosterCard(
                     )
             )
             if (progress != null) {
+                // Floating play badge: this card is a resume point, not a browse row.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(34.dp)
+                        .glassSurface(RoundedCornerShape(50), tint = Color(0x59000000)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_player_play),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                // Inset and rounded: at the very edge the poster's corner radius used
+                // to clip the track, so a low progress could disappear entirely.
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(4.dp)
-                        .background(Color(0x66000000))
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x7A000000))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress.coerceIn(0f, 1f))
-                            .height(4.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(50))
                             .background(BitCyan)
                     )
                 }
@@ -310,7 +335,7 @@ fun RemotePosterCard(
                 maxLines = 2
             )
         }
-        if (showProvider) {
+        if (showProvider && subtitle.isNotBlank()) {
             Text(
                 text = subtitle,
                 color = CloudMuted,
@@ -318,6 +343,10 @@ fun RemotePosterCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+        if (footer != null) {
+            Spacer(Modifier.height(5.dp))
+            footer()
         }
     }
 }
