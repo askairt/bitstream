@@ -812,7 +812,10 @@ val IndonesianStrings = BitStrings(
     audio = "Audio",
     autoSubtitle = "Pilih subtitle otomatis",
     autoSubtitleDesc = "Pilih track yang sesuai bahasa perangkat",
-    extra = BitStringsExtra(subtitleDownloadFailed = "Gagal mengunduh subtitle.")
+    extra = BitStringsExtra(
+        subtitleDownloadFailed = "Gagal mengunduh subtitle.",
+        providerNoSite = "Ekstensi multi-sumber"
+    )
 )
 
 val LocalStrings = staticCompositionLocalOf { EnglishStrings }
