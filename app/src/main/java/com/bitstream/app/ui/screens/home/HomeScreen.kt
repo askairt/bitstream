@@ -120,6 +120,9 @@ fun HomeScreen(
     val feed by produceState<FeedState>(
         if (cachedFeed.isNotEmpty()) FeedState.Ready(cachedFeed) else FeedState.Loading,
         engineState.providers,
+        // Without this key, a sync that ends with zero providers left the state
+        // at Loading forever and the retry button never appeared.
+        engineState.syncing,
         reload,
         providerVersion,
         selectedProvider
@@ -385,7 +388,9 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
             items.map { item ->
                 async {
                     val res = runCatching { loadLive(item.apiName, item.url) }.getOrNull()
-                    if (res != null) details = details + (item.url to res)
+                    // Key by provider too: two providers can expose the same URL,
+                    // and a URL-only key showed one banner's art on the other.
+                    if (res != null) details = details + ("${item.apiName}|${item.url}" to res)
                 }
             }.awaitAll()
         }
@@ -423,7 +428,7 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
             val item = items[Math.floorMod(page, count)]
             HeroSlide(
                 item = item,
-                details = details[item.url],
+                details = details["${item.apiName}|${item.url}"],
                 modifier = Modifier.graphicsLayer {
                     val scale = lerp(0.86f, 1f, depth)
                     scaleX = scale
