@@ -485,6 +485,12 @@ fun LiveDetailScreen(
             if (episodes.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
                 SectionHeader(title = s.episodes, action = s.totalEpisodes(episodes.size))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = s.extra.episodeLongPressHint,
+                    color = CloudMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
                 if (seasonGroups.size > 1) {
                     Spacer(Modifier.height(12.dp))
                     Row(

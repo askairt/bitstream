@@ -440,7 +440,8 @@ data class BitStringsExtra(
     val importBackupConfirm: String = "Restore this backup? It replaces your settings, list and watch history.",
     val typeMovies: String = "Movies",
     val typeSeries: String = "Series",
-    val typeAnime: String = "Anime"
+    val typeAnime: String = "Anime",
+    val episodeLongPressHint: String = "Long-press an episode to mark it watched or unwatched."
 )
 
 val EnglishStrings = BitStrings(
@@ -872,7 +873,8 @@ val IndonesianStrings = BitStrings(
         importBackupConfirm = "Pulihkan backup ini? Setting, daftar, dan riwayat tontonan akan diganti.",
         typeMovies = "Film",
         typeSeries = "Serial",
-        typeAnime = "Anime"
+        typeAnime = "Anime",
+        episodeLongPressHint = "Tekan lama episode untuk menandai sudah atau belum ditonton."
     )
 )
 
