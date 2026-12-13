@@ -1,6 +1,7 @@
 package com.bitstream.app.ui.screens.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -75,6 +77,19 @@ fun SearchScreen(
     var live by remember { mutableStateOf<List<LiveResult>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var recentVersion by remember { mutableStateOf(0) }
+    // Results come from every enabled provider; a provider filter keeps a broad
+    // search readable, matching CloudStream's provider filter.
+    var selectedApi by remember { mutableStateOf<String?>(null) }
+    val providerOptions = remember(live) {
+        live.map { it.apiName }.filter { it.isNotBlank() }.distinct()
+    }
+    val shown = remember(live, selectedApi) {
+        if (selectedApi == null) live else live.filter { it.apiName == selectedApi }
+    }
+    LaunchedEffect(query) { selectedApi = null }
+    LaunchedEffect(live) {
+        if (selectedApi != null && live.none { it.apiName == selectedApi }) selectedApi = null
+    }
 
     val engineState by Engine.state.collectAsState()
     val hasProviders = engineState.providers > 0 || providerNames().isNotEmpty()
@@ -132,12 +147,26 @@ fun SearchScreen(
             loading -> SkeletonGrid()
             live.isNotEmpty() -> {
                 Text(
-                    text = s.resultsProviders(live.size),
+                    text = s.resultsProviders(shown.size),
                     color = CloudMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
+                if (providerOptions.size > 1) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(s.all, selectedApi == null) { selectedApi = null }
+                        providerOptions.forEach { api ->
+                            FilterChip(api, selectedApi == api) { selectedApi = api }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
-                ResultGrid(live, onOpenLive)
+                ResultGrid(shown, onOpenLive)
             }
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Text(
@@ -203,6 +232,26 @@ private fun BlankState(
                 trending.isEmpty() -> SkeletonGrid()
                 else -> ResultGrid(trending, onOpenLive)
             }
+        }
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Pressable(onClick = onClick) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(if (selected) BitCyan else InkSurfaceVariant)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = label,
+                color = if (selected) Ink else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1
+            )
         }
     }
 }
