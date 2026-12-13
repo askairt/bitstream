@@ -122,6 +122,13 @@ object Engine {
             // Fast, local path: bundled + installed plugins.
             installBundled(context)
             PluginManager.loadAllInstalled(context)
+            // Extensions subscribe to this hook once their load() ran, but the
+            // host never fired it, so their post-load setup was skipped.
+            runCatching {
+                withContext(Dispatchers.Main) {
+                    com.lagradost.cloudstream3.MainActivity.afterPluginsLoadedEvent(true)
+                }
+            }
             val localProviders = APIHolder.apis.size
             log("Local load: ${PluginManager.plugins.size} plugins, $localProviders providers")
             _state.value = _state.value.copy(
