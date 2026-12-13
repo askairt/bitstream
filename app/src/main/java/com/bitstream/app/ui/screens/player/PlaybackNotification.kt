@@ -71,7 +71,9 @@ class PlaybackNotification(
 
             override fun onNotificationCancelled(notificationId: Int, dismissedByUser: Boolean) {
                 PlaybackService.stop(context)
-                player.pause()
+                // release() delivers this callback too, with dismissedByUser false.
+                // Pausing there hit the player while the screen was being torn down.
+                if (dismissedByUser) player.pause()
             }
         })
         .build()
