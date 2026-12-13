@@ -178,10 +178,16 @@ object OfflineStore {
             .build()
         // DownloadService handles the add itself (its onStartCommand calls
         // addDownload), so registering here as well replaced the entry a second
-        // time and could reset a download that had already started.
-        DownloadService.sendAddDownload(
-            context, OfflineDownloadService::class.java, request, true
-        )
+        // time and could reset a download that had already started. If the
+        // foreground service cannot start, register the request directly so it is
+        // not lost; the service picks it up on the next run.
+        runCatching {
+            DownloadService.sendAddDownload(
+                context, OfflineDownloadService::class.java, request, true
+            )
+        }.onFailure {
+            runCatching { manager(context).addDownload(request) }
+        }
     }
 
     fun remove(context: Context, url: String) {
