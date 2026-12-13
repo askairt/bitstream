@@ -21,7 +21,19 @@ class CloudStreamApp {
             context?.getSharedPreferences("bitstream_$folder", Context.MODE_PRIVATE)
 
         fun <T> setKey(folder: String, path: String, value: T) {
-            prefs(folder)?.edit()?.putString(path, value?.toString())?.apply()
+            // Store primitives with their own type. Writing everything as a String
+            // made typed reads from extensions throw ClassCastException, because
+            // SharedPreferences checks the stored type.
+            val editor = prefs(folder)?.edit() ?: return
+            when (value) {
+                is Boolean -> editor.putBoolean(path, value)
+                is Int -> editor.putInt(path, value)
+                is Long -> editor.putLong(path, value)
+                is Float -> editor.putFloat(path, value)
+                is String -> editor.putString(path, value)
+                else -> editor.putString(path, value?.toString())
+            }
+            editor.apply()
         }
 
         fun <T> setKey(path: String, value: T) = setKey("default", path, value)
@@ -30,9 +42,18 @@ class CloudStreamApp {
             prefs("default")?.edit()?.remove(path)?.apply()
         }
 
-        @Suppress("UNCHECKED_CAST")
         fun <T : Any> getKey(path: String, valueType: Class<T>): T? {
-            return prefs("default")?.getString(path, null) as T?
+            val store = prefs("default") ?: return null
+            return runCatching {
+                when (valueType) {
+                    Boolean::class.javaObjectType -> store.getBoolean(path, false)
+                    Int::class.javaObjectType -> store.getInt(path, 0)
+                    Long::class.javaObjectType -> store.getLong(path, 0L)
+                    Float::class.javaObjectType -> store.getFloat(path, 0f)
+                    String::class.java -> store.getString(path, null)
+                    else -> store.getString(path, null)
+                }
+            }.getOrNull() as? T
         }
     }
 }
