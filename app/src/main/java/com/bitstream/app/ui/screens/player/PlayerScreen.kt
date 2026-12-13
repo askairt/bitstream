@@ -2601,41 +2601,25 @@ fun PlayerScreen(
     }
 
     if (showEpisodeSheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.episodes,
-            subtitle = playingTitle,
+        val progressRevision = EpisodeProgressStore.revision
+        val episodeProgress = remember(watchKeyValue, progressRevision) {
+            EpisodeProgressStore.forSeries(context, watchKeyValue)
+        }
+        EpisodePickerOverlay(
+            playingTitle = playingTitle,
+            episodes = episodeList,
+            currentIndex = episodeIdx,
+            progress = episodeProgress,
+            onPick = { index ->
+                showEpisodeSheet = false
+                resumeAfterSheetIfNeeded()
+                if (index != episodeIdx) playEpisode(index)
+            },
             onClose = {
                 showEpisodeSheet = false
                 resumeAfterSheetIfNeeded()
             }
-        ) {
-            episodeList.forEachIndexed { index, ep ->
-                val isCurrent = index == episodeIdx
-                val epSeason = ep.season
-                val epNumber = ep.episode
-                PickerRow(
-                    title = ep.title.ifBlank { "Episode ${index + 1}" },
-                    subtitle = if (epSeason != null && epNumber != null) {
-                        s.extra.episodeLabel(epSeason, epNumber)
-                    } else {
-                        null
-                    },
-                    selected = isCurrent,
-                    leading = {
-                        PickerBadge(
-                            text = (epNumber ?: (index + 1)).toString(),
-                            accent = isCurrent
-                        )
-                    }
-                ) {
-                    showEpisodeSheet = false
-                    resumeAfterSheetIfNeeded()
-                    if (!isCurrent) playEpisode(index)
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
+        )
     }
 
     if (showBoostSheet) {
