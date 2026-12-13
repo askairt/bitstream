@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-1531
+
+### Fixed: subtitle downloads and the side-loaded cache
+- Downloaders inspect the payload before saving it. A VTT or ASS body is stored
+  with the extension its parser expects, and an HTML error page or an empty
+  response is rejected instead of being written as a broken .srt that media3
+  then disabled with "Disabling track due to error".
+- The subtitle cache is sanitized at startup: files from older builds that are
+  empty, not a subtitle, or whose content does not match their extension are
+  deleted.
+- A subtitle restored from the per-title memory is validated first. A file that
+  is gone or does not parse is dropped and its memory entry cleared, so it is not
+  re-attached on every resume.
+- OpenSubtitles downloads log the HTTP status and reply, and an expired bearer
+  token is refreshed from the saved account and retried once.
+
 ## 2026.12.13-1510
 
 ### Changed: a calmer update prompt
