@@ -3,6 +3,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    // Repository manifests (Repository, SitePlugin, RepositoryData) are @Serializable
+    // and parsed with kotlinx.serialization. Without this plugin their serializers
+    // were never generated, so every repository import failed at decode time.
+    alias(libs.plugins.kotlin.serialization)
 }
 
 val jvmTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
