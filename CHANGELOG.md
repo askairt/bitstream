@@ -3,6 +3,28 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-1510
+
+### Changed: a calmer update prompt
+- The in-app update popup renders the release notes instead of pasting the raw
+  body: headings, bullets with a marker and paragraphs, with the notes area
+  scaling to the screen so it still fits in landscape over the player. The
+  version and the APK size moved into the header row, and Cancel sits centred
+  under the primary action.
+
+### Fixed: player performance and notification teardown
+- The sheet bodies moved out of the PlayerScreen composable. The method had
+  grown past ART's 16K instruction limit (18418 code units), so ART left it
+  interpreted: the player UI could stutter and every recomposition logged
+  "Method exceeds compiler instruction limit". It is 14735 now, under the
+  limit, with 217 registers instead of 276.
+- The playback notification paused the player while the player screen was being
+  released, because PlayerNotificationManager reports a cancellation with
+  dismissedByUser false during teardown. Only a deliberate swipe pauses now.
+- Update packages no longer pile up in app storage. At startup the app deletes
+  an APK whose version is at least the running one (the file that installed the
+  update), plus any download left for more than a day.
+
 ## 2026.12.13-1500
 
 ### Added: player pickers, subtitle memory and a CloudStream-style hero
