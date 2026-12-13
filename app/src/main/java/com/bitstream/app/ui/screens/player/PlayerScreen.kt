@@ -1420,11 +1420,18 @@ fun PlayerScreen(
             return@rememberLauncherForActivityResult
         }
         val copied = runCatching {
-            val dir = File(context.cacheDir, "subs").apply { mkdirs() }
-            val file = File(dir, "imported_${System.currentTimeMillis()}.srt")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                file.outputStream().use { input.copyTo(it) }
-            } ?: error("no input stream")
+            // Keep the file's own format: naming every import ".srt" made media3
+            // parse a VTT/ASS body with the SubRip parser (no cues) and the startup
+            // cache sanitize then deleted it as a mismatch. Detect the format from
+            // the payload and write it with the matching extension.
+            val dir = SubtitleFiles.dir(context)
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: error("no input stream")
+            val ext = SubtitleFiles.extensionFor(String(bytes, Charsets.UTF_8))
+                ?: error("not a subtitle")
+            val file = File(dir, "imported_${System.currentTimeMillis()}.$ext")
+            file.writeBytes(bytes)
+            SubtitleFiles.prune(context)
             file
         }.getOrNull()
         if (copied == null) {
@@ -1556,7 +1563,11 @@ fun PlayerScreen(
         if (subtitlesOff || selectedSubtitleKey != null) return@LaunchedEffect
         when {
             saved.off -> disableSubtitles(persist = false)
-            saved.key != null -> {
+            // Only restore a chosen track/file for the same episode it was saved
+            // for. Otherwise opening another episode of the series re-selected the
+            // previous episode's side-loaded file, which then matched no track and
+            // showed nothing. The init path already filters files this way.
+            saved.key != null && saved.episode == currentData -> {
                 if (SubtitleFiles.isUsableRef(context, saved.key)) {
                     chooseSubtitle(saved.key, saved.label.orEmpty(), saved.lang, persist = false)
                 } else {
