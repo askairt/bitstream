@@ -18,6 +18,7 @@ object SkipStamps {
     data class Stamp(val kind: Kind, val startMs: Long, val endMs: Long)
 
     private const val HOST = "https://api.theintrodb.org"
+    private const val MAX_CACHE = 200
     private val cache = ConcurrentHashMap<String, List<Stamp>>()
 
     suspend fun load(
@@ -54,6 +55,9 @@ object SkipStamps {
             }.sortedBy { it.startMs }
         }.getOrDefault(emptyList())
 
+        // Bound the in-memory cache; a long session across many episodes would
+        // otherwise keep every result until the process dies.
+        if (cache.size >= MAX_CACHE && !cache.containsKey(query)) cache.clear()
         cache[query] = stamps
         stamps
     }

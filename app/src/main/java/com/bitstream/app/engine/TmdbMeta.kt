@@ -26,6 +26,7 @@ object TmdbMeta {
     private const val STILL_BASE = "https://image.tmdb.org/t/p/w300"
     private const val PROFILE_BASE = "https://image.tmdb.org/t/p/w185"
     private const val MAX_CAST = 20
+    private const val MAX_CACHE = 300
 
     data class Enrichment(
         /** (season, episode) -> still image URL. */
@@ -36,6 +37,12 @@ object TmdbMeta {
     private val cache = ConcurrentHashMap<String, Enrichment>()
     private val imdbCache = ConcurrentHashMap<String, String>()
     private val idCache = ConcurrentHashMap<String, Int>()
+
+    /** Clears a cache once it fills up, so a long session cannot grow it forever. */
+    private fun <K, V> ConcurrentHashMap<K, V>.boundedPut(key: K, value: V) {
+        if (size >= MAX_CACHE && !containsKey(key)) clear()
+        put(key, value)
+    }
 
     /**
      * Resolves [title] on TMDB and returns the episode stills and cast. Safe to
@@ -63,7 +70,7 @@ object TmdbMeta {
             emptyMap()
         }
 
-        Enrichment(stills, actors).also { cache[cacheKey] = it }
+        Enrichment(stills, actors).also { cache.boundedPut(cacheKey, it) }
     }
 
     /** IMDb id for a title, resolved through TMDB (used for exact subtitle search). */
@@ -85,7 +92,7 @@ object TmdbMeta {
                 ).text
                 JSONObject(body).optString("imdb_id").takeIf { it.isNotBlank() }
             }.getOrNull()
-            imdbCache[cacheKey] = imdb ?: ""
+            imdbCache.boundedPut(cacheKey, imdb ?: "")
             imdb
         }
 
@@ -97,7 +104,7 @@ object TmdbMeta {
             val cacheKey = "$clean|$year|$isTv"
             idCache[cacheKey]?.takeIf { it > 0 }?.let { return@withContext it }
             val id = runCatching { findBestMatch(clean, isTv, year)?.first }.getOrNull()
-            if (id != null && id > 0) idCache[cacheKey] = id
+            if (id != null && id > 0) idCache.boundedPut(cacheKey, id)
             id
         }
 
