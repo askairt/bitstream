@@ -92,15 +92,17 @@ fun LibraryScreen(
     // between samples gives the live download speed.
     var downloads by remember { mutableStateOf(OfflineStore.listDownloads(context)) }
     var downloadSpeeds by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    // Poll on every tab: the header count and the Downloads badge read this list,
+    // and refreshing only on tab 2 left them stale while a download finished.
     LaunchedEffect(tab) {
-        if (tab == 2) {
-            var prevBytes = OfflineStore.listDownloads(context)
-                .associate { it.url to it.bytesDownloaded }
-            var prevTime = System.currentTimeMillis()
-            while (true) {
-                delay(1_000)
-                val now = OfflineStore.listDownloads(context)
-                val time = System.currentTimeMillis()
+        var prevBytes = OfflineStore.listDownloads(context)
+            .associate { it.url to it.bytesDownloaded }
+        var prevTime = System.currentTimeMillis()
+        while (true) {
+            delay(1_000)
+            val now = OfflineStore.listDownloads(context)
+            val time = System.currentTimeMillis()
+            if (tab == 2) {
                 val seconds = ((time - prevTime).coerceAtLeast(1)) / 1000.0
                 downloadSpeeds = buildMap {
                     now.forEach { row ->
@@ -112,10 +114,10 @@ fun LibraryScreen(
                         }
                     }
                 }
-                downloads = now
-                prevBytes = now.associate { it.url to it.bytesDownloaded }
-                prevTime = time
             }
+            downloads = now
+            prevBytes = now.associate { it.url to it.bytesDownloaded }
+            prevTime = time
         }
     }
 
