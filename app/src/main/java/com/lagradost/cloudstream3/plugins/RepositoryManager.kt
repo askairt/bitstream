@@ -59,12 +59,20 @@ object RepositoryManager {
     suspend fun getText(url: String): String? {
         val isRaw = url.contains("raw.githubusercontent.com")
         val primary = if (isRaw) convertRawGitUrl(url) else url
-        runCatching { app.get(primary).text }.getOrNull()?.let { return it }
-        if (primary != url) {
-            runCatching { app.get(url).text }.getOrNull()?.let { return it }
-        }
+        fetchText(primary)?.let { return it }
+        if (primary != url) fetchText(url)?.let { return it }
         return null
     }
+
+    /**
+     * A non-2xx response still has a body (a jsDelivr 404 is an HTML page), so the
+     * body must not be treated as the manifest. Returning null here is what lets
+     * [getText] fall back to the raw URL when the mirror does not have the file.
+     */
+    private suspend fun fetchText(url: String): String? = runCatching {
+        val response = app.get(url)
+        if (response.code in 200..299) response.text else null
+    }.getOrNull()
 
     /**
      * Candidate raw `repo.json` URLs for pasted input (plain URL, GitHub repo link,
