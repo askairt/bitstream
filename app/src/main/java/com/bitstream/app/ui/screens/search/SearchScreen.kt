@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.RecentSearches
 import com.bitstream.app.engine.Engine
@@ -55,6 +60,7 @@ import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudFaint
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
+import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.rememberPosterMinWidth
 import kotlinx.coroutines.delay
@@ -113,10 +119,14 @@ fun SearchScreen(
         Spacer(Modifier.height(20.dp))
 
         when {
-            query.isBlank() -> BlankState(
+            query.trim().length < 2 -> BlankState(
                 recentVersion = recentVersion,
                 hasProviders = hasProviders,
                 onPickQuery = { query = it },
+                onClearRecents = {
+                    RecentSearches.clear(context)
+                    recentVersion++
+                },
                 onOpenLive = onOpenLive
             )
             loading -> SkeletonGrid()
@@ -145,6 +155,7 @@ private fun BlankState(
     recentVersion: Int,
     hasProviders: Boolean,
     onPickQuery: (String) -> Unit,
+    onClearRecents: () -> Unit,
     onOpenLive: (String, String) -> Unit
 ) {
     val s = LocalStrings.current
@@ -158,7 +169,11 @@ private fun BlankState(
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (recents.isNotEmpty()) {
-            SectionHeader(title = s.recentSearch)
+            SectionHeader(
+                title = s.recentSearch,
+                action = s.extra.searchClear,
+                onAction = onClearRecents
+            )
             Spacer(Modifier.height(10.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(recents.size) { i ->
@@ -222,12 +237,13 @@ private fun SkeletonGrid() {
 
 @Composable
 private fun SearchBar(query: String, placeholder: String, onQueryChange: (String) -> Unit) {
+    val focusManager = LocalFocusManager.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(InkSurfaceVariant)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SearchGlyph(size = 20.dp, color = CloudMuted)
@@ -241,13 +257,34 @@ private fun SearchBar(query: String, placeholder: String, onQueryChange: (String
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = CloudMuted,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                     fontWeight = FontWeight.Medium
                 ),
                 cursorBrush = SolidColor(BitCyan),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+        if (query.isNotEmpty()) {
+            Spacer(Modifier.width(6.dp))
+            Pressable(
+                onClick = {
+                    onQueryChange("")
+                    focusManager.clearFocus()
+                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(InkSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "✕", color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
     }
 }
