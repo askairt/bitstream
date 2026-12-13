@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap
  * notification for each, so a series you follow shows up on your phone without
  * opening the app.
  *
- * Backed by TMDB's `next_episode_to_air`, which TMDB only fills in for series
+ * Backed by TMDB's `last_episode_to_air`, which TMDB only fills in for series
  * that are currently airing. The "already notified" position is kept per entry,
  * so a series that airs weekly pings once per episode, not repeatedly.
  */
@@ -107,18 +107,19 @@ object EpisodeNotifier {
             "https://api.themoviedb.org/3/tv/$id",
             params = mapOf("api_key" to TmdbMeta.API_KEY, "language" to "en-US")
         ).text
-        val next = JSONObject(body).optJSONObject("next_episode_to_air") ?: return Aired(0, 0)
-        val airDate = next.optString("air_date")
-        // Only alert for episodes that have actually aired; TMDB pre-fills the next
-        // scheduled episode weeks ahead, and announcing it early is wrong.
+        val last = JSONObject(body).optJSONObject("last_episode_to_air") ?: return Aired(0, 0)
+        val airDate = last.optString("air_date")
+        // TMDB's `next_episode_to_air` is by definition not aired yet, so the old
+        // code rejected almost every weekly show. `last_episode_to_air` is the
+        // episode that just aired, which is what this notification is about.
         // ISO dates compare correctly as plain strings, and this avoids java.time,
         // which is absent below Android 8.0 (minSdk is 23).
         if (!AIR_DATE.matches(airDate)) return Aired(0, 0)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         if (airDate > today) return Aired(0, 0)
         return Aired(
-            season = next.optInt("season_number", 0),
-            episode = next.optInt("episode_number", 0)
+            season = last.optInt("season_number", 0),
+            episode = last.optInt("episode_number", 0)
         )
     }
 
