@@ -60,6 +60,21 @@ object EpisodeNotifier {
         prefs(ctx).edit().putString(KEY_POS + ":$key", position).apply()
     }
 
+    /** Drops remembered positions for watchlist keys that are no longer followed. */
+    private fun pruneOrphans(context: Context, liveKeys: Set<String>) {
+        runCatching {
+            val store = prefs(context)
+            val prefix = "$KEY_POS:"
+            val stale = store.all.keys
+                .filter { it.startsWith(prefix) }
+                .map { it.removePrefix(prefix) }
+                .filterNot { it in liveKeys }
+            if (stale.isNotEmpty()) {
+                store.edit().apply { stale.forEach { remove("$prefix$it") } }.apply()
+            }
+        }
+    }
+
     fun createChannel(context: Context) {
         // NotificationChannel only exists on Android 8.0+, and this runs in a
         // background worker on every device, so the API call must be guarded.
@@ -80,8 +95,12 @@ object EpisodeNotifier {
      */
     suspend fun check(context: Context): Int = withContext(Dispatchers.IO) {
         createChannel(context)
+        val watchlist = WatchlistStore.all(context)
+        // Forget the remembered position of titles no longer followed, otherwise the
+        // prefs blob grows for every title ever followed.
+        pruneOrphans(context, watchlist.map { it.key }.toSet())
         var posted = 0
-        WatchlistStore.all(context)
+        watchlist
             .filter { isSeries(it) }
             .forEach { entry ->
                 val aired = runCatching { nextEpisode(context, entry) }.getOrNull() ?: return@forEach
