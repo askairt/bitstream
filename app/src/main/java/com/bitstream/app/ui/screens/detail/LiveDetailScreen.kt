@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -67,8 +66,8 @@ import com.bitstream.app.engine.TmdbMeta
 import com.bitstream.app.engine.encodeHeaders
 import com.bitstream.app.engine.encodeSubtitles
 import com.bitstream.app.engine.declaredQualityLabel
+import com.bitstream.app.engine.linkHeight
 import com.bitstream.app.engine.loadLive
-import com.bitstream.app.engine.probeResolution
 import com.bitstream.app.engine.watchKey
 import com.bitstream.app.ui.components.Chip
 import com.bitstream.app.ui.components.GhostButton
@@ -146,29 +145,7 @@ fun LiveDetailScreen(
         mutableStateOf(WatchlistStore.contains(context, response.url))
     }
     var resolveJob by remember { mutableStateOf<Job?>(null) }
-    val qualityByUrl = remember { mutableStateMapOf<String, String>() }
     val scope = rememberCoroutineScope()
-
-    // Fill in each source's resolution: declared value first, then a manifest probe.
-    // The probes run in the composition scope, not the effect scope: sheetLinks grows
-    // as results arrive, and restarting this effect used to cancel every in-flight
-    // probe while leaving a permanent "…" behind.
-    LaunchedEffect(sheetLinks) {
-        sheetLinks.forEach { link ->
-            if (!qualityByUrl.containsKey(link.url)) {
-                val declared = declaredQualityLabel(link)
-                qualityByUrl[link.url] = declared ?: "…"
-                scope.launch {
-                    val probed = probeResolution(link)
-                    when {
-                        probed != null -> qualityByUrl[link.url] = probed
-                        declared != null -> qualityByUrl[link.url] = declared
-                        else -> qualityByUrl[link.url] = ""
-                    }
-                }
-            }
-        }
-    }
 
     val episodes: List<Episode> = when (response) {
         is TvSeriesLoadResponse -> response.episodes
@@ -610,11 +587,14 @@ fun LiveDetailScreen(
                     Text(s.findingLink, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            sheetLinks.forEach { link ->
+            // Best resolution first, same order and labels as the player's source
+            // picker. Probing each manifest here made opening this sheet noticeably
+            // heavier than the in-player one.
+            sheetLinks.sortedByDescending { linkHeight(it) }.forEach { link ->
                 PickerRow(
                     title = link.name.ifBlank { link.source.ifBlank { "Source" } },
                     subtitle = link.source.takeIf { it.isNotBlank() },
-                    leading = { PickerBadge(qualityByUrl[link.url], accent = false) },
+                    leading = { PickerBadge(declaredQualityLabel(link), accent = false) },
                     showChevron = true
                 ) {
                     showSheet = false

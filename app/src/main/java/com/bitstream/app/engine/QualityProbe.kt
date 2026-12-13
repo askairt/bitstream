@@ -23,6 +23,14 @@ fun declaredQualityLabel(link: ExtractorLink): String? {
     return null
 }
 
+/** Sort key for a source list: higher resolution first. Shared by both pickers. */
+fun linkHeight(link: ExtractorLink): Int {
+    if (link.quality > 0) return link.quality
+    val label = declaredQualityLabel(link) ?: return 0
+    if (label.equals("4K", ignoreCase = true)) return 2160
+    return Regex("(\\d{3,4})").find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+}
+
 /** Formats a pixel height as a short label ("1080p", "4K"). */
 private fun heightToLabel(height: Int): String? = when {
     height <= 0 -> null

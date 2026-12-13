@@ -161,6 +161,7 @@ import com.bitstream.app.engine.SubtitleTrack
 import com.bitstream.app.engine.decodeHeaders
 import com.bitstream.app.engine.decodeSubtitles
 import com.bitstream.app.engine.declaredQualityLabel
+import com.bitstream.app.engine.linkHeight
 import com.bitstream.app.engine.encodeHeaders
 import com.bitstream.app.engine.encodeSubtitles
 import com.bitstream.app.engine.subtitleDisplayLabel
@@ -3092,15 +3093,6 @@ private fun sleepLabel(extra: BitStringsExtra, ms: Long): String {
     val s = (ms % 60_000L) / 1_000L
     return extra.sleepTimerActive(m.toInt(), s.toInt())
 }
-
-/** Sort key for the source list: higher resolution first. */
-private fun linkHeight(link: ExtractorLink): Int {
-    if (link.quality > 0) return link.quality
-    val label = declaredQualityLabel(link) ?: return 0
-    if (label.equals("4K", ignoreCase = true)) return 2160
-    return Regex("(\\d{3,4})").find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-}
-
 
 @Composable
 private fun GhostPill(label: String, onClick: () -> Unit) {
