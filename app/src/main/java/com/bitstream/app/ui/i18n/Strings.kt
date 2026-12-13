@@ -416,7 +416,12 @@ data class BitStringsExtra(
     val notifHelpDesc: String = "Android is blocking notifications, so new episode alerts cannot appear. Allow them in the system settings.",
     val notifOpenSettings: String = "Open settings",
     val batteryTitle: String = "Let background checks run",
-    val batteryDesc: String = "Some phones delay background work to save battery, which can delay episode alerts. Exempt Bitstream from battery optimization."
+    val batteryDesc: String = "Some phones delay background work to save battery, which can delay episode alerts. Exempt Bitstream from battery optimization.",
+    val librarySearchHint: String = "Search your list",
+    val librarySortRecent: String = "Recently added",
+    val librarySortTitle: String = "Title A-Z",
+    val librarySortWatched: String = "Last watched",
+    val libraryNoMatch: String = "Nothing in your list matches that search."
 )
 
 val EnglishStrings = BitStrings(
@@ -824,7 +829,12 @@ val IndonesianStrings = BitStrings(
         notifHelpDesc = "Android memblokir notifikasi, jadi alert episode baru tidak bisa muncul. Izinkan lewat pengaturan sistem.",
         notifOpenSettings = "Buka pengaturan",
         batteryTitle = "Izinkan cek latar belakang",
-        batteryDesc = "Sebagian HP menunda proses latar belakang demi baterai, sehingga alert episode bisa telat. Kecualikan Bitstream dari optimasi baterai."
+        batteryDesc = "Sebagian HP menunda proses latar belakang demi baterai, sehingga alert episode bisa telat. Kecualikan Bitstream dari optimasi baterai.",
+        librarySearchHint = "Cari di daftar",
+        librarySortRecent = "Terbaru",
+        librarySortTitle = "Judul A-Z",
+        librarySortWatched = "Terakhir ditonton",
+        libraryNoMatch = "Tidak ada di daftar kamu yang cocok dengan pencarian itu."
     )
 )
 

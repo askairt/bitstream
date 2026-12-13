@@ -24,6 +24,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,10 +43,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +65,7 @@ import com.bitstream.app.data.WatchlistStore
 import com.bitstream.app.engine.OfflineStore
 import com.bitstream.app.ui.components.FitTitle
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.components.SearchGlyph
 import com.bitstream.app.ui.components.remainingLabel
 import com.bitstream.app.ui.components.timeAgo
 import com.bitstream.app.ui.components.ProgressTrack
@@ -67,6 +75,7 @@ import com.bitstream.app.ui.i18n.BitStringsExtra
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
 import com.bitstream.app.ui.theme.BitCyan
+import com.bitstream.app.ui.theme.CloudFaint
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
@@ -89,6 +98,29 @@ fun LibraryScreen(
 
     val listRevision = WatchlistStore.revision
     val listEntries = remember(listRevision) { WatchlistStore.all(context) }
+
+    // Search + sort for the saved-list tab. "Last watched" needs the watch store,
+    // so it is keyed on that revision too and rebuilt when either store changes.
+    var listQuery by remember { mutableStateOf("") }
+    var listSort by remember { mutableIntStateOf(0) }
+    val watchUpdatedAt = remember(watchRevision, listRevision) {
+        WatchStore.all(context).associate { it.key to it.updatedAt }
+    }
+    val visibleList = remember(listEntries, listQuery, listSort, watchUpdatedAt) {
+        val q = listQuery.trim()
+        val filtered = if (q.isBlank()) {
+            listEntries
+        } else {
+            listEntries.filter {
+                it.title.contains(q, true) || it.apiName.orEmpty().contains(q, true)
+            }
+        }
+        when (listSort) {
+            1 -> filtered.sortedBy { it.title.lowercase() }
+            2 -> filtered.sortedByDescending { watchUpdatedAt[it.key] ?: 0L }
+            else -> filtered
+        }
+    }
 
     // Downloads refresh every second while the tab is shown; the byte delta
     // between samples gives the live download speed.
@@ -192,21 +224,33 @@ fun LibraryScreen(
             if (listEntries.isEmpty()) {
                 EmptyState(R.drawable.ic_bookmark, s.libraryEmptyList)
             } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = rememberPosterMinWidth()),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 110.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    gridItemsIndexed(listEntries, key = { _, e -> e.key }) { i, entry ->
-                        ListCard(
-                            entry = entry,
-                            index = i,
-                            extra = extra,
-                            onOpen = { entry.apiName?.let { onOpenLive(it, entry.url) } },
-                            onRemove = { WatchlistStore.remove(context, entry.key) }
-                        )
+                LibraryToolbar(
+                    query = listQuery,
+                    onQueryChange = { listQuery = it },
+                    sort = listSort,
+                    onSortChange = { listSort = it },
+                    extra = extra
+                )
+                Spacer(Modifier.height(12.dp))
+                if (visibleList.isEmpty()) {
+                    EmptyState(R.drawable.ic_bookmark, extra.libraryNoMatch)
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = rememberPosterMinWidth()),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 110.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        gridItemsIndexed(visibleList, key = { _, e -> e.key }) { i, entry ->
+                            ListCard(
+                                entry = entry,
+                                index = i,
+                                extra = extra,
+                                onOpen = { entry.apiName?.let { onOpenLive(it, entry.url) } },
+                                onRemove = { WatchlistStore.remove(context, entry.key) }
+                            )
+                        }
                     }
                 }
             }
@@ -289,6 +333,108 @@ private fun SegmentTab(label: String, count: Int, selected: Boolean, onClick: ()
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LibraryToolbar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    sort: Int,
+    onSortChange: (Int) -> Unit,
+    extra: BitStringsExtra
+) {
+    val focusManager = LocalFocusManager.current
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(InkSurfaceVariant)
+                .padding(start = 16.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SearchGlyph(size = 20.dp, color = CloudMuted)
+            Spacer(Modifier.width(12.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = extra.librarySearchHint,
+                        color = CloudFaint,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = MaterialTheme.typography.bodyLarge.fontSize,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    cursorBrush = SolidColor(BitCyan),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (query.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                Pressable(
+                    onClick = {
+                        onQueryChange("")
+                        focusManager.clearFocus()
+                    }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(InkSurface),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "✕", color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SortChip(extra.librarySortRecent, sort == 0) { onSortChange(0) }
+            SortChip(extra.librarySortTitle, sort == 1) { onSortChange(1) }
+            SortChip(extra.librarySortWatched, sort == 2) { onSortChange(2) }
+        }
+    }
+}
+
+@Composable
+private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) BitCyan else InkSurfaceVariant,
+        label = "sortBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) Ink else CloudMuted,
+        label = "sortFg"
+    )
+    Pressable(onClick = onClick) {
+        Text(
+            text = label,
+            color = fg,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(bg)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        )
     }
 }
 
