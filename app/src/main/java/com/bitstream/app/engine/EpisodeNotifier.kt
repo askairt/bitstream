@@ -1,13 +1,17 @@
 package com.bitstream.app.engine
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.bitstream.app.MainActivity
 import com.bitstream.app.data.WatchlistEntry
 import com.bitstream.app.data.WatchlistStore
@@ -15,6 +19,9 @@ import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -32,6 +39,9 @@ object EpisodeNotifier {
     private const val PREFS = "bitstream_episode_notify"
     private const val KEY_POS = "last_notified"
 
+    /** TMDB air dates are zero-padded ISO, so a strict pattern makes string compare safe. */
+    private val AIR_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
+
     /** TvType names that represent continuing series (not movies / one-offs). */
     private val SERIES_TYPES = setOf(
         "TvSeries", "Anime", "AsianDrama", "Cartoon", "OVA", "Documentary"
@@ -48,6 +58,9 @@ object EpisodeNotifier {
     }
 
     fun createChannel(context: Context) {
+        // NotificationChannel only exists on Android 8.0+, and this runs in a
+        // background worker on every device, so the API call must be guarded.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm?.createNotificationChannel(
             NotificationChannel(
@@ -98,10 +111,11 @@ object EpisodeNotifier {
         val airDate = next.optString("air_date")
         // Only alert for episodes that have actually aired; TMDB pre-fills the next
         // scheduled episode weeks ahead, and announcing it early is wrong.
-        if (airDate.isBlank()) return Aired(0, 0)
-        val aired = runCatching { java.time.LocalDate.parse(airDate) }.getOrNull()
-            ?: return Aired(0, 0)
-        if (aired.isAfter(java.time.LocalDate.now())) return Aired(0, 0)
+        // ISO dates compare correctly as plain strings, and this avoids java.time,
+        // which is absent below Android 8.0 (minSdk is 23).
+        if (!AIR_DATE.matches(airDate)) return Aired(0, 0)
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (airDate > today) return Aired(0, 0)
         return Aired(
             season = next.optInt("season_number", 0),
             episode = next.optInt("episode_number", 0)
@@ -113,6 +127,17 @@ object EpisodeNotifier {
         entry: WatchlistEntry,
         aired: Aired
     ): Boolean = runCatching {
+        val manager = NotificationManagerCompat.from(context)
+        // A missing runtime permission (Android 13+) or a disabled channel would
+        // silently drop the notification, yet the caller would still mark the
+        // episode as notified. Returning false keeps it eligible for the next run.
+        val allowed = manager.areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED)
+        if (!allowed) return@runCatching false
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -130,7 +155,7 @@ object EpisodeNotifier {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        NotificationManagerCompat.from(context).notify(entry.key.hashCode(), notification)
+        manager.notify(entry.key.hashCode(), notification)
         true
     }.getOrDefault(false)
 
