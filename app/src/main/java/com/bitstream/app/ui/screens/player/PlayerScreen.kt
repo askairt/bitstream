@@ -148,6 +148,8 @@ import com.bitstream.app.engine.SubtitleCue
 import com.bitstream.app.engine.SubtitleCues
 import com.bitstream.app.engine.SubtitleParserFactoryImpl
 import com.bitstream.app.engine.SubtitlePrefs
+import com.bitstream.app.engine.SubtitleFileRef
+import com.bitstream.app.engine.SubtitleTitleState
 import com.bitstream.app.engine.SubtitleStyle
 import com.bitstream.app.engine.TmdbMeta
 import com.bitstream.app.engine.VolumeBoost
@@ -460,7 +462,18 @@ fun PlayerScreen(
     var extraSubtitles by remember { mutableStateOf<String?>(null) }
     val effectiveSubtitles = currentSubtitles?.takeIf { it.isNotBlank() } ?: extraSubtitles
     val effectiveTracks = remember(effectiveSubtitles) { decodeSubtitles(effectiveSubtitles) }
-    var downloadedSubs by remember { mutableStateOf<List<SubtitleFile>>(emptyList()) }
+    // Side-loaded subtitles remembered for this title (downloads, imports), so
+    // they are re-attached on the next play instead of being gone.
+    val savedSubtitleState = remember(watchKeyValue) {
+        SubtitlePrefs.titleState(context, watchKeyValue)
+    }
+    var downloadedSubs by remember {
+        mutableStateOf(
+            savedSubtitleState?.takeIf { it.episode == currentData }
+                ?.files?.map { SubtitleFile(it.lang, it.url) }
+                ?: emptyList()
+        )
+    }
     // The user's subtitle choice, remembered so it survives source rebuilds.
     var selectedSubtitleKey by remember { mutableStateOf<String?>(null) }
     var selectedSubtitleLabel by remember { mutableStateOf<String?>(null) }
@@ -1311,21 +1324,46 @@ fun PlayerScreen(
             .build()
     }
 
-    fun chooseSubtitle(key: String, label: String, lang: String? = null) {
+    // Remember the choice (and the side-loaded files) for this title, so the next
+    // play restores it. Auto-selected tracks do not persist: they are recomputed
+    // from the device language whenever the user has not chosen one.
+    fun persistSubtitleState() {
+        SubtitlePrefs.saveTitleState(
+            context,
+            watchKeyValue,
+            SubtitleTitleState(
+                off = subtitlesOff,
+                key = selectedSubtitleKey,
+                label = selectedSubtitleLabel,
+                lang = selectedSubtitleLang,
+                episode = currentData,
+                files = downloadedSubs.map { SubtitleFileRef(it.url, it.lang) }
+            )
+        )
+    }
+
+    fun chooseSubtitle(
+        key: String,
+        label: String,
+        lang: String? = null,
+        persist: Boolean = true
+    ) {
         subtitlesOff = false
         selectedSubtitleKey = key
         selectedSubtitleLabel = label
         selectedSubtitleLang = lang
         val applied = applySubtitleOverride(key, label, lang)
+        if (persist) persistSubtitleState()
         AppLog.i("Subtitles", "Selected '$label' key=$key (${if (applied) "applied" else "pending"})")
     }
 
-    fun disableSubtitles() {
+    fun disableSubtitles(persist: Boolean = true) {
         subtitlesOff = true
         selectedSubtitleKey = null
         selectedSubtitleLabel = null
         selectedSubtitleLang = null
         applySubtitleDisabled()
+        if (persist) persistSubtitleState()
     }
 
     // Import an external subtitle from a local file (copied into the same cache
@@ -1462,6 +1500,20 @@ fun PlayerScreen(
         }
     }
 
+    // Restore the subtitle the user picked for this title last time, so Continue
+    // watching (and any re-open) resumes with the same track instead of asking
+    // again. The re-assert effect above applies it as soon as the track list
+    // exists, so this does not wait for the tracks to load.
+    LaunchedEffect(watchKeyValue) {
+        val saved = savedSubtitleState ?: return@LaunchedEffect
+        if (subtitlesOff || selectedSubtitleKey != null) return@LaunchedEffect
+        when {
+            saved.off -> disableSubtitles(persist = false)
+            saved.key != null ->
+                chooseSubtitle(saved.key, saved.label.orEmpty(), saved.lang, persist = false)
+        }
+    }
+
     // Auto-select a subtitle matching the device language, once per stream, when
     // enabled and the user has not chosen one.
     val autoSubtitle = remember { SettingsPrefs.autoSubtitle(context) }
@@ -1476,7 +1528,9 @@ fun PlayerScreen(
             lang.equals(deviceLang, true) || lang.startsWith("$deviceLang-", true)
         } ?: return@LaunchedEffect
         autoSubtitleAppliedFor = mediaId
-        chooseSubtitle(match.key, match.label, match.lang)
+        // Not persisted: an auto pick is derived from the device language, so it
+        // should follow a language change rather than freeze for this title.
+        chooseSubtitle(match.key, match.label, match.lang, persist = false)
     }
 
     // Distinct video heights exposed by the stream (adaptive manifests expose many).
