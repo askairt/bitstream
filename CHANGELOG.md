@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-1532
+
+### Fixed: the update prompt only appeared once
+- The auto-check ran once per process and was throttled to one request every 15
+  minutes, so dismissing the prompt and reopening the app within that window
+  skipped the check and the prompt did not come back. The activity now reports
+  every resume and the host re-checks on each foreground entry. Dismissing with
+  Later still does not pin the version, so the next open offers the update again;
+  "Skip this version" still hides that version.
+
 ## 2026.12.13-1531
 
 ### Fixed: subtitle downloads and the side-loaded cache
