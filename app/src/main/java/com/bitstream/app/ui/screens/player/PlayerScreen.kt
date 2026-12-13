@@ -2555,486 +2555,493 @@ fun PlayerScreen(
 
     }
 
-    if (showSyncSheet) {
-        SubtitleSyncDialog(
-            cues = syncCues,
-            loading = syncLoading,
-            positionMs = syncPosition,
-            offsetMs = syncEditMs,
-            onOffsetChange = { syncEditMs = it.coerceIn(-30_000L, 30_000L) },
-            onAlignCue = { cue ->
-                val p = exo.currentPosition.coerceAtLeast(0L)
-                syncEditMs = (cue.startMs - p).coerceIn(-30_000L, 30_000L)
-            },
-            onApply = {
-                updateOffset(syncEditMs)
-                showSyncSheet = false
-                resumeAfterSheetIfNeeded()
-            },
-            onReset = {
-                syncEditMs = 0L
-                updateOffset(0L)
-                showSyncSheet = false
-                resumeAfterSheetIfNeeded()
-            },
-            onCancel = {
-                showSyncSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        )
-    }
-
-    if (showSubtitleSheet) {
-        val resume = { resumeAfterSheetIfNeeded() }
-        SubtitlePickerOverlay(
-            activeName = activeSubtitle,
-            offSelected = activeSubtitle == null,
-            tracks = subtitleEntries.map { entry ->
-                val selected = entry.selected ||
-                    (!subtitlesOff && selectedSubtitleKey == entry.key)
-                SubtitleTrack(
-                    key = entry.key,
-                    label = entry.label,
-                    lang = entry.lang,
-                    kind = subtitleKind(entry.key),
-                    badge = flagForLanguage(entry.lang)
-                        ?: flagForLanguage(entry.label)
-                        ?: languageCodeLabel(entry.lang).ifBlank { entry.label.take(2).uppercase() },
-                    selected = selected
-                )
-            },
-            loading = trackInfo == null,
-            canSync = selectedSideSubtitleUrl != null,
-            onSelectOff = {
-                disableSubtitles()
-                showSubtitleSheet = false
-                resume()
-            },
-            onSelectTrack = { track ->
-                chooseSubtitle(track.key, track.label, track.lang)
-                showSubtitleSheet = false
-                resume()
-            },
-            onStyle = {
-                showSubtitleSheet = false
-                pauseForSheet()
-                showSubtitleStyleSheet = true
-            },
-            onSync = {
-                showSubtitleSheet = false
-                pauseForSheet()
-                syncEditMs = subOffset
-                showSyncSheet = true
-            },
-            onImportLink = {
-                showSubtitleSheet = false
-                importLink = ""
-                showImportLinkSheet = true
-            },
-            onImportFile = {
-                showSubtitleSheet = false
-                subtitleImportLauncher.launch(
-                    arrayOf("application/x-subrip", "text/vtt", "text/plain", "*/*")
-                )
-            },
-            onDownload = {
-                showSubtitleSheet = false
-                showDownloadSheet = true
-            },
-            onClose = {
-                showSubtitleSheet = false
-                resume()
-            }
-        )
-    }
-
-    if (showDownloadSheet) {
-        SubtitleDownloadSheet(
-            title = title,
-            isTv = episodeList.isNotEmpty(),
-            season = currentSubSeason,
-            episode = currentSubEpisode,
-            year = year,
-            onDismiss = {
-                showDownloadSheet = false
-                resumeAfterSheetIfNeeded()
-            },
-            onPicked = { file, lang ->
-                // Share the download through the FileProvider: a content:// URI is
-                // reliably readable by the player, unlike a bare file:// path.
-                val url = runCatching {
-                    FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        file
-                    ).toString()
-                }.getOrElse { Uri.fromFile(file).toString() }
-                AppLog.i("Subtitles", "Downloaded subtitle ($lang) -> ${file.name} (${file.length()} bytes)")
-                downloadedSubs = downloadedSubs + SubtitleFile(lang, url)
-                // The downloaded track's media id is its URL; select it by key.
-                chooseSubtitle(url, lang.ifBlank { s.subtitles }, lang.ifBlank { null })
-                showDownloadSheet = false
-                Toast.makeText(context, s.done, Toast.LENGTH_SHORT).show()
-                resumeAfterSheetIfNeeded()
-            }
-        )
-    }
-
-    if (showImportLinkSheet) {
-        PickerOverlay(
-            title = s.extra.subtitleImportLink,
-            windowInsets = rememberSymmetricSafeDrawing(),
-            onClose = {
-                showImportLinkSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            DownloadField(importLink, s.extra.subtitleImportLinkHint) { importLink = it }
-            Spacer(Modifier.height(12.dp))
-            GhostPill(s.add) {
-                importSubtitleLink(importLink)
-                showImportLinkSheet = false
-            }
-        }
-    }
-
-    if (showSubtitleStyleSheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.subtitleStyle,
-            onClose = {
-                showSubtitleStyleSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            SubtitleStyleEditor(
-                style = subStyle,
-                onStyleChange = { updateStyle(it) }
+    // The sheet bodies live in their own composable. Inline, they pushed
+    // PlayerScreen past ART's 16K instruction limit, which left the player
+    // method interpreted at runtime (janky UI and repeated compiler warnings).
+    @Composable
+    fun PlayerSheets() {
+        if (showSyncSheet) {
+            SubtitleSyncDialog(
+                cues = syncCues,
+                loading = syncLoading,
+                positionMs = syncPosition,
+                offsetMs = syncEditMs,
+                onOffsetChange = { syncEditMs = it.coerceIn(-30_000L, 30_000L) },
+                onAlignCue = { cue ->
+                    val p = exo.currentPosition.coerceAtLeast(0L)
+                    syncEditMs = (cue.startMs - p).coerceIn(-30_000L, 30_000L)
+                },
+                onApply = {
+                    updateOffset(syncEditMs)
+                    showSyncSheet = false
+                    resumeAfterSheetIfNeeded()
+                },
+                onReset = {
+                    syncEditMs = 0L
+                    updateOffset(0L)
+                    showSyncSheet = false
+                    resumeAfterSheetIfNeeded()
+                },
+                onCancel = {
+                    showSyncSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
             )
         }
-    }
 
-    if (showSpeedSheet) {
-        PickerOverlay(
+        if (showSubtitleSheet) {
+            val resume = { resumeAfterSheetIfNeeded() }
+            SubtitlePickerOverlay(
+                activeName = activeSubtitle,
+                offSelected = activeSubtitle == null,
+                tracks = subtitleEntries.map { entry ->
+                    val selected = entry.selected ||
+                        (!subtitlesOff && selectedSubtitleKey == entry.key)
+                    SubtitleTrack(
+                        key = entry.key,
+                        label = entry.label,
+                        lang = entry.lang,
+                        kind = subtitleKind(entry.key),
+                        badge = flagForLanguage(entry.lang)
+                            ?: flagForLanguage(entry.label)
+                            ?: languageCodeLabel(entry.lang).ifBlank { entry.label.take(2).uppercase() },
+                        selected = selected
+                    )
+                },
+                loading = trackInfo == null,
+                canSync = selectedSideSubtitleUrl != null,
+                onSelectOff = {
+                    disableSubtitles()
+                    showSubtitleSheet = false
+                    resume()
+                },
+                onSelectTrack = { track ->
+                    chooseSubtitle(track.key, track.label, track.lang)
+                    showSubtitleSheet = false
+                    resume()
+                },
+                onStyle = {
+                    showSubtitleSheet = false
+                    pauseForSheet()
+                    showSubtitleStyleSheet = true
+                },
+                onSync = {
+                    showSubtitleSheet = false
+                    pauseForSheet()
+                    syncEditMs = subOffset
+                    showSyncSheet = true
+                },
+                onImportLink = {
+                    showSubtitleSheet = false
+                    importLink = ""
+                    showImportLinkSheet = true
+                },
+                onImportFile = {
+                    showSubtitleSheet = false
+                    subtitleImportLauncher.launch(
+                        arrayOf("application/x-subrip", "text/vtt", "text/plain", "*/*")
+                    )
+                },
+                onDownload = {
+                    showSubtitleSheet = false
+                    showDownloadSheet = true
+                },
+                onClose = {
+                    showSubtitleSheet = false
+                    resume()
+                }
+            )
+        }
+
+        if (showDownloadSheet) {
+            SubtitleDownloadSheet(
+                title = title,
+                isTv = episodeList.isNotEmpty(),
+                season = currentSubSeason,
+                episode = currentSubEpisode,
+                year = year,
+                onDismiss = {
+                    showDownloadSheet = false
+                    resumeAfterSheetIfNeeded()
+                },
+                onPicked = { file, lang ->
+                    // Share the download through the FileProvider: a content:// URI is
+                    // reliably readable by the player, unlike a bare file:// path.
+                    val url = runCatching {
+                        FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            file
+                        ).toString()
+                    }.getOrElse { Uri.fromFile(file).toString() }
+                    AppLog.i("Subtitles", "Downloaded subtitle ($lang) -> ${file.name} (${file.length()} bytes)")
+                    downloadedSubs = downloadedSubs + SubtitleFile(lang, url)
+                    // The downloaded track's media id is its URL; select it by key.
+                    chooseSubtitle(url, lang.ifBlank { s.subtitles }, lang.ifBlank { null })
+                    showDownloadSheet = false
+                    Toast.makeText(context, s.done, Toast.LENGTH_SHORT).show()
+                    resumeAfterSheetIfNeeded()
+                }
+            )
+        }
+
+        if (showImportLinkSheet) {
+            PickerOverlay(
+                title = s.extra.subtitleImportLink,
                 windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.speed,
-            onClose = {
-                showSpeedSheet = false
-                resumeAfterSheetIfNeeded()
+                onClose = {
+                    showImportLinkSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
+            ) {
+                DownloadField(importLink, s.extra.subtitleImportLinkHint) { importLink = it }
+                Spacer(Modifier.height(12.dp))
+                GhostPill(s.add) {
+                    importSubtitleLink(importLink)
+                    showImportLinkSheet = false
+                }
             }
-        ) {
-            SPEEDS.forEach { speed ->
-                PickerRow(
-                    title = speedLabel(speed),
-                    selected = SPEEDS[speedIndex] == speed
-                ) {
-                    speedIndex = SPEEDS.indexOf(speed)
-                    exo.setPlaybackSpeed(speed)
-                    SettingsPrefs.setPlaybackSpeed(context, speed)
+        }
+
+        if (showSubtitleStyleSheet) {
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.subtitleStyle,
+                onClose = {
+                    showSubtitleStyleSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
+            ) {
+                SubtitleStyleEditor(
+                    style = subStyle,
+                    onStyleChange = { updateStyle(it) }
+                )
+            }
+        }
+
+        if (showSpeedSheet) {
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.speed,
+                onClose = {
                     showSpeedSheet = false
                     resumeAfterSheetIfNeeded()
                 }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-    }
-
-    if (showAudioSheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.audio,
-            subtitle = activeAudio,
-            onClose = { showAudioSheet = false }
-        ) {
-            audioEntries.forEach { entry ->
-                PickerRow(
-                    title = entry.label,
-                    selected = entry.selected
-                ) {
-                    selectAudio(entry.key)
-                    showAudioSheet = false
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-    }
-
-    if (showEpisodeSheet) {
-        val progressRevision = EpisodeProgressStore.revision
-        val episodeProgress = remember(watchKeyValue, progressRevision) {
-            EpisodeProgressStore.forSeries(context, watchKeyValue)
-        }
-        EpisodePickerOverlay(
-            playingTitle = playingTitle,
-            episodes = episodeList,
-            currentIndex = episodeIdx,
-            progress = episodeProgress,
-            onPick = { index ->
-                showEpisodeSheet = false
-                resumeAfterSheetIfNeeded()
-                if (index != episodeIdx) playEpisode(index)
-            },
-            onClose = {
-                showEpisodeSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        )
-    }
-
-    if (showBoostSheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.extra.volumeBoost,
-            subtitle = s.extra.volumeBoostDesc,
-            onClose = {
-                showBoostSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            Text(
-                text = s.extra.volumeBoostDb(volumeBoostDb),
-                style = MaterialTheme.typography.displaySmall,
-                color = if (volumeBoostDb > 0) BitCyan else Color.White,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(14.dp))
-            Slider(
-                value = volumeBoostDb.toFloat(),
-                onValueChange = {
-                    val v = it.roundToInt().coerceIn(0, VolumeBoost.MAX_DB.toInt())
-                    if (v != volumeBoostDb) {
-                        volumeBoostDb = v
-                        SettingsPrefs.setVolumeBoostDb(context, v)
-                        VolumeBoost.setGainDb(v.toFloat())
+            ) {
+                SPEEDS.forEach { speed ->
+                    PickerRow(
+                        title = speedLabel(speed),
+                        selected = SPEEDS[speedIndex] == speed
+                    ) {
+                        speedIndex = SPEEDS.indexOf(speed)
+                        exo.setPlaybackSpeed(speed)
+                        SettingsPrefs.setPlaybackSpeed(context, speed)
+                        showSpeedSheet = false
+                        resumeAfterSheetIfNeeded()
                     }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
+
+        if (showAudioSheet) {
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.audio,
+                subtitle = activeAudio,
+                onClose = { showAudioSheet = false }
+            ) {
+                audioEntries.forEach { entry ->
+                    PickerRow(
+                        title = entry.label,
+                        selected = entry.selected
+                    ) {
+                        selectAudio(entry.key)
+                        showAudioSheet = false
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
+
+        if (showEpisodeSheet) {
+            val progressRevision = EpisodeProgressStore.revision
+            val episodeProgress = remember(watchKeyValue, progressRevision) {
+                EpisodeProgressStore.forSeries(context, watchKeyValue)
+            }
+            EpisodePickerOverlay(
+                playingTitle = playingTitle,
+                episodes = episodeList,
+                currentIndex = episodeIdx,
+                progress = episodeProgress,
+                onPick = { index ->
+                    showEpisodeSheet = false
+                    resumeAfterSheetIfNeeded()
+                    if (index != episodeIdx) playEpisode(index)
                 },
-                valueRange = 0f..VolumeBoost.MAX_DB,
-                steps = VolumeBoost.MAX_DB.toInt() - 1,
-                colors = SliderDefaults.colors(
-                    thumbColor = BitCyan,
-                    activeTrackColor = BitCyan
-                )
+                onClose = {
+                    showEpisodeSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
             )
-            Spacer(Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        }
+
+        if (showBoostSheet) {
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.extra.volumeBoost,
+                subtitle = s.extra.volumeBoostDesc,
+                onClose = {
+                    showBoostSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
             ) {
-                listOf(0, 6, 12, 18, 24, 30).forEach { db ->
-                    GhostPill(s.extra.volumeBoostDb(db)) {
-                        volumeBoostDb = db
-                        SettingsPrefs.setVolumeBoostDb(context, db)
-                        VolumeBoost.setGainDb(db.toFloat())
+                Text(
+                    text = s.extra.volumeBoostDb(volumeBoostDb),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = if (volumeBoostDb > 0) BitCyan else Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(14.dp))
+                Slider(
+                    value = volumeBoostDb.toFloat(),
+                    onValueChange = {
+                        val v = it.roundToInt().coerceIn(0, VolumeBoost.MAX_DB.toInt())
+                        if (v != volumeBoostDb) {
+                            volumeBoostDb = v
+                            SettingsPrefs.setVolumeBoostDb(context, v)
+                            VolumeBoost.setGainDb(v.toFloat())
+                        }
+                    },
+                    valueRange = 0f..VolumeBoost.MAX_DB,
+                    steps = VolumeBoost.MAX_DB.toInt() - 1,
+                    colors = SliderDefaults.colors(
+                        thumbColor = BitCyan,
+                        activeTrackColor = BitCyan
+                    )
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(0, 6, 12, 18, 24, 30).forEach { db ->
+                        GhostPill(s.extra.volumeBoostDb(db)) {
+                            volumeBoostDb = db
+                            SettingsPrefs.setVolumeBoostDb(context, db)
+                            VolumeBoost.setGainDb(db.toFloat())
+                        }
                     }
                 }
             }
         }
-    }
 
-    if (showSourceSheet) {
-        val currentSourceName = sourceLinks.firstOrNull { it.url == variant.url }
-            ?.let { it.name.ifBlank { it.source } }
-            ?.takeIf { it.isNotBlank() }
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.source,
-            subtitle = currentSourceName?.let { "${s.extra.sourcesNowPlaying}: $it" },
-            onClose = {
-                showSourceSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GhostPill(s.quality) {
+        if (showSourceSheet) {
+            val currentSourceName = sourceLinks.firstOrNull { it.url == variant.url }
+                ?.let { it.name.ifBlank { it.source } }
+                ?.takeIf { it.isNotBlank() }
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.source,
+                subtitle = currentSourceName?.let { "${s.extra.sourcesNowPlaying}: $it" },
+                onClose = {
                     showSourceSheet = false
-                    pauseForSheet()
-                    showQualitySheet = true
+                    resumeAfterSheetIfNeeded()
                 }
-                if (sourcesLoading) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        color = BitCyan,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GhostPill(s.quality) {
+                        showSourceSheet = false
+                        pauseForSheet()
+                        showQualitySheet = true
+                    }
+                    if (sourcesLoading) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = BitCyan,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                // Best resolution first, so the list is easy to scan.
+                sourceLinks.sortedByDescending { linkHeight(it) }.forEach { link ->
+                    val isCurrent = link.url == variant.url
+                    val name = link.name.ifBlank { link.source.ifBlank { "Source" } }
+                    PickerRow(
+                        title = name,
+                        subtitle = link.source.takeIf { it.isNotBlank() && !name.equals(it, true) },
+                        selected = isCurrent,
+                        leading = { PickerBadge(declaredQualityLabel(link), accent = isCurrent) }
+                    ) { if (!isCurrent) switchVariant(link) }
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (sourceLinks.isEmpty() && !sourcesLoading) {
+                    Text(
+                        text = s.noPlayableLink,
+                        color = CloudMuted,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-            // Best resolution first, so the list is easy to scan.
-            sourceLinks.sortedByDescending { linkHeight(it) }.forEach { link ->
-                val isCurrent = link.url == variant.url
-                val name = link.name.ifBlank { link.source.ifBlank { "Source" } }
-                PickerRow(
-                    title = name,
-                    subtitle = link.source.takeIf { it.isNotBlank() && !name.equals(it, true) },
-                    selected = isCurrent,
-                    leading = { PickerBadge(declaredQualityLabel(link), accent = isCurrent) }
-                ) { if (!isCurrent) switchVariant(link) }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (sourceLinks.isEmpty() && !sourcesLoading) {
-                Text(
-                    text = s.noPlayableLink,
-                    color = CloudMuted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            GhostPill(s.reloadSources) { loadSources(reload = true) }
-        }
-    }
-
-    if (showQualitySheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.quality,
-            onClose = {
-                showQualitySheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            PickerRow(
-                title = s.auto,
-                selected = maxHeight == 0
-            ) { applyMaxHeight(0) }
-            videoHeights.forEach { height ->
-                Spacer(Modifier.height(8.dp))
-                PickerRow(
-                    title = if (height >= 2160) "4K" else "${height}p",
-                    selected = maxHeight == height
-                ) { applyMaxHeight(height) }
+                Spacer(Modifier.height(14.dp))
+                GhostPill(s.reloadSources) { loadSources(reload = true) }
             }
         }
-    }
 
-    if (showSleepSheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.extra.sleepTimer,
-            subtitle = playingTitle,
-            onClose = {
-                showSleepSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            // 0 disables the timer; the list mirrors what a media app offers, with
-            // an "end of episode" that stops after the current title finishes.
-            PickerRow(
-                title = s.extra.sleepTimerOff,
-                selected = !sleepEndOfEpisode && sleepRemainingMs == 0L
+        if (showQualitySheet) {
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.quality,
+                onClose = {
+                    showQualitySheet = false
+                    resumeAfterSheetIfNeeded()
+                }
             ) {
-                sleepRemainingMs = 0L
-                sleepEndOfEpisode = false
-                showSleepSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-            listOf(15, 30, 45, 60).forEach { minutes ->
-                Spacer(Modifier.height(8.dp))
                 PickerRow(
-                    title = s.extra.sleepTimerMin(minutes),
-                    selected = !sleepEndOfEpisode &&
-                        sleepRemainingMs in minutes * 60_000L until (minutes + 1) * 60_000L
+                    title = s.auto,
+                    selected = maxHeight == 0
+                ) { applyMaxHeight(0) }
+                videoHeights.forEach { height ->
+                    Spacer(Modifier.height(8.dp))
+                    PickerRow(
+                        title = if (height >= 2160) "4K" else "${height}p",
+                        selected = maxHeight == height
+                    ) { applyMaxHeight(height) }
+                }
+            }
+        }
+
+        if (showSleepSheet) {
+            PickerOverlay(
+                    windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.extra.sleepTimer,
+                subtitle = playingTitle,
+                onClose = {
+                    showSleepSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
+            ) {
+                // 0 disables the timer; the list mirrors what a media app offers, with
+                // an "end of episode" that stops after the current title finishes.
+                PickerRow(
+                    title = s.extra.sleepTimerOff,
+                    selected = !sleepEndOfEpisode && sleepRemainingMs == 0L
                 ) {
-                    sleepRemainingMs = minutes * 60_000L
+                    sleepRemainingMs = 0L
                     sleepEndOfEpisode = false
                     showSleepSheet = false
                     resumeAfterSheetIfNeeded()
                 }
+                listOf(15, 30, 45, 60).forEach { minutes ->
+                    Spacer(Modifier.height(8.dp))
+                    PickerRow(
+                        title = s.extra.sleepTimerMin(minutes),
+                        selected = !sleepEndOfEpisode &&
+                            sleepRemainingMs in minutes * 60_000L until (minutes + 1) * 60_000L
+                    ) {
+                        sleepRemainingMs = minutes * 60_000L
+                        sleepEndOfEpisode = false
+                        showSleepSheet = false
+                        resumeAfterSheetIfNeeded()
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                PickerRow(
+                    title = s.extra.sleepTimerEnd,
+                    selected = sleepEndOfEpisode
+                ) {
+                    // Stop when the current episode ends; the listener pauses on
+                    // STATE_ENDED instead of guessing a countdown from the duration.
+                    sleepRemainingMs = 0L
+                    sleepEndOfEpisode = true
+                    showSleepSheet = false
+                    resumeAfterSheetIfNeeded()
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            PickerRow(
-                title = s.extra.sleepTimerEnd,
-                selected = sleepEndOfEpisode
-            ) {
-                // Stop when the current episode ends; the listener pauses on
-                // STATE_ENDED instead of guessing a countdown from the duration.
-                sleepRemainingMs = 0L
-                sleepEndOfEpisode = true
-                showSleepSheet = false
+        }
+
+        if (showMoreSheet) {
+            // Only the rarely-used tools live here, so the video stays clear on the
+            // sides. Picking an item closes the sheet and resumes playback.
+            val closeAndResume = {
+                showMoreSheet = false
                 resumeAfterSheetIfNeeded()
             }
-        }
-    }
-
-    if (showMoreSheet) {
-        // Only the rarely-used tools live here, so the video stays clear on the
-        // sides. Picking an item closes the sheet and resumes playback.
-        val closeAndResume = {
-            showMoreSheet = false
-            resumeAfterSheetIfNeeded()
-        }
-        PickerOverlay(
-            windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.extra.moreActions,
-            subtitle = playingTitle,
-            onClose = closeAndResume
-        ) {
-            MoreActionRow(
-                R.drawable.ic_player_download,
-                when {
-                    downloadState == Download.STATE_COMPLETED -> s.extra.downloaded
-                    downloadState == Download.STATE_QUEUED ||
-                        downloadState == Download.STATE_DOWNLOADING ->
-                        s.extra.downloading(downloadPercent)
-                    else -> s.extra.download
-                }
+            PickerOverlay(
+                windowInsets = rememberSymmetricSafeDrawing(),
+                title = s.extra.moreActions,
+                subtitle = playingTitle,
+                onClose = closeAndResume
             ) {
-                when (downloadState) {
-                    Download.STATE_COMPLETED,
-                    Download.STATE_QUEUED,
-                    Download.STATE_DOWNLOADING -> {
-                        OfflineStore.remove(context, variant.url)
-                        downloadState = Download.STATE_STOPPED
+                MoreActionRow(
+                    R.drawable.ic_player_download,
+                    when {
+                        downloadState == Download.STATE_COMPLETED -> s.extra.downloaded
+                        downloadState == Download.STATE_QUEUED ||
+                            downloadState == Download.STATE_DOWNLOADING ->
+                            s.extra.downloading(downloadPercent)
+                        else -> s.extra.download
                     }
-                    else -> {
-                        OfflineStore.enqueue(
-                            context,
-                            variant.url,
-                            OfflineStore.mimeForType(variant.type),
-                            title
-                        )
-                        downloadState = Download.STATE_QUEUED
+                ) {
+                    when (downloadState) {
+                        Download.STATE_COMPLETED,
+                        Download.STATE_QUEUED,
+                        Download.STATE_DOWNLOADING -> {
+                            OfflineStore.remove(context, variant.url)
+                            downloadState = Download.STATE_STOPPED
+                        }
+                        else -> {
+                            OfflineStore.enqueue(
+                                context,
+                                variant.url,
+                                OfflineStore.mimeForType(variant.type),
+                                title
+                            )
+                            downloadState = Download.STATE_QUEUED
+                        }
                     }
+                    closeAndResume()
                 }
-                closeAndResume()
-            }
-            Spacer(Modifier.height(8.dp))
-            MoreActionRow(
-                R.drawable.ic_player_sleep,
-                s.extra.sleepTimer,
-                when {
-                    sleepEndOfEpisode -> s.extra.sleepTimerEnd
-                    sleepRemainingMs > 0 -> sleepLabel(s.extra, sleepRemainingMs)
-                    else -> null
-                }
-            ) {
-                // The sleep sheet resumes playback on its own close.
-                showMoreSheet = false
-                showSleepSheet = true
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Spacer(Modifier.height(8.dp))
-                MoreActionRow(R.drawable.ic_player_pip, s.extra.pictureInPicture) {
+                MoreActionRow(
+                    R.drawable.ic_player_sleep,
+                    s.extra.sleepTimer,
+                    when {
+                        sleepEndOfEpisode -> s.extra.sleepTimerEnd
+                        sleepRemainingMs > 0 -> sleepLabel(s.extra, sleepRemainingMs)
+                        else -> null
+                    }
+                ) {
+                    // The sleep sheet resumes playback on its own close.
                     showMoreSheet = false
-                    resumeAfterSheetIfNeeded()
-                    enterPip()
+                    showSleepSheet = true
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            MoreActionRow(R.drawable.ic_player_external, s.extra.externalPlayer) {
-                // Handing the stream to another app must silence the internal
-                // player; resuming it here left both playing at once.
-                showMoreSheet = false
-                resumeAfterSheet = false
-                sheetPauseHeld = false
-                runCatching { exo.pause() }
-                openInExternalPlayer()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Spacer(Modifier.height(8.dp))
+                    MoreActionRow(R.drawable.ic_player_pip, s.extra.pictureInPicture) {
+                        showMoreSheet = false
+                        resumeAfterSheetIfNeeded()
+                        enterPip()
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                MoreActionRow(R.drawable.ic_player_external, s.extra.externalPlayer) {
+                    // Handing the stream to another app must silence the internal
+                    // player; resuming it here left both playing at once.
+                    showMoreSheet = false
+                    resumeAfterSheet = false
+                    sheetPauseHeld = false
+                    runCatching { exo.pause() }
+                    openInExternalPlayer()
+                }
             }
         }
     }
+    PlayerSheets()
 }
 
 /** Human readable sleep-timer countdown, e.g. "15m 12s left". */
