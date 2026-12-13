@@ -592,29 +592,6 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
             )
         }
 
-        // Page indicator, in the top corner of the artwork.
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 34.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Color(0x59000000))
-                .padding(horizontal = 9.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(count) { i ->
-                val active = i == Math.floorMod(pagerState.currentPage, count)
-                Box(
-                    modifier = Modifier
-                        .width(if (active) 16.dp else 6.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(if (active) BitCyan else Color.White.copy(alpha = 0.45f))
-                )
-            }
-        }
-
         // Actions for the visible banner, fixed like CloudStream's holder so they
         // do not move while the banner swipes.
         Row(
