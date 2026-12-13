@@ -155,7 +155,8 @@ class MainActivity : ComponentActivity() {
                                         onResumePlay = { request -> nav.push(request.toRoute()) },
                                         onOpenCategory = { api, idx, source, title ->
                                             nav.push(Route.Category(api, idx, source, title))
-                                        }
+                                        },
+                                        onSeeAllContinue = { nav.selectTab(BitTab.Library) }
                                     )
 
                                     Route.Search -> SearchScreen(

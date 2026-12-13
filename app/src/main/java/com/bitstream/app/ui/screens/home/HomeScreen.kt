@@ -105,7 +105,8 @@ fun HomeScreen(
     onOpenLive: (String, String) -> Unit,
     onOpenSearch: () -> Unit,
     onResumePlay: (PlayRequest) -> Unit,
-    onOpenCategory: (apiName: String, requestIndex: Int, sourceName: String, title: String) -> Unit
+    onOpenCategory: (apiName: String, requestIndex: Int, sourceName: String, title: String) -> Unit,
+    onSeeAllContinue: () -> Unit
 ) {
     val engineState by Engine.state.collectAsState()
     val context = LocalContext.current
@@ -157,14 +158,22 @@ fun HomeScreen(
                 FeedState.Empty -> if (continueEntries.isEmpty() || !showContinue) {
                     EmptyFeed(onRetry = { reload++ })
                 } else {
-                    FeedContent(emptyList(), continueEntries, onOpenLive, onResumePlay, onOpenCategory)
+                    FeedContent(
+                        emptyList(),
+                        continueEntries,
+                        onOpenLive,
+                        onResumePlay,
+                        onOpenCategory,
+                        onSeeAllContinue
+                    )
                 }
                 is FeedState.Ready -> FeedContent(
                     state.sections,
                     continueEntries,
                     onOpenLive,
                     onResumePlay,
-                    onOpenCategory
+                    onOpenCategory,
+                    onSeeAllContinue
                 )
             }
         }
@@ -254,7 +263,8 @@ private fun FeedContent(
     continueEntries: List<WatchEntry>,
     onOpenLive: (String, String) -> Unit,
     onResumePlay: (PlayRequest) -> Unit,
-    onOpenCategory: (apiName: String, requestIndex: Int, sourceName: String, title: String) -> Unit
+    onOpenCategory: (apiName: String, requestIndex: Int, sourceName: String, title: String) -> Unit,
+    onSeeAllContinue: () -> Unit
 ) {
     val s = LocalStrings.current
     val context = LocalContext.current
@@ -278,6 +288,8 @@ private fun FeedContent(
             item {
                 SectionHeader(
                     title = s.homeContinue,
+                    action = s.seeAll,
+                    onAction = onSeeAllContinue,
                     modifier = Modifier
                         .padding(start = 20.dp, end = 20.dp, top = 22.dp)
                         .fillMaxWidth()
