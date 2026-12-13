@@ -696,6 +696,12 @@ fun PlayerScreen(
     var showBoostSheet by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
+    // Any picker/sheet open. While one is open the player gestures are disabled
+    // and Back closes the sheet instead of leaving the player.
+    val anySheetOpen = showSubtitleSheet || showSourceSheet || showQualitySheet ||
+        showSpeedSheet || showSyncSheet || showAudioSheet || showSubtitleStyleSheet ||
+        showDownloadSheet || showImportLinkSheet || showEpisodeSheet ||
+        showBoostSheet || showSleepSheet || showMoreSheet
     // Sleep timer: ms still left to play before pausing. 0 = off.
     var sleepRemainingMs by remember { mutableLongStateOf(0L) }
     // True = stop when the current episode finishes instead of a fixed countdown.
@@ -1648,11 +1654,23 @@ fun PlayerScreen(
             if (sideSubtitleActive) View.INVISIBLE else View.VISIBLE
     }
 
-    // Back: unlock first, then reveal the controls, then leave the player.
+    // Back: close an open sheet first, then unlock, reveal the controls, leave.
     BackHandler(enabled = true) {
         when {
-            showSyncSheet -> {
+            anySheetOpen -> {
+                showSubtitleSheet = false
+                showSourceSheet = false
+                showQualitySheet = false
+                showSpeedSheet = false
                 showSyncSheet = false
+                showAudioSheet = false
+                showSubtitleStyleSheet = false
+                showDownloadSheet = false
+                showImportLinkSheet = false
+                showEpisodeSheet = false
+                showBoostSheet = false
+                showSleepSheet = false
+                showMoreSheet = false
                 resumeAfterSheetIfNeeded()
             }
             locked -> locked = false
@@ -1754,7 +1772,9 @@ fun PlayerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(locked) {
+                .pointerInput(locked, anySheetOpen) {
+                    // A sheet is open: leave the taps to the sheet, not the video.
+                    if (anySheetOpen) return@pointerInput
                     if (locked) {
                         // Locked: a tap only reveals the unlock hint for a moment.
                         detectTapGestures { lockHintEpoch++ }
