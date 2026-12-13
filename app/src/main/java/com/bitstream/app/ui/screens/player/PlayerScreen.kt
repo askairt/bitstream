@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -779,11 +780,21 @@ fun PlayerScreen(
         context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
     var locked by remember { mutableStateOf(false) }
+    // The unlock pill only appears for a moment (on lock, or on a tap while
+    // locked) so it never sits over the video.
+    var lockHintEpoch by remember { mutableIntStateOf(0) }
+    var lockHintVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(lockHintEpoch) {
+        if (lockHintEpoch > 0) {
+            lockHintVisible = true
+            delay(2500)
+            lockHintVisible = false
+        }
+    }
     var speedBoost by remember { mutableStateOf(false) }
     var hudBrightness by remember { mutableFloatStateOf(-1f) }
     var hudVolume by remember { mutableFloatStateOf(-1f) }
     var seekPreviewMs by remember { mutableStateOf<Long?>(null) }
-    var rippleSide by remember { mutableIntStateOf(0) }
     val lastTapMs = remember { mutableLongStateOf(0L) }
 
     fun applyBrightness(delta: Float) {
@@ -822,6 +833,11 @@ fun PlayerScreen(
 
     /** CloudStream-style tap zones: sides seek ±10s, center toggles play/pause. */
     fun handleTap(x: Float, width: Int) {
+        // While locked, a tap only reveals the unlock hint for a moment.
+        if (locked) {
+            lockHintEpoch++
+            return
+        }
         val now = System.currentTimeMillis()
         if (now - lastTapMs.longValue < 260L) {
             lastTapMs.longValue = 0L
@@ -832,14 +848,12 @@ fun PlayerScreen(
                     val target = (exo.currentPosition - doubleTapMs).coerceAtLeast(0)
                     exo.seekTo(target)
                     seekFlash = "−${secs}s"
-                    rippleSide = -1
                 }
                 fraction > 0.65f -> {
                     val target = (exo.currentPosition + doubleTapMs)
                         .coerceAtMost(exo.duration.coerceAtLeast(0))
                     exo.seekTo(target)
                     seekFlash = "+${secs}s"
-                    rippleSide = 1
                 }
                 else -> if (exo.isPlaying) exo.pause() else exo.play()
             }
@@ -1454,7 +1468,7 @@ fun PlayerScreen(
 
     LaunchedEffect(seekFlash) {
         if (seekFlash != null) {
-            delay(700)
+            delay(900)
             seekFlash = null
         }
     }
@@ -1813,32 +1827,27 @@ fun PlayerScreen(
         // frame without recomposing the rest of the overlay).
         SeekPreviewLayer(previewMs = { seekPreviewMs }, player = exo)
 
-        // Seek feedback pill (±10s), placed on the tapped side.
+        // Seek feedback pill (±10s), kept in the centre just above the transport
+        // so it never hugs the screen edges or the side rails.
         AnimatedVisibility(
             visible = seekFlash != null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(
-                    when {
-                        rippleSide < 0 -> Alignment.CenterStart
-                        rippleSide > 0 -> Alignment.CenterEnd
-                        else -> Alignment.Center
-                    }
-                )
-                .padding(horizontal = 36.dp)
+                .align(Alignment.Center)
+                .offset(y = (-64).dp)
         ) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0x99000000))
-                    .padding(horizontal = 22.dp, vertical = 12.dp)
+                    .background(Color(0xCC000000))
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 Text(
                     text = seekFlash ?: "",
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -1864,9 +1873,9 @@ fun PlayerScreen(
             )
         }
 
-        // Lock indicator: only visible while locked; tap to unlock.
+        // Lock indicator: only for a moment while locked; tap to unlock.
         AnimatedVisibility(
-            visible = locked,
+            visible = locked && lockHintVisible,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -1949,6 +1958,7 @@ fun PlayerScreen(
                 CircleButton(R.drawable.ic_player_lock, size = 40, contentDescription = s.extra.lock) {
                     locked = true
                     controlsVisible = false
+                    lockHintEpoch++
                 }
             }
         }
@@ -3096,7 +3106,7 @@ private fun BoxScope.GestureHudLayer(
                 icon = R.drawable.ic_player_brightness,
                 label = "${(level * 100).roundToInt()}%",
                 level = level,
-                modifier = Modifier.align(Alignment.Center)
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 100.dp)
             )
         }
         volume() >= 0f -> {
@@ -3105,7 +3115,7 @@ private fun BoxScope.GestureHudLayer(
                 icon = R.drawable.ic_player_volume,
                 label = "${(level * 100).roundToInt()}%",
                 level = level,
-                modifier = Modifier.align(Alignment.Center)
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 100.dp)
             )
         }
     }
