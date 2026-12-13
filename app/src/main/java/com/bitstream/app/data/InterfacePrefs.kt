@@ -15,6 +15,7 @@ object InterfacePrefs {
     private const val KEY_POSTER_PROVIDER = "poster_provider"
     private const val KEY_HERO_ROTATE = "hero_rotate"
     private const val KEY_CONTINUE = "show_continue"
+    private const val KEY_MY_LIST = "show_my_list"
     private const val KEY_CAST = "show_cast"
     private const val KEY_SIMILAR = "show_similar"
     private const val KEY_PLAYER_SOURCE = "player_show_source"
@@ -67,6 +68,13 @@ object InterfacePrefs {
 
     fun setShowContinueWatching(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_CONTINUE, value).apply()
+        revisionState.intValue++
+    }
+
+    fun showMyList(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_MY_LIST, true)
+
+    fun setShowMyList(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_MY_LIST, value).apply()
         revisionState.intValue++
     }
 

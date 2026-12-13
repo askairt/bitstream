@@ -51,6 +51,7 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     var showProvider by remember { mutableStateOf(InterfacePrefs.showPosterProvider(context)) }
     var heroRotate by remember { mutableStateOf(InterfacePrefs.heroAutoRotate(context)) }
     var showContinue by remember { mutableStateOf(InterfacePrefs.showContinueWatching(context)) }
+    var showMyList by remember { mutableStateOf(InterfacePrefs.showMyList(context)) }
     var showCast by remember { mutableStateOf(InterfacePrefs.showCast(context)) }
     var showSimilar by remember { mutableStateOf(InterfacePrefs.showSimilar(context)) }
     var playerSource by remember { mutableStateOf(InterfacePrefs.playerShowSource(context)) }
@@ -130,6 +131,11 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
             ToggleRow(s.extra.showContinueWatching, null, showContinue) {
                 showContinue = it
                 InterfacePrefs.setShowContinueWatching(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra.showMyList, s.extra.showMyListDesc, showMyList) {
+                showMyList = it
+                InterfacePrefs.setShowMyList(context, it)
             }
         }
 

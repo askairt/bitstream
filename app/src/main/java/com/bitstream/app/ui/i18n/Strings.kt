@@ -426,7 +426,10 @@ data class BitStringsExtra(
     val manageRepos: String = "Repositories",
     val reposEmpty: String = "No repository added yet.",
     val reloadDone: String = "Plugins reloaded",
-    val checkingUpdates: String = "Checking for updates…"
+    val checkingUpdates: String = "Checking for updates…",
+    val showMyList: String = "Show My list",
+    val showMyListDesc: String = "Titles you saved, on the home page.",
+    val randomPick: String = "Surprise me"
 )
 
 val EnglishStrings = BitStrings(
@@ -844,7 +847,10 @@ val IndonesianStrings = BitStrings(
         manageRepos = "Repositori",
         reposEmpty = "Belum ada repositori yang ditambahkan.",
         reloadDone = "Plugin dimuat ulang",
-        checkingUpdates = "Memeriksa pembaruan…"
+        checkingUpdates = "Memeriksa pembaruan…",
+        showMyList = "Tampilkan daftar saya",
+        showMyListDesc = "Judul yang kamu simpan, tampil di Beranda.",
+        randomPick = "Kejutkan aku"
     )
 )
 

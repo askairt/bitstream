@@ -146,7 +146,15 @@ fun HomeScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopBar(onOpenSearch)
+        val readySections = (feed as? FeedState.Ready)?.sections
+        TopBar(
+            onOpenSearch = onOpenSearch,
+            onRandom = {
+                val pool = readySections?.flatMap { it.items }.orEmpty()
+                pool.randomOrNull()?.let { onOpenLive(it.apiName, it.url) }
+            },
+            randomEnabled = !readySections.isNullOrEmpty()
+        )
 
         if (providers.size > 1) {
             ProviderChips(
@@ -226,7 +234,11 @@ private fun ProviderChip(label: String, selected: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-private fun TopBar(onOpenSearch: () -> Unit) {
+private fun TopBar(
+    onOpenSearch: () -> Unit,
+    onRandom: () -> Unit,
+    randomEnabled: Boolean
+) {
     val s = LocalStrings.current
     Row(
         modifier = Modifier
@@ -244,6 +256,29 @@ private fun TopBar(onOpenSearch: () -> Unit) {
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.weight(1f))
+        if (randomEnabled) {
+            // CloudStream's random button: open one item from the current feed.
+            Pressable(
+                onClick = onRandom,
+                modifier = Modifier.semantics { contentDescription = s.extra.randomPick }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(InkSurfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_shuffle),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         Pressable(
             onClick = onOpenSearch,
             modifier = Modifier.semantics { contentDescription = s.searchTitle }
@@ -274,6 +309,9 @@ private fun FeedContent(
     val context = LocalContext.current
     val interfaceRevision = InterfacePrefs.revision
     val showContinue = remember(interfaceRevision) { InterfacePrefs.showContinueWatching(context) }
+    val showMyList = remember(interfaceRevision) { InterfacePrefs.showMyList(context) }
+    val listRevision = WatchlistStore.revision
+    val savedEntries = remember(listRevision) { WatchlistStore.all(context).take(20) }
     val featured = remember(sections) {
         sections.flatMap { it.items }
             .distinctBy { it.apiName + "|" + it.url }
@@ -372,6 +410,38 @@ private fun FeedContent(
                                         )
                                     }
                                 }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showMyList && savedEntries.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = s.libraryList,
+                    modifier = Modifier
+                        .padding(start = 20.dp, end = 20.dp, top = 22.dp)
+                        .fillMaxWidth()
+                )
+            }
+            item {
+                LazyRow(
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    itemsIndexed(savedEntries) { index, entry ->
+                        Pressable(onClick = {
+                            entry.apiName?.let { onOpenLive(it, entry.url) }
+                        }) {
+                            RemotePosterCard(
+                                title = entry.title,
+                                subtitle = entry.apiName.orEmpty(),
+                                posterUrl = entry.posterUrl,
+                                index = index,
+                                width = 132.dp
                             )
                         }
                     }
