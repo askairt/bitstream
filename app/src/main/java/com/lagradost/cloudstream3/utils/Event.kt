@@ -14,7 +14,10 @@ class Event<T> {
     }
 
     operator fun invoke(value: T) {
-        synchronized(observers) { for (observer in observers) observer(value) }
+        // Snapshot first: observers may add or remove themselves, and running
+        // arbitrary callbacks while holding the lock could deadlock.
+        val snapshot = synchronized(observers) { observers.toList() }
+        snapshot.forEach { it(value) }
     }
 }
 
@@ -31,6 +34,7 @@ class EmptyEvent {
     }
 
     operator fun invoke() {
-        synchronized(observers) { for (observer in observers) observer.run() }
+        val snapshot = synchronized(observers) { observers.toList() }
+        snapshot.forEach { it.run() }
     }
 }
