@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -46,11 +47,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.lagradost.cloudstream3.LoadResponse
 import com.bitstream.app.R
 import com.bitstream.app.data.InterfacePrefs
 import com.bitstream.app.data.PlayRequest
@@ -65,6 +68,7 @@ import com.bitstream.app.engine.LiveResult
 import com.bitstream.app.engine.ProviderPrefs
 import com.bitstream.app.engine.homeProviders
 import com.bitstream.app.engine.loadHomeFeed
+import com.bitstream.app.engine.loadLive
 import com.bitstream.app.ui.components.BitstreamMark
 import com.bitstream.app.ui.components.FitTitle
 import com.bitstream.app.ui.components.GhostButton
@@ -81,6 +85,9 @@ import com.bitstream.app.ui.theme.BitViolet
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
 
@@ -356,6 +363,7 @@ private fun FeedContent(
 /** Auto-advancing featured carousel: the "hero" at the top of Home. */
 @Composable
 private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Unit) {
+    val s = LocalStrings.current
     val count = items.size
     // A very large virtual page count makes the carousel loop forever: swiping
     // past the last item wraps to the first and the auto-rotate keeps going. The
@@ -367,6 +375,26 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { Int.MAX_VALUE })
     val context = LocalContext.current
     val autoRotate = remember { InterfacePrefs.heroAutoRotate(context) }
+
+    // The banner looks best with the detail art: search results only carry a
+    // poster, which a wide banner would crop badly. Loading the detail (like
+    // CloudStream's banner) also brings the logo and the tags.
+    var details by remember(items) { mutableStateOf<Map<String, LoadResponse>>(emptyMap()) }
+    LaunchedEffect(items) {
+        coroutineScope {
+            items.map { item ->
+                async {
+                    val res = runCatching { loadLive(item.apiName, item.url) }.getOrNull()
+                    if (res != null) details = details + (item.url to res)
+                }
+            }.awaitAll()
+        }
+    }
+
+    val current = items[Math.floorMod(pagerState.currentPage, count)]
+    var saved by remember(current.url) {
+        mutableStateOf(WatchlistStore.contains(context, current.url))
+    }
 
     LaunchedEffect(count, autoRotate) {
         if (autoRotate && count > 1) {
@@ -384,29 +412,28 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
             contentPadding = PaddingValues(horizontal = 20.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(440.dp)
+                .height(500.dp)
         ) { page ->
             // Depth: the focused card is full size and opaque, the neighbours
-            // shrink, fade and drop a little, so the row reads as layered.
+            // shrink and fade, so the row reads as layered.
             val distance = (
                 (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                 ).absoluteValue.coerceIn(0f, 1f)
             val depth = 1f - distance
+            val item = items[Math.floorMod(page, count)]
             HeroSlide(
-                item = items[Math.floorMod(page, count)],
-                onOpenLive = onOpenLive,
+                item = item,
+                details = details[item.url],
                 modifier = Modifier.graphicsLayer {
-                    val scale = lerp(0.85f, 1f, depth)
+                    val scale = lerp(0.86f, 1f, depth)
                     scaleX = scale
                     scaleY = scale
                     alpha = lerp(0.5f, 1f, depth)
-                    translationY = lerp(22f, 0f, depth)
                 }
             )
         }
 
-        // Page indicator, in the top corner of the artwork so it never sits on the
-        // title panel.
+        // Page indicator, in the top corner of the artwork.
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -428,39 +455,117 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
                 )
             }
         }
+
+        // Actions for the visible banner, fixed like CloudStream's holder so they
+        // do not move while the banner swipes.
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Pressable(
+                onClick = {
+                    saved = WatchlistStore.toggle(
+                        context,
+                        WatchlistEntry(
+                            key = current.url,
+                            title = current.name,
+                            url = current.url,
+                            posterUrl = current.posterUrl,
+                            apiName = current.apiName,
+                            type = current.type,
+                            addedAt = System.currentTimeMillis()
+                        )
+                    )
+                },
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0x33FFFFFF))
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(
+                            if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+                        ),
+                        contentDescription = s.addToList,
+                        tint = if (saved) BitCyan else Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Pressable(
+                onClick = { onOpenLive(current.apiName, current.url) },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 26.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_player_play),
+                        contentDescription = null,
+                        tint = Ink,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = s.watch,
+                        color = Ink,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun HeroSlide(
     item: LiveResult,
-    onOpenLive: (String, String) -> Unit,
+    details: LoadResponse?,
     modifier: Modifier = Modifier
 ) {
-    val s = LocalStrings.current
-    val context = LocalContext.current
-    var saved by remember(item.url) { mutableStateOf(WatchlistStore.contains(context, item.url)) }
-    val hasPoster = !item.posterUrl.isNullOrBlank()
+    val banner = details?.backgroundPosterUrl?.takeIf { it.isNotBlank() } ?: item.posterUrl
+    val logo = details?.logoUrl?.takeIf { it.isNotBlank() }
+    val tags = details?.tags?.filter { it.isNotBlank() }?.take(3).orEmpty()
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF233A7A), BitBlue, BitViolet)))
+            .background(Ink)
     ) {
-        // A blurred copy of the art fills the card, so the hero still reads as
-        // full-bleed while the poster itself is shown uncropped on top of it.
-        if (hasPoster) {
+        if (!banner.isNullOrBlank()) {
             AsyncImage(
-                model = item.posterUrl,
-                contentDescription = null,
+                model = banner,
+                contentDescription = item.name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(26.dp)
+                modifier = Modifier.fillMaxSize()
             )
-            Box(Modifier.fillMaxSize().background(Color(0x8C0B0D12)))
         }
+
+        // CloudStream-style shadows: a short one at the top for the chips and a
+        // taller one at the bottom for the logo, title and tags.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(130.dp)
+                .align(Alignment.TopCenter)
+                .background(Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent)))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(280.dp)
+                .align(Alignment.BottomCenter)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
+        )
 
         Row(
             modifier = Modifier
@@ -472,105 +577,47 @@ private fun HeroSlide(
             item.type?.takeIf { it.isNotBlank() }?.let { GlassChip(it) }
         }
 
-        // The poster, fitted so it is fully visible, in the space above the bar.
-        if (hasPoster) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 48.dp, bottom = 122.dp),
-                contentAlignment = Alignment.Center
-            ) {
+        // Centered block: the provider's logo when there is one (the title image
+        // CloudStream shows), otherwise the title text, plus the tags.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, bottom = 86.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (logo != null) {
                 AsyncImage(
-                    model = item.posterUrl,
+                    model = logo,
                     contentDescription = item.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(16.dp))
+                        .heightIn(max = 64.dp)
+                        .widthIn(max = 240.dp)
+                )
+            } else {
+                Text(
+                    text = item.name,
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
-
-        // Title and actions in one compact glass bar, clear of the poster.
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(12.dp)
-                .glassSurface(RoundedCornerShape(20.dp), tint = Color(0xB30B0D12))
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            FitTitle(
-                text = item.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                minFontSize = 12.sp
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pressable(
-                    onClick = { onOpenLive(item.apiName, item.url) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 9.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_player_play),
-                            contentDescription = null,
-                            tint = Ink,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = s.watch,
-                            color = Ink,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Pressable(
-                    onClick = {
-                        saved = WatchlistStore.toggle(
-                            context,
-                            WatchlistEntry(
-                                key = item.url,
-                                title = item.name,
-                                url = item.url,
-                                posterUrl = item.posterUrl,
-                                apiName = item.apiName,
-                                type = item.type,
-                                addedAt = System.currentTimeMillis()
-                            )
-                        )
-                    },
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0x33FFFFFF))
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(
-                                if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
-                            ),
-                            contentDescription = s.addToList,
-                            tint = if (saved) BitCyan else Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+            if (tags.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = tags.joinToString(" • "),
+                    color = Color.White.copy(alpha = 0.78f),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
