@@ -103,8 +103,11 @@ fun LibraryScreen(
     // so it is keyed on that revision too and rebuilt when either store changes.
     var listQuery by remember { mutableStateOf("") }
     var listSort by remember { mutableIntStateOf(0) }
+    // WatchStore keys by "provider|title", WatchlistEntry by the detail URL, so a
+    // direct key join never matched and "Last watched" was a no-op. Match on the
+    // title instead, the same way continue watching de-duplicates titles.
     val watchUpdatedAt = remember(watchRevision, listRevision) {
-        WatchStore.all(context).associate { it.key to it.updatedAt }
+        WatchStore.all(context).associate { it.title.trim().lowercase() to it.updatedAt }
     }
     val visibleList = remember(listEntries, listQuery, listSort, watchUpdatedAt) {
         val q = listQuery.trim()
@@ -117,7 +120,7 @@ fun LibraryScreen(
         }
         when (listSort) {
             1 -> filtered.sortedBy { it.title.lowercase() }
-            2 -> filtered.sortedByDescending { watchUpdatedAt[it.key] ?: 0L }
+            2 -> filtered.sortedByDescending { watchUpdatedAt[it.title.trim().lowercase()] ?: 0L }
             else -> filtered
         }
     }
