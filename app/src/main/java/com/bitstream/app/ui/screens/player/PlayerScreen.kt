@@ -1501,10 +1501,16 @@ fun PlayerScreen(
             selectedSubtitleKey != null -> {
                 val key = selectedSubtitleKey!!
                 if (!applySubtitleOverride(key, selectedSubtitleLabel, selectedSubtitleLang)) {
-                    AppLog.w(
-                        "Subtitles",
-                        "Selected track not present yet ($key); ${textGroups.size} text groups available"
-                    )
+                    // A side-loaded URL is rendered by our own overlay, so waiting
+                    // for a media3 text group is expected, not an error.
+                    val isFile = key.startsWith("http://") || key.startsWith("https://") ||
+                        key.startsWith("content://") || key.startsWith("file://")
+                    if (!isFile) {
+                        AppLog.w(
+                            "Subtitles",
+                            "Selected track not present yet ($key); ${textGroups.size} text groups available"
+                        )
+                    }
                 }
             }
         }
@@ -1512,11 +1518,16 @@ fun PlayerScreen(
 
     // URL of the currently selected side-loaded subtitle (null for embedded ones,
     // which have no file to list). Drives both the on-screen overlay and the sync
-    // screen's cue list.
+    // screen's cue list. A remote/file key is accepted as-is even before media3
+    // reports the track, so selecting a subtitle does not wait for the player to
+    // finish preparing: the overlay can load and draw it right away.
     val selectedSideSubtitleUrl = selectedSubtitleKey?.let { key ->
         allSubtitleTracks.firstOrNull {
             stripSubtitleIndex(it.url) == stripSubtitleIndex(key)
-        }?.url
+        }?.url ?: stripSubtitleIndex(key).takeIf { raw ->
+            raw.startsWith("http://") || raw.startsWith("https://") ||
+                raw.startsWith("content://") || raw.startsWith("file://")
+        }
     }
 
     // Load the cues of the selected side-loaded track. The delay is applied when

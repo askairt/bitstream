@@ -14,6 +14,7 @@ import androidx.media3.extractor.text.webvtt.WebvttParser
 import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /** One subtitle line with its timing, used by the sync screen. */
 data class SubtitleCue(
@@ -29,16 +30,26 @@ data class SubtitleCue(
  * the subtitle list in the sync screen, like CloudStream's offset dialog.
  */
 object SubtitleCues {
+    private const val MAX_CACHE = 4
+
+    /** Re-selecting or re-opening sync for the same file should not re-download it. */
+    private val cache = ConcurrentHashMap<String, List<SubtitleCue>>()
 
     suspend fun load(
         context: Context,
         url: String,
         headers: Map<String, String> = emptyMap()
     ): List<SubtitleCue> = withContext(Dispatchers.IO) {
-        runCatching {
+        cache[url]?.let { return@withContext it }
+        val cues = runCatching {
             val text = read(context, url, headers) ?: return@runCatching emptyList()
             parse(text)
         }.getOrDefault(emptyList())
+        if (cues.isNotEmpty()) {
+            if (cache.size >= MAX_CACHE && !cache.containsKey(url)) cache.clear()
+            cache[url] = cues
+        }
+        cues
     }
 
     private suspend fun read(context: Context, url: String, headers: Map<String, String>): String? =
