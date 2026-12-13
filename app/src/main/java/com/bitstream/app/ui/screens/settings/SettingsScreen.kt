@@ -210,7 +210,18 @@ fun SettingsScreen(
             if (!batteryExempt) {
                 RowDivider()
                 SettingsRow(s.extra.batteryTitle, s.extra.batteryDesc) {
-                    batteryLauncher.launch(batteryOptimizationIntent(context))
+                    // Some TV/OEM builds do not expose the direct request screen.
+                    // Fall back to the battery optimization list instead of crashing.
+                    val ok = runCatching {
+                        batteryLauncher.launch(batteryOptimizationIntent(context))
+                    }.isSuccess
+                    if (!ok) {
+                        runCatching {
+                            batteryLauncher.launch(
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            )
+                        }
+                    }
                 }
             }
             RowDivider()
