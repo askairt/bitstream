@@ -220,9 +220,14 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                 item { EmptyNote(text = s.extra.availableEmpty) }
             } else {
                 items(filteredApis, key = { it.name }) { api ->
+                    // Multi-source extensions set mainUrl to the literal "NONE".
+                    // Showing that reads like a broken link, so use a label instead.
+                    val site = api.mainUrl.takeIf {
+                        it.startsWith("http://") || it.startsWith("https://")
+                    } ?: s.extra.providerNoSite
                     ProviderCard(
                         name = api.name,
-                        url = api.mainUrl,
+                        url = site,
                         enabled = ProviderPrefs.isEnabled(api.name, context)
                     ) { on ->
                         ProviderPrefs.setEnabled(api.name, on, context)

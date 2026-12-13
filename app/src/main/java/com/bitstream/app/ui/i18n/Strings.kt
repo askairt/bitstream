@@ -410,7 +410,8 @@ data class BitStringsExtra(
     val downloadStateDone: String = "Completed",
     val searchClear: String = "Clear",
     val playerPlay: String = "Play",
-    val playerPause: String = "Pause"
+    val playerPause: String = "Pause",
+    val providerNoSite: String = "Multi-source extension"
 )
 
 val EnglishStrings = BitStrings(
