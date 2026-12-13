@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,8 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -90,40 +95,7 @@ fun PickerOverlay(
                     .padding(horizontal = 20.dp)
             ) {
                 Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pressable(onClick = onClose) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .glassSurface(RoundedCornerShape(50), tint = InkSurfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "‹",
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        if (!subtitle.isNullOrBlank()) {
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = CloudMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+                PickerHeader(title, subtitle, onClose)
                 Spacer(Modifier.height(16.dp))
                 Column(
                     modifier = Modifier
@@ -133,6 +105,95 @@ fun PickerOverlay(
                 ) {
                     content()
                     Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+/** The back button plus title/subtitle header shared by every picker overlay. */
+@Composable
+fun PickerHeader(title: String, subtitle: String?, onClose: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Pressable(onClick = onClose) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .glassSurface(RoundedCornerShape(50), tint = InkSurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "‹",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CloudMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Fullscreen split picker: a fixed panel on the left for actions or groups, and a
+ * scrollable list on the right. The single long column used to bury the actions
+ * at the bottom of a scroll; here they are always reachable, and every picker
+ * (subtitles, download, episodes) shares the header and the panel width.
+ */
+@Composable
+fun PickerSplitOverlay(
+    title: String,
+    subtitle: String? = null,
+    onClose: () -> Unit,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing,
+    panelWidth: Dp = (LocalConfiguration.current.screenWidthDp * 0.34f).coerceIn(220f, 340f).dp,
+    showPanel: Boolean = true,
+    panel: LazyListScope.() -> Unit,
+    content: LazyListScope.() -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Ink)
+            .windowInsetsPadding(windowInsets)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+        ) {
+            Spacer(Modifier.height(12.dp))
+            PickerHeader(title, subtitle, onClose)
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                // Left: actions or groups, always reachable without scrolling.
+                if (showPanel) {
+                    LazyColumn(modifier = Modifier.width(panelWidth).fillMaxHeight()) {
+                        panel()
+                        item { Spacer(Modifier.height(24.dp)) }
+                    }
+                    Spacer(Modifier.width(16.dp))
+                }
+                // Right: the list.
+                LazyColumn(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    content()
+                    item { Spacer(Modifier.height(24.dp)) }
                 }
             }
         }
