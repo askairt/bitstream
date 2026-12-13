@@ -54,7 +54,11 @@ data class WatchEntry(
         resolveData = resolveData,
         detailUrl = detailUrl,
         episodes = episodes,
-        episodeIndex = episodeIndex
+        episodeIndex = episodeIndex,
+        // Keep the exact season/episode so a resumed title still auto-matches
+        // subtitles by position instead of falling back to the title text.
+        season = season,
+        episode = episode
     )
 }
 
