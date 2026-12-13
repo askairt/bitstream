@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -214,12 +217,50 @@ fun GlassDialogField(
 
 /** Row helper so the two dialog actions line up across every popup. */
 @Composable
-fun GlassDialogActions(content: @Composable () -> Unit) {
+fun GlassDialogActions(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         content()
+    }
+}
+
+/**
+ * Shared confirmation for a destructive action (clear, remove, uninstall).
+ * Keeping one component means the copy, button order and weight match everywhere.
+ */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    cancelLabel: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    GlassDialog(onDismiss = onCancel) {
+        GlassDialogTitle(title)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = CloudMuted
+        )
+        Spacer(Modifier.height(20.dp))
+        GlassDialogActions {
+            GlassDialogButton(
+                label = cancelLabel,
+                onClick = onCancel,
+                modifier = Modifier.weight(1f)
+            )
+            GlassDialogButton(
+                label = confirmLabel,
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f),
+                primary = true
+            )
+        }
     }
 }

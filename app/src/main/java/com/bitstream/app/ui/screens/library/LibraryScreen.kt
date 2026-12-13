@@ -64,6 +64,7 @@ import com.bitstream.app.data.WatchlistEntry
 import com.bitstream.app.data.WatchlistStore
 import com.bitstream.app.engine.OfflineStore
 import com.bitstream.app.ui.components.FitTitle
+import com.bitstream.app.ui.components.ConfirmDialog
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.SearchGlyph
 import com.bitstream.app.ui.components.remainingLabel
@@ -128,6 +129,7 @@ fun LibraryScreen(
     // Downloads refresh every second while the tab is shown; the byte delta
     // between samples gives the live download speed.
     var downloads by remember { mutableStateOf(OfflineStore.listDownloads(context)) }
+    var confirmRemoveDownload by remember { mutableStateOf<OfflineStore.DownloadRow?>(null) }
     var downloadSpeeds by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     // Poll on every tab: the header count and the Downloads badge read this list,
     // and refreshing only on tab 2 left them stale while a download finished.
@@ -281,15 +283,27 @@ fun LibraryScreen(
                             row = row,
                             extra = extra,
                             speed = downloadSpeeds[row.url] ?: 0L,
-                            onRemove = {
-                                OfflineStore.remove(context, row.url)
-                                downloads = OfflineStore.listDownloads(context)
-                            }
+                            onRemove = { confirmRemoveDownload = row }
                         )
                     }
                 }
             }
         }
+    }
+
+    confirmRemoveDownload?.let { row ->
+        ConfirmDialog(
+            title = row.title,
+            message = extra.removeDownloadConfirm,
+            confirmLabel = extra.downloadsRemove,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                OfflineStore.remove(context, row.url)
+                downloads = OfflineStore.listDownloads(context)
+                confirmRemoveDownload = null
+            },
+            onCancel = { confirmRemoveDownload = null }
+        )
     }
 }
 

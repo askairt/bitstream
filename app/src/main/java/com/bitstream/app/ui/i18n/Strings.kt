@@ -431,7 +431,13 @@ data class BitStringsExtra(
     val showMyListDesc: String = "Titles you saved, on the home page.",
     val randomPick: String = "Surprise me",
     val markedWatched: String = "Marked as watched",
-    val markedUnwatched: String = "Marked as unwatched"
+    val markedUnwatched: String = "Marked as unwatched",
+    val uninstallConfirm: (String) -> String = { name ->
+        "Uninstall $name? Its providers disappear until you install it again."
+    },
+    val removeRepoConfirm: String = "Remove this repository? Its plugins stay installed but leave the catalog.",
+    val removeDownloadConfirm: String = "Delete this download? The saved file is removed from this device.",
+    val importBackupConfirm: String = "Restore this backup? It replaces your settings, list and watch history."
 )
 
 val EnglishStrings = BitStrings(
@@ -854,7 +860,13 @@ val IndonesianStrings = BitStrings(
         showMyListDesc = "Judul yang kamu simpan, tampil di Beranda.",
         randomPick = "Kejutkan aku",
         markedWatched = "Ditandai sudah ditonton",
-        markedUnwatched = "Ditandai belum ditonton"
+        markedUnwatched = "Ditandai belum ditonton",
+        uninstallConfirm = { name ->
+            "Uninstal $name? Provider-nya hilang sampai kamu pasang lagi."
+        },
+        removeRepoConfirm = "Hapus repositori ini? Plugin-nya tetap terpasang tapi keluar dari katalog.",
+        removeDownloadConfirm = "Hapus unduhan ini? File tersimpannya dihapus dari perangkat.",
+        importBackupConfirm = "Pulihkan backup ini? Setting, daftar, dan riwayat tontonan akan diganti."
     )
 )
 

@@ -52,6 +52,7 @@ import com.bitstream.app.engine.loadHomeFeed
 import com.bitstream.app.engine.providerNames
 import com.bitstream.app.engine.searchLive
 import com.bitstream.app.ui.components.Chip
+import com.bitstream.app.ui.components.ConfirmDialog
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.components.SearchGlyph
@@ -77,6 +78,7 @@ fun SearchScreen(
     var live by remember { mutableStateOf<List<LiveResult>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var recentVersion by remember { mutableStateOf(0) }
+    var confirmClearRecents by remember { mutableStateOf(false) }
     // Results come from every enabled provider; a provider filter keeps a broad
     // search readable, matching CloudStream's provider filter.
     var selectedApi by remember { mutableStateOf<String?>(null) }
@@ -138,10 +140,7 @@ fun SearchScreen(
                 recentVersion = recentVersion,
                 hasProviders = hasProviders,
                 onPickQuery = { query = it },
-                onClearRecents = {
-                    RecentSearches.clear(context)
-                    recentVersion++
-                },
+                onClearRecents = { confirmClearRecents = true },
                 onOpenLive = onOpenLive
             )
             loading -> SkeletonGrid()
@@ -176,6 +175,21 @@ fun SearchScreen(
                 )
             }
         }
+    }
+
+    if (confirmClearRecents) {
+        ConfirmDialog(
+            title = s.clearSearches,
+            message = s.clearSearchesDesc,
+            confirmLabel = s.confirm,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                confirmClearRecents = false
+                RecentSearches.clear(context)
+                recentVersion++
+            },
+            onCancel = { confirmClearRecents = false }
+        )
     }
 }
 

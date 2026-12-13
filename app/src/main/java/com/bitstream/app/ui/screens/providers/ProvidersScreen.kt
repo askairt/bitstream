@@ -52,6 +52,7 @@ import com.bitstream.app.engine.ProviderPrefs
 import com.bitstream.app.engine.installProvider
 import com.bitstream.app.engine.loadProviderCatalog
 import com.bitstream.app.ui.components.BackPill
+import com.bitstream.app.ui.components.ConfirmDialog
 import com.bitstream.app.ui.components.GlassDialog
 import com.bitstream.app.ui.components.GlassDialogActions
 import com.bitstream.app.ui.components.GlassDialogButton
@@ -95,6 +96,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     var showAddRepo by remember { mutableStateOf(false) }
     var showRepos by remember { mutableStateOf(false) }
     var reloading by remember { mutableStateOf(false) }
+    var confirmUninstall by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(tab, version) {
         if (tab == TAB_AVAILABLE) {
@@ -266,14 +268,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                     name = path.substringAfterLast('/').removeSuffix(".cs3"),
                     uninstallLabel = s.uninstall
                 ) {
-                    // Remember the removal by manifest name, otherwise the engine's
-                    // auto-install of the bundled and default set re-adds the file.
-                    PluginManager.internalNameFor(path)?.let { name ->
-                        PluginRemovalPrefs.setRemoved(context, name, true)
-                    }
-                    PluginManager.uninstallByPath(path)
-                    HomeFeedCache.clear(context)
-                    version++
+                    confirmUninstall = path
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -300,6 +295,28 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                 HomeFeedCache.clear(context)
                 Engine.resync(context)
             }
+        )
+    }
+
+    confirmUninstall?.let { path ->
+        val name = path.substringAfterLast('/').removeSuffix(".cs3")
+        ConfirmDialog(
+            title = s.uninstall,
+            message = s.extra.uninstallConfirm(name),
+            confirmLabel = s.uninstall,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                // Remember the removal by manifest name, otherwise the engine's
+                // auto-install of the bundled and default set re-adds the file.
+                PluginManager.internalNameFor(path)?.let { internal ->
+                    PluginRemovalPrefs.setRemoved(context, internal, true)
+                }
+                PluginManager.uninstallByPath(path)
+                HomeFeedCache.clear(context)
+                version++
+                confirmUninstall = null
+            },
+            onCancel = { confirmUninstall = null }
         )
     }
 }
@@ -559,69 +576,81 @@ private fun AvailableCard(
 private fun ManageRepositoriesDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
     val s = LocalStrings.current
     var repos by remember { mutableStateOf(RepositoryManager.userRepositories()) }
+    var pendingRemove by remember { mutableStateOf<RepositoryData?>(null) }
 
-    GlassDialog(onDismiss = onDismiss, dismissOnOutsideClick = true) {
-        GlassDialogTitle(s.extra.manageRepos)
-        Spacer(Modifier.height(14.dp))
-        if (repos.isEmpty()) {
-            Text(s.extra.reposEmpty, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
-        } else {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 320.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                repos.forEach { repo ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = repo.name.ifBlank { repo.url },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = repo.url,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = CloudMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Pressable(
-                            onClick = {
-                                RepositoryManager.removeRepository(repo.url)
-                                repos = RepositoryManager.userRepositories()
-                                onChanged()
-                            }
+    val removing = pendingRemove
+    if (removing != null) {
+        ConfirmDialog(
+            title = removing.name.ifBlank { removing.url },
+            message = s.extra.removeRepoConfirm,
+            confirmLabel = s.libraryRemove,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                RepositoryManager.removeRepository(removing.url)
+                repos = RepositoryManager.userRepositories()
+                pendingRemove = null
+                onChanged()
+            },
+            onCancel = { pendingRemove = null }
+        )
+    } else {
+        GlassDialog(onDismiss = onDismiss, dismissOnOutsideClick = true) {
+            GlassDialogTitle(s.extra.manageRepos)
+            Spacer(Modifier.height(14.dp))
+            if (repos.isEmpty()) {
+                Text(s.extra.reposEmpty, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    repos.forEach { repo ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(InkSurfaceVariant),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("✕", color = CloudMuted, style = MaterialTheme.typography.bodySmall)
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = repo.name.ifBlank { repo.url },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = repo.url,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = CloudMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Pressable(onClick = { pendingRemove = repo }) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(InkSurfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("✕", color = CloudMuted, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(18.dp))
-        GlassDialogActions {
-            GlassDialogButton(
-                label = s.close,
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f),
-                primary = true
-            )
+            Spacer(Modifier.height(18.dp))
+            GlassDialogActions {
+                GlassDialogButton(
+                    label = s.close,
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                    primary = true
+                )
+            }
         }
     }
 }

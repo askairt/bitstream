@@ -167,6 +167,7 @@ import com.bitstream.app.engine.encodeSubtitles
 import com.bitstream.app.engine.subtitleDisplayLabel
 import com.bitstream.app.engine.watchKey
 import com.bitstream.app.ui.components.FitTitle
+import com.bitstream.app.ui.components.ConfirmDialog
 import com.bitstream.app.ui.components.PickerBadge
 import com.bitstream.app.ui.components.PickerOverlay
 import com.bitstream.app.ui.components.PickerRow
@@ -2596,6 +2597,8 @@ fun PlayerScreen(
     // method interpreted at runtime (janky UI and repeated compiler warnings).
     @Composable
     fun PlayerSheets() {
+        // Deleting a saved download removes the file, so it is confirmed.
+        var confirmRemoveDownload by remember { mutableStateOf(false) }
         if (showSyncSheet) {
             SubtitleSyncDialog(
                 cues = syncCues,
@@ -3034,8 +3037,7 @@ fun PlayerScreen(
                         Download.STATE_COMPLETED,
                         Download.STATE_QUEUED,
                         Download.STATE_DOWNLOADING -> {
-                            OfflineStore.remove(context, variant.url)
-                            downloadState = Download.STATE_STOPPED
+                            confirmRemoveDownload = true
                         }
                         else -> {
                             OfflineStore.enqueue(
@@ -3045,9 +3047,9 @@ fun PlayerScreen(
                                 title
                             )
                             downloadState = Download.STATE_QUEUED
+                            closeAndResume()
                         }
                     }
-                    closeAndResume()
                 }
                 Spacer(Modifier.height(8.dp))
                 MoreActionRow(
@@ -3082,6 +3084,23 @@ fun PlayerScreen(
                     openInExternalPlayer()
                 }
             }
+        }
+
+        if (confirmRemoveDownload) {
+            ConfirmDialog(
+                title = s.extra.downloadsRemove,
+                message = s.extra.removeDownloadConfirm,
+                confirmLabel = s.extra.downloadsRemove,
+                cancelLabel = s.cancel,
+                onConfirm = {
+                    confirmRemoveDownload = false
+                    OfflineStore.remove(context, variant.url)
+                    downloadState = Download.STATE_STOPPED
+                    showMoreSheet = false
+                    resumeAfterSheetIfNeeded()
+                },
+                onCancel = { confirmRemoveDownload = false }
+            )
         }
     }
     PlayerSheets()
