@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets the user exempt the app from battery optimization, so the periodic
+         background episode check is not delayed on aggressive OEM skins. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Keeps the decoder running while the screen is off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Playback continues from a foreground notification. -->

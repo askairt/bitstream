@@ -411,7 +411,12 @@ data class BitStringsExtra(
     val searchClear: String = "Clear",
     val playerPlay: String = "Play",
     val playerPause: String = "Pause",
-    val providerNoSite: String = "Multi-source extension"
+    val providerNoSite: String = "Multi-source extension",
+    val notifHelpTitle: String = "Notifications are off",
+    val notifHelpDesc: String = "Android is blocking notifications, so new episode alerts cannot appear. Allow them in the system settings.",
+    val notifOpenSettings: String = "Open settings",
+    val batteryTitle: String = "Let background checks run",
+    val batteryDesc: String = "Some phones delay background work to save battery, which can delay episode alerts. Exempt Bitstream from battery optimization."
 )
 
 val EnglishStrings = BitStrings(
@@ -814,7 +819,12 @@ val IndonesianStrings = BitStrings(
     autoSubtitleDesc = "Pilih track yang sesuai bahasa perangkat",
     extra = BitStringsExtra(
         subtitleDownloadFailed = "Gagal mengunduh subtitle.",
-        providerNoSite = "Ekstensi multi-sumber"
+        providerNoSite = "Ekstensi multi-sumber",
+        notifHelpTitle = "Notifikasi nonaktif",
+        notifHelpDesc = "Android memblokir notifikasi, jadi alert episode baru tidak bisa muncul. Izinkan lewat pengaturan sistem.",
+        notifOpenSettings = "Buka pengaturan",
+        batteryTitle = "Izinkan cek latar belakang",
+        batteryDesc = "Sebagian HP menunda proses latar belakang demi baterai, sehingga alert episode bisa telat. Kecualikan Bitstream dari optimasi baterai."
     )
 )
 

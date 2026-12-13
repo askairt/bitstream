@@ -1,8 +1,16 @@
 package com.bitstream.app.ui.screens.settings
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.bitstream.app.BuildConfig
 import com.bitstream.app.data.AppInfo
 import com.bitstream.app.data.EpisodeProgressStore
@@ -85,6 +94,20 @@ fun SettingsScreen(
     // Risky actions ask for confirmation first.
     var confirmTitle by remember { mutableStateOf<String?>(null) }
     var confirmAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Shown when the user turns on episode alerts but the runtime permission is
+    // denied: without it, Android drops every notification silently.
+    var showNotifHelp by remember { mutableStateOf(false) }
+    // Android 13+ requires an explicit grant, and the toggle used to schedule the
+    // worker without ever asking. Requesting here keeps the promise the toggle makes.
+    val notifPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (!granted) showNotifHelp = true }
+    // Episode checks run through WorkManager; some OEM skins delay that unless the
+    // app is exempt from battery optimization. The row only shows while it is not.
+    var batteryExempt by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
+    val batteryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { batteryExempt = isIgnoringBatteryOptimizations(context) }
     LaunchedEffect(cacheRev) {
         val bytes = withContext(Dispatchers.IO) { dirSize(context.cacheDir) }
         cacheLabel = formatBytes(bytes)
@@ -174,10 +197,22 @@ fun SettingsScreen(
                 onChange = {
                     episodeNotif = it
                     SettingsPrefs.setEpisodeNotifications(context, it)
-                    if (it) EpisodeCheckScheduler.schedule(context)
-                    else EpisodeCheckScheduler.cancel(context)
+                    if (it) {
+                        EpisodeCheckScheduler.schedule(context)
+                        if (needsNotificationPermission(context)) {
+                            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    } else {
+                        EpisodeCheckScheduler.cancel(context)
+                    }
                 }
             )
+            if (!batteryExempt) {
+                RowDivider()
+                SettingsRow(s.extra.batteryTitle, s.extra.batteryDesc) {
+                    batteryLauncher.launch(batteryOptimizationIntent(context))
+                }
+            }
             RowDivider()
             SettingsRow(s.checkUpdates, s.checkUpdatesDesc) { UpdateBus.requestCheck() }
         }
@@ -261,6 +296,35 @@ fun SettingsScreen(
                         confirmAction?.invoke()
                         confirmTitle = null
                         confirmAction = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    primary = true
+                )
+            }
+        }
+    }
+
+    if (showNotifHelp) {
+        GlassDialog(onDismiss = { showNotifHelp = false }) {
+            GlassDialogTitle(s.extra.notifHelpTitle)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                s.extra.notifHelpDesc,
+                style = MaterialTheme.typography.bodyMedium,
+                color = CloudMuted
+            )
+            Spacer(Modifier.height(20.dp))
+            GlassDialogActions {
+                GlassDialogButton(
+                    label = s.close,
+                    onClick = { showNotifHelp = false },
+                    modifier = Modifier.weight(1f)
+                )
+                GlassDialogButton(
+                    label = s.extra.notifOpenSettings,
+                    onClick = {
+                        showNotifHelp = false
+                        openNotificationSettings(context)
                     },
                     modifier = Modifier.weight(1f),
                     primary = true
@@ -379,4 +443,28 @@ private fun formatBytes(bytes: Long): String {
     val mb = kb / 1024.0
     if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb)
     return String.format(Locale.US, "%.2f GB", mb / 1024.0)
+}
+
+/** True when this device needs a runtime notification grant and does not have it. */
+private fun needsNotificationPermission(ctx: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+
+/** Pre-Android 6 has no battery optimization, so the app counts as exempt. */
+private fun isIgnoringBatteryOptimizations(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+    val power = ctx.getSystemService(PowerManager::class.java) ?: return true
+    return power.isIgnoringBatteryOptimizations(ctx.packageName)
+}
+
+private fun batteryOptimizationIntent(ctx: Context): Intent =
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+        .setData(Uri.parse("package:${ctx.packageName}"))
+
+private fun openNotificationSettings(ctx: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { ctx.startActivity(intent) }
 }
