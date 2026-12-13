@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-1559
+
+### Changed: continue watching on Home
+- The progress bar is inset from the poster edge and rounded at both ends. At
+  the poster's 18dp corner radius the old bar was clipped, so a low progress
+  could vanish into the corner, and a stream with an unknown duration drew an
+  empty 0% track. No bar is drawn without a duration now.
+- The card is a little wider and carries the details under the title: season and
+  episode, time left, the rounded percentage and when it was last watched, plus a
+  play badge on the poster.
+
 ## 2026.12.13-1532
 
 ### Fixed: the update prompt only appeared once
