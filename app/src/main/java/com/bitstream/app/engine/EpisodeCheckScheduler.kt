@@ -1,7 +1,9 @@
 package com.bitstream.app.engine
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.bitstream.app.data.SettingsPrefs
@@ -19,9 +21,20 @@ object EpisodeCheckScheduler {
         if (!SettingsPrefs.episodeNotifications(context)) return
         val request = PeriodicWorkRequestBuilder<EpisodeCheckWorker>(
             INTERVAL_HOURS, TimeUnit.HOURS
-        ).build()
+        )
+            // Without a network requirement an offline run "succeeds" with nothing
+            // posted and the next attempt is a full interval away. Let WorkManager
+            // defer the check until there is a connection.
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
         WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            // UPDATE applies the network constraint to a schedule created by an
+            // earlier build; KEEP would leave the old unconstrained work in place.
+            .enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     fun cancel(context: Context) {
