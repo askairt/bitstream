@@ -18,11 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,6 +46,11 @@ import com.bitstream.app.engine.ProviderPrefs
 import com.bitstream.app.engine.installProvider
 import com.bitstream.app.engine.loadProviderCatalog
 import com.bitstream.app.ui.components.BackPill
+import com.bitstream.app.ui.components.GlassDialog
+import com.bitstream.app.ui.components.GlassDialogActions
+import com.bitstream.app.ui.components.GlassDialogButton
+import com.bitstream.app.ui.components.GlassDialogField
+import com.bitstream.app.ui.components.GlassDialogTitle
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.SectionLabel
 import com.bitstream.app.ui.components.ShimmerProviderRows
@@ -497,89 +500,63 @@ private fun AddRepositoryDialog(onDismiss: () -> Unit, onAdded: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(s.addRepository) },
-        text = {
-            Column {
-                RepoField(value = url, placeholder = s.repoUrl) { url = it }
-                Spacer(Modifier.height(10.dp))
-                RepoField(value = name, placeholder = s.repoName) { name = it }
-                if (error != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy && url.isNotBlank(), onClick = {
-                busy = true
-                error = null
-                scope.launch {
-                    val resolved = runCatching {
-                        RepositoryManager.resolveRepository(url)
-                    }.getOrNull()
-                    busy = false
-                    if (resolved == null) {
-                        error = s.invalidRepo
-                    } else {
-                        val (normalized, repo) = resolved
-                        RepositoryManager.addRepository(
-                            RepositoryData(
-                                iconUrl = repo.iconUrl,
-                                name = name.ifBlank { repo.name.ifBlank { normalized } },
-                                url = normalized,
-                                description = repo.description
-                            )
-                        )
-                        onAdded()
-                    }
-                }
-            }) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        color = BitCyan,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(16.dp)
-                    )
-                } else {
-                    Text(s.add)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) { Text(s.close) }
-        }
-    )
-}
-
-@Composable
-private fun RepoField(value: String, placeholder: String, onChange: (String) -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(InkSurfaceVariant)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+    GlassDialog(
+        onDismiss = { if (!busy) onDismiss() },
+        dismissOnOutsideClick = !busy
     ) {
-        if (value.isEmpty()) {
-            Text(placeholder, color = CloudFaint, style = MaterialTheme.typography.bodyLarge)
+        GlassDialogTitle(s.addRepository)
+        Spacer(Modifier.height(16.dp))
+        GlassDialogField(value = url, placeholder = s.repoUrl) { url = it }
+        Spacer(Modifier.height(10.dp))
+        GlassDialogField(value = name, placeholder = s.repoName) { name = it }
+        if (error != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = error!!,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = TextStyle(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = MaterialTheme.typography.bodyLarge.fontSize
-            ),
-            cursorBrush = SolidColor(BitCyan),
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(Modifier.height(20.dp))
+        GlassDialogActions {
+            GlassDialogButton(
+                label = s.close,
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+                enabled = !busy
+            )
+            GlassDialogButton(
+                label = s.add,
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        val resolved = runCatching {
+                            RepositoryManager.resolveRepository(url)
+                        }.getOrNull()
+                        busy = false
+                        if (resolved == null) {
+                            error = s.invalidRepo
+                        } else {
+                            val (normalized, repo) = resolved
+                            RepositoryManager.addRepository(
+                                RepositoryData(
+                                    iconUrl = repo.iconUrl,
+                                    name = name.ifBlank { repo.name.ifBlank { normalized } },
+                                    url = normalized,
+                                    description = repo.description
+                                )
+                            )
+                            onAdded()
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                primary = true,
+                enabled = url.isNotBlank(),
+                busy = busy
+            )
+        }
     }
 }
 

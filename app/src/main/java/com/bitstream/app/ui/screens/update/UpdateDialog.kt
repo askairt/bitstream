@@ -1,15 +1,12 @@
 package com.bitstream.app.ui.screens.update
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,16 +20,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.bitstream.app.engine.Updater
 import com.bitstream.app.ui.components.BitstreamMark
+import com.bitstream.app.ui.components.GlassDialog
+import com.bitstream.app.ui.components.GlassDialogButton
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
-import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 
 /**
@@ -55,18 +52,12 @@ fun UpdateDialog(
     val s = LocalStrings.current
     val downloading = progress != null
 
-    Dialog(
-        onDismissRequest = { if (!downloading) onLater() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    GlassDialog(
+        onDismiss = { if (!downloading) onLater() },
+        dismissOnOutsideClick = !downloading
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .widthIn(max = 380.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(InkSurface)
-                .padding(24.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             BitstreamMark(size = 56.dp)
@@ -92,8 +83,7 @@ fun UpdateDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 220.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Ink)
+                        .glassSurface(RoundedCornerShape(16.dp), tint = Ink)
                         .padding(14.dp)
                 ) {
                     Text(
@@ -148,10 +138,11 @@ fun UpdateDialog(
             }
 
             Spacer(Modifier.height(22.dp))
-            PrimaryPill(
+            GlassDialogButton(
                 label = if (downloading) s.downloadingUpdate else s.updateNow,
-                enabled = !downloading,
-                onClick = onUpdate
+                onClick = onUpdate,
+                primary = true,
+                enabled = !downloading
             )
 
             if (!downloading) {
@@ -177,18 +168,9 @@ fun UpdateNoticeDialog(
     action: String,
     onDismiss: () -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    GlassDialog(onDismiss = onDismiss) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .widthIn(max = 380.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(InkSurface)
-                .padding(24.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -207,28 +189,7 @@ fun UpdateNoticeDialog(
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(22.dp))
-            PrimaryPill(label = action, enabled = true, onClick = onDismiss)
-        }
-    }
-}
-
-@Composable
-private fun PrimaryPill(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Pressable(onClick = { if (enabled) onClick() }) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(50))
-                .background(if (enabled) BitCyan else InkSurfaceVariant)
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                color = if (enabled) Ink else CloudMuted,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
+            GlassDialogButton(label = action, onClick = onDismiss, primary = true)
         }
     }
 }

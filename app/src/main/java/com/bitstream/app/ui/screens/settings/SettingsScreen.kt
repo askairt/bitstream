@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +44,10 @@ import com.bitstream.app.engine.PlaybackResolver
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.ui.components.BitToggle
 import com.bitstream.app.ui.components.BitstreamMark
+import com.bitstream.app.ui.components.GlassDialog
+import com.bitstream.app.ui.components.GlassDialogActions
+import com.bitstream.app.ui.components.GlassDialogButton
+import com.bitstream.app.ui.components.GlassDialogTitle
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.RowDivider
 import com.bitstream.app.ui.components.SettingsGroup
@@ -234,27 +236,37 @@ fun SettingsScreen(
     }
 
     if (confirmTitle != null) {
-        AlertDialog(
-            onDismissRequest = {
+        GlassDialog(
+            onDismiss = {
                 confirmTitle = null
                 confirmAction = null
-            },
-            title = { Text(confirmTitle.orEmpty()) },
-            text = { Text(s.confirmUndo) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmAction?.invoke()
-                    confirmTitle = null
-                    confirmAction = null
-                }) { Text(s.confirm) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    confirmTitle = null
-                    confirmAction = null
-                }) { Text(s.cancel) }
             }
-        )
+        ) {
+            GlassDialogTitle(confirmTitle.orEmpty())
+            Spacer(Modifier.height(10.dp))
+            Text(s.confirmUndo, style = MaterialTheme.typography.bodyMedium, color = CloudMuted)
+            Spacer(Modifier.height(20.dp))
+            GlassDialogActions {
+                GlassDialogButton(
+                    label = s.cancel,
+                    onClick = {
+                        confirmTitle = null
+                        confirmAction = null
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                GlassDialogButton(
+                    label = s.confirm,
+                    onClick = {
+                        confirmAction?.invoke()
+                        confirmTitle = null
+                        confirmAction = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    primary = true
+                )
+            }
+        }
     }
 }
 
