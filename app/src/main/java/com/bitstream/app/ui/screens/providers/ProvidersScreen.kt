@@ -264,8 +264,12 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
             }
             items(installedPlugins, key = { it.key }) { entry ->
                 val path = entry.key
+                // The file name carries a hashCode suffix (e.g. MegaProvider.-123),
+                // so show the manifest name instead.
+                val displayName = PluginManager.internalNameFor(path)
+                    ?: path.substringAfterLast('/').removeSuffix(".cs3")
                 PluginCard(
-                    name = path.substringAfterLast('/').removeSuffix(".cs3"),
+                    name = displayName,
                     uninstallLabel = s.uninstall
                 ) {
                     confirmUninstall = path
@@ -299,7 +303,8 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     }
 
     confirmUninstall?.let { path ->
-        val name = path.substringAfterLast('/').removeSuffix(".cs3")
+        val name = PluginManager.internalNameFor(path)
+            ?: path.substringAfterLast('/').removeSuffix(".cs3")
         ConfirmDialog(
             title = s.uninstall,
             message = s.extra.uninstallConfirm(name),
