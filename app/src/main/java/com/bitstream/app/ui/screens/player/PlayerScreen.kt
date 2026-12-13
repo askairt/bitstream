@@ -52,6 +52,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.size
@@ -90,6 +92,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -1707,12 +1710,26 @@ fun PlayerScreen(
         }
     }
 
-    // Region the system reserves for its own gestures: home from the bottom,
-    // back from the sides. A drag that starts there belongs to the system, so the
-    // player must not turn it into a volume, brightness or seek gesture (that was
-    // why a swipe up from the bottom edge also nudged the volume/brightness HUD).
-    // Zero under 3-button navigation, so nothing changes there.
+    // Edges that belong to the system, so a drag that starts there must not become
+    // a volume, brightness or seek gesture. The player is immersive, so the bars
+    // are hidden and these areas are invisible on screen: the top reveals the
+    // status bar, the bottom is the home gesture, the sides are back. The
+    // transient bar swipe is not reported as an inset, so fall back to the status
+    // bar height and the display cutout.
     val systemGestureInsets = WindowInsets.systemGestures
+    val mandatoryGestureInsets = WindowInsets.mandatorySystemGestures
+    val cutoutInsets = WindowInsets.displayCutout
+    val localDensity = LocalDensity.current
+    val statusBarHeightPx = remember {
+        val res = context.resources
+        val id = res.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) runCatching { res.getDimensionPixelSize(id) }.getOrDefault(0) else 0
+    }
+    val topEdgeGuardPx = remember(localDensity, statusBarHeightPx) {
+        maxOf(statusBarHeightPx, with(localDensity) { 32.dp.roundToPx() })
+    }
+    val sideEdgeGuardPx = remember(localDensity) { with(localDensity) { 16.dp.roundToPx() } }
+    val bottomEdgeGuardPx = remember(localDensity) { with(localDensity) { 24.dp.roundToPx() } }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
@@ -1794,17 +1811,35 @@ fun PlayerScreen(
                         if (down.isConsumed) return@awaitEachGesture
                         val startPos = down.position
                         var lastPos = startPos
-                        // A touch that starts in the system gesture strip (home from
-                        // the bottom, back from the sides) belongs to the system, so
-                        // it must not become a volume, brightness or seek gesture.
-                        val gestureEdge = maxOf(
-                            systemGestureInsets.getLeft(this, LayoutDirection.Ltr),
-                            systemGestureInsets.getRight(this, LayoutDirection.Ltr)
+                        // A touch that starts in a system edge (top bar pull-down,
+                        // bottom home, side back) belongs to the system, not the
+                        // player, so it must not become a volume, brightness or
+                        // seek gesture.
+                        val gestureTop = maxOf(
+                            systemGestureInsets.getTop(this),
+                            mandatoryGestureInsets.getTop(this),
+                            cutoutInsets.getTop(this),
+                            topEdgeGuardPx
                         )
-                        val gestureBottom = systemGestureInsets.getBottom(this)
-                        val inSystemGestureEdge = startPos.y >= size.height - gestureBottom ||
-                            startPos.x <= gestureEdge ||
-                            startPos.x >= size.width - gestureEdge
+                        val gestureBottom = maxOf(
+                            systemGestureInsets.getBottom(this),
+                            mandatoryGestureInsets.getBottom(this),
+                            bottomEdgeGuardPx
+                        )
+                        val gestureLeft = maxOf(
+                            systemGestureInsets.getLeft(this, LayoutDirection.Ltr),
+                            mandatoryGestureInsets.getLeft(this, LayoutDirection.Ltr),
+                            sideEdgeGuardPx
+                        )
+                        val gestureRight = maxOf(
+                            systemGestureInsets.getRight(this, LayoutDirection.Ltr),
+                            mandatoryGestureInsets.getRight(this, LayoutDirection.Ltr),
+                            sideEdgeGuardPx
+                        )
+                        val inSystemGestureEdge = startPos.y <= gestureTop ||
+                            startPos.y >= size.height - gestureBottom ||
+                            startPos.x <= gestureLeft ||
+                            startPos.x >= size.width - gestureRight
                         val startTime = System.currentTimeMillis()
                         var startPositionMs = exo.currentPosition
                         var mode = 0 // 0 none, 1 seek, 2 volume, 3 brightness
@@ -1816,7 +1851,8 @@ fun PlayerScreen(
                         while (true) {
                             val event = withTimeoutOrNull(45L) { awaitPointerEvent() }
                             if (event == null) {
-                                if (!longPress && mode == 0 && exo.isPlaying && longPressEnabled &&
+                                if (!longPress && mode == 0 && !inSystemGestureEdge &&
+                                    exo.isPlaying && longPressEnabled &&
                                     System.currentTimeMillis() - startTime >= 450L
                                 ) {
                                     longPress = true
