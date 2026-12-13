@@ -749,6 +749,9 @@ fun PlayerScreen(
     var sleepRemainingMs by remember { mutableLongStateOf(0L) }
     // True = stop when the current episode finishes instead of a fixed countdown.
     var sleepEndOfEpisode by remember { mutableStateOf(false) }
+    // Bumped whenever the timer is set, so the countdown effect restarts without
+    // keying on sleepRemainingMs (which recomposed the whole player every second).
+    var sleepEpoch by remember { mutableIntStateOf(0) }
     // Live download state for the current source URL. `state` mirrors media3's
     // Download state; `percent` is only meaningful while it is downloading.
     var downloadState by remember { mutableIntStateOf(Download.STATE_STOPPED) }
@@ -1733,17 +1736,19 @@ fun PlayerScreen(
     }
 
     // Sleep timer: pause when the countdown reaches zero, or when the episode
-    // ends in "until the end" mode. The chip label reads this same state.
-    LaunchedEffect(exo, sleepRemainingMs, sleepEndOfEpisode) {
+    // ends in "until the end" mode. Keyed on sleepEpoch rather than
+    // sleepRemainingMs so the per-second tick updates only the chip, not the
+    // whole player. The chip reads this state from the More sheet.
+    LaunchedEffect(exo, sleepEpoch, sleepEndOfEpisode) {
         if (sleepEndOfEpisode) return@LaunchedEffect
-        if (sleepRemainingMs <= 0) return@LaunchedEffect
-        while (sleepRemainingMs > 0) {
+        var remaining = sleepRemainingMs
+        if (remaining <= 0L) return@LaunchedEffect
+        while (remaining > 0L) {
             delay(1_000)
-            sleepRemainingMs = (sleepRemainingMs - 1_000).coerceAtLeast(0)
+            remaining = (remaining - 1_000).coerceAtLeast(0L)
+            sleepRemainingMs = remaining
         }
-        if (sleepRemainingMs == 0L) {
-            runCatching { exo.pause() }
-        }
+        runCatching { exo.pause() }
     }
 
     DisposableEffect(exo) {
@@ -2967,6 +2972,7 @@ fun PlayerScreen(
                 ) {
                     sleepRemainingMs = 0L
                     sleepEndOfEpisode = false
+                    sleepEpoch++
                     showSleepSheet = false
                     resumeAfterSheetIfNeeded()
                 }
@@ -2979,6 +2985,7 @@ fun PlayerScreen(
                     ) {
                         sleepRemainingMs = minutes * 60_000L
                         sleepEndOfEpisode = false
+                        sleepEpoch++
                         showSleepSheet = false
                         resumeAfterSheetIfNeeded()
                     }
@@ -2992,6 +2999,7 @@ fun PlayerScreen(
                     // STATE_ENDED instead of guessing a countdown from the duration.
                     sleepRemainingMs = 0L
                     sleepEndOfEpisode = true
+                    sleepEpoch++
                     showSleepSheet = false
                     resumeAfterSheetIfNeeded()
                 }
