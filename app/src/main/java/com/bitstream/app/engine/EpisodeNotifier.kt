@@ -1,13 +1,15 @@
 package com.bitstream.app.engine
 
 import android.Manifest
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -19,6 +21,7 @@ import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -139,8 +142,19 @@ object EpisodeNotifier {
                     Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_GRANTED)
         if (!allowed) return@runCatching false
+        // Tapping the alert now opens the series itself instead of the bare app,
+        // so the user lands on the episode list they just got told about.
+        val deepLink = if (!entry.apiName.isNullOrBlank() && entry.url.isNotBlank()) {
+            Uri.Builder().scheme("bitstream").authority("detail")
+                .appendQueryParameter("api", entry.apiName)
+                .appendQueryParameter("url", entry.url)
+                .build()
+        } else {
+            null
+        }
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (deepLink != null) data = deepLink
         }
         val pending = PendingIntent.getActivity(
             context,
@@ -148,17 +162,33 @@ object EpisodeNotifier {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification: Notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val text = "New episode S${aired.season}E${aired.episode} is available"
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.bitstream.app.R.drawable.ic_notification)
             .setContentTitle(entry.title)
-            .setContentText("New episode S${aired.season}E${aired.episode} is available")
+            .setContentText(text)
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        manager.notify(entry.key.hashCode(), notification)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        // Best effort: a missing or unreachable poster still posts a text alert.
+        loadPoster(entry.posterUrl)?.let { builder.setLargeIcon(it) }
+        manager.notify(entry.key.hashCode(), builder.build())
         true
     }.getOrDefault(false)
+
+    /** Downloads a small bitmap for the notification; null on any failure. */
+    private fun loadPoster(url: String?): Bitmap? {
+        if (url.isNullOrBlank()) return null
+        return runCatching {
+            val connection = URL(url).openConnection().apply {
+                connectTimeout = 4_000
+                readTimeout = 4_000
+            }
+            connection.getInputStream().use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
 
     /** Clears stored positions so a re-run can notify again (used by tests/debug). */
     fun reset(context: Context) {
