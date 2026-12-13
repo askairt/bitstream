@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.AppLanguage
 import com.bitstream.app.data.OnboardingPrefs
 import com.bitstream.app.data.PlayRequest
+import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.ui.components.BitTab
 import com.bitstream.app.ui.glass.BitGlassNavigationBar
 import com.bitstream.app.ui.glass.appBackdrop
@@ -264,6 +265,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Let the update host probe for a newer build on every app open.
+        UpdateBus.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

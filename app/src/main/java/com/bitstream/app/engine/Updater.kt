@@ -22,8 +22,18 @@ object UpdateBus {
     /** Incremented by the UI to force a check. */
     val force = MutableStateFlow(0)
 
+    /**
+     * Incremented on every Activity resume. The update host re-checks on it, so
+     * an outdated build sees the prompt on each app open, not once per process.
+     */
+    val foreground = MutableStateFlow(0)
+
     fun requestCheck() {
         force.value += 1
+    }
+
+    fun onForeground() {
+        foreground.value += 1
     }
 }
 

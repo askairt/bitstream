@@ -18,16 +18,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Re-check at most this often, so opening the app always probes for updates. */
-private const val AUTO_CHECK_INTERVAL_MS = 15 * 60 * 1000L // 15 minutes
-
 /**
  * Hosts the in-app updater.
  *
- * Checks for a newer build automatically every time the app is opened (at most
- * once per [AUTO_CHECK_INTERVAL_MS]) and surfaces it as a popup the user can act
- * on without leaving the current screen. A manual trigger is exposed through
- * [UpdateBus] (Settings → Check for updates).
+ * Checks for a newer build every time the app comes to the foreground and
+ * surfaces it as a popup the user can act on without leaving the current screen.
+ * Dismissing the popup does not pin the version, so the next open shows it again.
+ * A manual trigger is exposed through [UpdateBus] (Settings → Check for updates).
  */
 @Composable
 fun UpdateHost() {
@@ -89,13 +86,12 @@ fun UpdateHost() {
         }
     }
 
-    // Auto-check on launch, throttled so rapid reopens do not spam the host.
-    LaunchedEffect(Unit) {
-        if (UpdatePrefs.autoCheck(context) &&
-            System.currentTimeMillis() - UpdatePrefs.lastCheck(context) > AUTO_CHECK_INTERVAL_MS
-        ) {
-            check(force = false)
-        }
+    // Re-check on every foreground entry. The previous 15 minute throttle meant a
+    // quick reopen skipped the check, so an available update did not come back.
+    // `checking` still prevents two slow checks from overlapping.
+    val foreground by UpdateBus.foreground.collectAsState()
+    LaunchedEffect(foreground) {
+        if (foreground > 0 && UpdatePrefs.autoCheck(context)) check(force = false)
     }
     // Manual trigger from Settings.
     val forceRequest by UpdateBus.force.collectAsState()
