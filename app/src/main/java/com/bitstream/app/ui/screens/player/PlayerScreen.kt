@@ -928,6 +928,10 @@ fun PlayerScreen(
         playbackError = null
         buffering = true
         showSourceSheet = false
+        // Opening the source sheet paused playback. Remember that here: the swap
+        // effect only restores playWhenReady, so without this the new stream would
+        // load and sit paused. Error-driven switches have nothing held.
+        val resume = resumeAfterSheet
         resumeAfterSheet = false
         sheetPauseHeld = false
         failedUrls = failedUrls + variant.url
@@ -943,6 +947,7 @@ fun PlayerScreen(
                 else -> "VIDEO"
             }
         )
+        if (resume) runCatching { exo.play() }
     }
 
     fun loadSources(reload: Boolean) {
@@ -1395,7 +1400,12 @@ fun PlayerScreen(
     val subtitleImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null) {
+            // The file picker was dismissed without a file: the sheet is already
+            // closed, so let playback continue instead of leaving it paused.
+            resumeAfterSheetIfNeeded()
+            return@rememberLauncherForActivityResult
+        }
         val copied = runCatching {
             val dir = File(context.cacheDir, "subs").apply { mkdirs() }
             val file = File(dir, "imported_${System.currentTimeMillis()}.srt")
@@ -1406,6 +1416,7 @@ fun PlayerScreen(
         }.getOrNull()
         if (copied == null) {
             Toast.makeText(context, s.extra.subtitleImportFailed, Toast.LENGTH_SHORT).show()
+            resumeAfterSheetIfNeeded()
             return@rememberLauncherForActivityResult
         }
         val url = runCatching {
@@ -3002,7 +3013,12 @@ fun PlayerScreen(
             }
             Spacer(Modifier.height(8.dp))
             MoreActionRow(R.drawable.ic_player_external, s.extra.externalPlayer) {
-                closeAndResume()
+                // Handing the stream to another app must silence the internal
+                // player; resuming it here left both playing at once.
+                showMoreSheet = false
+                resumeAfterSheet = false
+                sheetPauseHeld = false
+                runCatching { exo.pause() }
                 openInExternalPlayer()
             }
         }
