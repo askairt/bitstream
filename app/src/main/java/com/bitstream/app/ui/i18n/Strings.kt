@@ -392,7 +392,23 @@ data class BitStringsExtra(
     val playerShowProgress: String = "Show the playback bar",
     val playerShowProgressDesc: String = "The seek bar and time in the bottom bar.",
     val playerShowChips: String = "Show the quick actions",
-    val playerShowChipsDesc: String = "The quality, source, next episode and episodes buttons."
+    val playerShowChipsDesc: String = "The quality, source, next episode and episodes buttons.",
+    val libraryStats: (Int, Int, Int) -> String = { watching, saved, downloads ->
+        "$watching to continue · $saved saved · $downloads downloaded"
+    },
+    val timeAgoNow: String = "just now",
+    val timeAgoMinutes: (Int) -> String = { n -> "${n}m ago" },
+    val timeAgoHours: (Int) -> String = { n -> "${n}h ago" },
+    val timeAgoDays: (Int) -> String = { n -> "${n}d ago" },
+    val timeMinutesLeft: (Int) -> String = { n -> "${n}m left" },
+    val timeHoursLeft: (Int) -> String = { n -> "${n}h left" },
+    val downloadsStorage: (String) -> String = { size -> "$size used" },
+    val downloadStateQueued: String = "Queued",
+    val downloadStatePaused: String = "Paused",
+    val downloadStateDownloading: String = "Downloading",
+    val downloadStateFailed: String = "Failed",
+    val downloadStateDone: String = "Completed",
+    val searchClear: String = "Clear"
 )
 
 val EnglishStrings = BitStrings(
