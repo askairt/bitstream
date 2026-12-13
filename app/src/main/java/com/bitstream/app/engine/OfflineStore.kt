@@ -32,12 +32,26 @@ object OfflineStore {
     @Volatile private var cacheInstance: SimpleCache? = null
     @Volatile private var managerInstance: DownloadManager? = null
     @Volatile private var cacheDataSourceFactory: CacheDataSource.Factory? = null
+    @Volatile private var databaseInstance: StandaloneDatabaseProvider? = null
 
     private val lock = Any()
 
     /** Cache directory lives in app storage so it is not pruned by "clear cache". */
     fun cacheDir(context: Context): File =
         File(context.filesDir, "offline").apply { mkdirs() }
+
+    /**
+     * One database helper for both the cache and the download index. Two helpers
+     * on the same exoplayer database can race on schema setup when a download and
+     * a playback start together.
+     */
+    private fun database(context: Context): StandaloneDatabaseProvider {
+        databaseInstance?.let { return it }
+        synchronized(lock) {
+            databaseInstance?.let { return it }
+            return StandaloneDatabaseProvider(context).also { databaseInstance = it }
+        }
+    }
 
     fun cache(context: Context): SimpleCache {
         cacheInstance?.let { return it }
@@ -46,7 +60,7 @@ object OfflineStore {
             val instance = SimpleCache(
                 cacheDir(context),
                 NoOpCacheEvictor(),
-                StandaloneDatabaseProvider(context)
+                database(context)
             )
             cacheInstance = instance
             return instance
@@ -96,7 +110,7 @@ object OfflineStore {
             managerInstance?.let { return it }
             val instance = DownloadManager(
                 context,
-                StandaloneDatabaseProvider(context),
+                database(context),
                 cache(context),
                 cacheDataSourceFactory(context),
                 Executors.newSingleThreadExecutor()
@@ -162,9 +176,9 @@ object OfflineStore {
                 title?.takeIf { it.isNotBlank() }?.let { setData(it.toByteArray(Charsets.UTF_8)) }
             }
             .build()
-        manager(context).addDownload(request)
-        // Start the foreground service so the download runs to completion even
-        // when the user leaves the player.
+        // DownloadService handles the add itself (its onStartCommand calls
+        // addDownload), so registering here as well replaced the entry a second
+        // time and could reset a download that had already started.
         DownloadService.sendAddDownload(
             context, OfflineDownloadService::class.java, request, true
         )
