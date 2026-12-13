@@ -1080,7 +1080,11 @@ fun PlayerScreen(
     // drawing insets.
     DisposableEffect(activity) {
         val window = activity?.window
-        val previous = window?.attributes?.layoutInDisplayCutoutMode
+        // The field itself does not exist below Android 9, so even reading it must
+        // stay behind the version check.
+        val previous = if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode
+        } else null
         if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode =
