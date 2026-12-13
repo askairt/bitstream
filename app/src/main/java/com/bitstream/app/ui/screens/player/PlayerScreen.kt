@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -1706,6 +1707,13 @@ fun PlayerScreen(
         }
     }
 
+    // Region the system reserves for its own gestures: home from the bottom,
+    // back from the sides. A drag that starts there belongs to the system, so the
+    // player must not turn it into a volume, brightness or seek gesture (that was
+    // why a swipe up from the bottom edge also nudged the volume/brightness HUD).
+    // Zero under 3-button navigation, so nothing changes there.
+    val systemGestureInsets = WindowInsets.systemGestures
+
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { ctx ->
@@ -1786,6 +1794,17 @@ fun PlayerScreen(
                         if (down.isConsumed) return@awaitEachGesture
                         val startPos = down.position
                         var lastPos = startPos
+                        // A touch that starts in the system gesture strip (home from
+                        // the bottom, back from the sides) belongs to the system, so
+                        // it must not become a volume, brightness or seek gesture.
+                        val gestureEdge = maxOf(
+                            systemGestureInsets.getLeft(this, LayoutDirection.Ltr),
+                            systemGestureInsets.getRight(this, LayoutDirection.Ltr)
+                        )
+                        val gestureBottom = systemGestureInsets.getBottom(this)
+                        val inSystemGestureEdge = startPos.y >= size.height - gestureBottom ||
+                            startPos.x <= gestureEdge ||
+                            startPos.x >= size.width - gestureEdge
                         val startTime = System.currentTimeMillis()
                         var startPositionMs = exo.currentPosition
                         var mode = 0 // 0 none, 1 seek, 2 volume, 3 brightness
@@ -1814,7 +1833,7 @@ fun PlayerScreen(
                             if (!change.pressed) break
 
                             val total = change.position - startPos
-                            if (!longPress && mode == 0) {
+                            if (!longPress && mode == 0 && !inSystemGestureEdge) {
                                 if (gestureSeekEnabled && abs(total.x) > slop && abs(total.x) >= abs(total.y)) {
                                     mode = 1
                                     startPositionMs = exo.currentPosition
@@ -1847,7 +1866,7 @@ fun PlayerScreen(
                                 3 -> applyBrightness((lastPos.y - change.position.y) / size.height * 1.5f)
                             }
                             lastPos = change.position
-                            change.consume()
+                            if (!inSystemGestureEdge) change.consume()
                         }
 
                         if (longPress) {
@@ -1855,7 +1874,7 @@ fun PlayerScreen(
                         } else if (mode == 1) {
                             seekPreviewMs?.let { exo.seekTo(it) }
                             seekPreviewMs = null
-                        } else if (mode == 0 && !aborted) {
+                        } else if (mode == 0 && !aborted && !inSystemGestureEdge) {
                             val held = System.currentTimeMillis() - startTime
                             if (held < 450L) {
                                 handleTap(lastPos.x, size.width)
