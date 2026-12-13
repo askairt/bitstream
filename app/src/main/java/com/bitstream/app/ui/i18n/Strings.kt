@@ -441,7 +441,8 @@ data class BitStringsExtra(
     val typeMovies: String = "Movies",
     val typeSeries: String = "Series",
     val typeAnime: String = "Anime",
-    val episodeLongPressHint: String = "Long-press an episode to mark it watched or unwatched."
+    val episodeLongPressHint: String = "Long-press an episode to mark it watched or unwatched.",
+    val subtitleVariants: (Int) -> String = { n -> if (n == 1) "1 source" else "$n sources" }
 )
 
 val EnglishStrings = BitStrings(
@@ -874,7 +875,8 @@ val IndonesianStrings = BitStrings(
         typeMovies = "Film",
         typeSeries = "Serial",
         typeAnime = "Anime",
-        episodeLongPressHint = "Tekan lama episode untuk menandai sudah atau belum ditonton."
+        episodeLongPressHint = "Tekan lama episode untuk menandai sudah atau belum ditonton.",
+        subtitleVariants = { n -> "$n sumber" }
     )
 )
 

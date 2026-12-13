@@ -10,6 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -59,6 +63,16 @@ fun SubtitlePickerOverlay(
     onClose: () -> Unit
 ) {
     val s = LocalStrings.current
+    // One row per language; duplicates open a nested list of sources instead of
+    // repeating the same language a dozen times.
+    val groups = remember(tracks) { tracks.groupBy { it.label } }
+    var expandedLabel by remember(tracks) {
+        mutableStateOf(
+            groups.entries.firstOrNull { (_, list) ->
+                list.size > 1 && list.any { it.selected }
+            }?.key
+        )
+    }
     PickerSplitOverlay(
         title = s.subtitles,
         subtitle = activeName ?: if (offSelected) s.subtitlesOff else null,
@@ -82,18 +96,46 @@ fun SubtitlePickerOverlay(
             item { PickerSectionLabel(s.extra.pickerTracks) }
             item { Spacer(Modifier.height(8.dp)) }
             item { PickerRow(title = s.subtitlesOff, selected = offSelected, onClick = onSelectOff) }
-            tracks.forEach { track ->
+            groups.forEach { (label, variants) ->
+                val expanded = variants.size > 1 && expandedLabel == label
                 item {
                     Spacer(Modifier.height(8.dp))
-                    PickerRow(
-                        title = track.label,
-                        subtitle = listOfNotNull(track.kind, track.detail)
-                            .joinToString(" · ")
-                            .takeIf { it.isNotBlank() },
-                        selected = track.selected,
-                        leading = { PickerBadge(text = track.badge, accent = track.selected) },
-                        onClick = { onSelectTrack(track) }
-                    )
+                    if (variants.size == 1) {
+                        val track = variants.first()
+                        PickerRow(
+                            title = track.label,
+                            subtitle = subtitleSummary(track),
+                            selected = track.selected,
+                            leading = { PickerBadge(text = track.badge, accent = track.selected) },
+                            onClick = { onSelectTrack(track) }
+                        )
+                    } else {
+                        val active = variants.firstOrNull { it.selected }
+                        PickerRow(
+                            title = label,
+                            subtitle = active?.let { subtitleSummary(it) }
+                                ?: s.extra.subtitleVariants(variants.size),
+                            selected = active != null,
+                            showChevron = true,
+                            leading = {
+                                PickerBadge(text = variants.first().badge, accent = active != null)
+                            },
+                            onClick = { expandedLabel = if (expanded) null else label }
+                        )
+                    }
+                }
+                if (expanded) {
+                    variants.forEach { track ->
+                        item {
+                            PickerRow(
+                                title = "↳ " + (track.detail?.takeIf { it.isNotBlank() }
+                                    ?: track.kind ?: track.label),
+                                subtitle = track.kind?.takeIf { it.isNotBlank() },
+                                selected = track.selected,
+                                onClick = { onSelectTrack(track) }
+                            )
+                        }
+                    }
                 }
             }
             if (tracks.isEmpty()) {
@@ -125,3 +167,9 @@ fun SubtitlePickerOverlay(
         }
     )
 }
+
+/** Secondary line for a track: origin plus the source/format detail. */
+private fun subtitleSummary(track: SubtitleTrack): String? =
+    listOfNotNull(track.kind, track.detail)
+        .joinToString(" · ")
+        .takeIf { it.isNotBlank() }

@@ -259,7 +259,8 @@ fun PickerRow(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
-            } else if (showChevron) {
+            }
+            if (showChevron) {
                 Spacer(Modifier.width(10.dp))
                 Text(text = "›", color = CloudMuted, style = MaterialTheme.typography.titleLarge)
             }
