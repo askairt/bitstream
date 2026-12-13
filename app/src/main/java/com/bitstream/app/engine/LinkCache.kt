@@ -20,6 +20,8 @@ object LinkCache {
     )
 
     private const val TTL_MS = 10 * 60 * 1000L
+    /** Hard cap so a long browsing session cannot grow the map without bound. */
+    private const val MAX_ENTRIES = 64
     private val map = ConcurrentHashMap<String, Entry>()
 
     private fun key(apiName: String, data: String): String = "$apiName\u0000$data"
@@ -34,10 +36,19 @@ object LinkCache {
     }
 
     fun put(apiName: String, data: String, links: List<ExtractorLink>, subs: List<SubtitleFile>) {
+        val now = System.currentTimeMillis()
+        // Expired entries are only dropped by get() for their own key, so a long
+        // session that opened many titles kept every resolved link in memory.
+        if (map.size >= MAX_ENTRIES) {
+            map.entries.removeAll { now - it.value.at > TTL_MS }
+            if (map.size >= MAX_ENTRIES) {
+                map.entries.minByOrNull { it.value.at }?.let { map.remove(it.key) }
+            }
+        }
         map[key(apiName, data)] = Entry(
             links = links.distinctBy { it.url },
             subs = subs.distinctBy { it.url },
-            at = System.currentTimeMillis()
+            at = now
         )
     }
 
