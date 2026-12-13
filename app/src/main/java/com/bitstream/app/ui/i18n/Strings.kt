@@ -373,7 +373,10 @@ data class BitStringsExtra(
     val downloadsProgress: (Int) -> String = { pct -> "$pct%" },
     val downloading: (Int) -> String = { pct -> "Downloading $pct%" },
     val moreActions: String = "More",
-    val pictureInPicture: String = "Picture in picture"
+    val pictureInPicture: String = "Picture in picture",
+    val resumeFrom: (String) -> String = { time -> "Resume from $time" },
+    val startOver: String = "Start over",
+    val nextIn: (Int) -> String = { seconds -> "Next episode in ${seconds}s" }
 )
 
 val EnglishStrings = BitStrings(

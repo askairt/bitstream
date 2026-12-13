@@ -28,6 +28,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -80,6 +81,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -737,6 +739,12 @@ fun PlayerScreen(
     var videoSize by remember { mutableStateOf<VideoSize?>(null) }
     var controlsEpoch by remember { mutableIntStateOf(0) }
     var seekFlash by remember { mutableStateOf<String?>(null) }
+    // Resume hint shown briefly after restoring the saved position.
+    var resumeCardPosition by remember { mutableStateOf<Long?>(null) }
+    // Countdown (seconds) to the next episode; null when not counting.
+    var nextCountdown by remember { mutableStateOf<Int?>(null) }
+    // Set when the user dismisses the auto-next card for the current episode.
+    var autoNextCancelled by remember { mutableStateOf(false) }
 
     fun bumpControls() {
         controlsVisible = true
@@ -1100,7 +1108,7 @@ fun PlayerScreen(
                 if (state == Player.STATE_ENDED && sleepEndOfEpisode) {
                     sleepEndOfEpisode = false
                     runCatching { exo.pause() }
-                } else if (state == Player.STATE_ENDED && autoNextEpisode && hasNextEpisode) {
+                } else if (state == Player.STATE_ENDED && autoNextEpisode && hasNextEpisode && !autoNextCancelled) {
                     playNextEpisode()
                 }
             }
@@ -1133,7 +1141,17 @@ fun PlayerScreen(
             }
             if (saved != null && sameEpisode && !saved.isFinished && saved.positionMs > 5_000) {
                 exo.seekTo(saved.positionMs)
+                // Offer a "start over" only when the jump is meaningful.
+                if (saved.positionMs > 30_000) resumeCardPosition = saved.positionMs
             }
+        }
+    }
+
+    // Hide the resume hint after a few seconds.
+    LaunchedEffect(resumeCardPosition) {
+        if (resumeCardPosition != null) {
+            delay(8_000)
+            resumeCardPosition = null
         }
     }
 
@@ -1161,6 +1179,32 @@ fun PlayerScreen(
                 break
             }
             delay(2_000)
+        }
+    }
+
+    // Reset the auto-next dismissal whenever the episode changes.
+    LaunchedEffect(episodeIdx, currentData) {
+        autoNextCancelled = false
+        nextCountdown = null
+    }
+
+    // Countdown to the next episode for the last stretch of the current one. The
+    // actual advance still happens on STATE_ENDED; this only drives the card.
+    LaunchedEffect(exo, episodeIdx, currentData, autoNextEpisode, autoNextCancelled) {
+        nextCountdown = null
+        if (!autoNextEpisode || !hasNextEpisode || autoNextCancelled) return@LaunchedEffect
+        while (true) {
+            val duration = exo.duration
+            val position = exo.currentPosition
+            if (duration > 0 && position > 0) {
+                val remainingMs = duration - position
+                nextCountdown = if (remainingMs in 0L..15_000L) {
+                    ((remainingMs + 999L) / 1000L).toInt()
+                } else {
+                    null
+                }
+            }
+            delay(500)
         }
     }
 
@@ -1480,7 +1524,8 @@ fun PlayerScreen(
         val target = (exo.currentPosition + deltaMs)
             .coerceIn(0, exo.duration.coerceAtLeast(0))
         exo.seekTo(target)
-        seekFlash = if (deltaMs < 0) "−10s" else "+10s"
+        val secs = (abs(deltaMs) / 1000).coerceAtLeast(1)
+        seekFlash = if (deltaMs < 0) "−${secs}s" else "+${secs}s"
     }
 
     fun currentWatchEntry(positionMs: Long, durationMs: Long) = WatchEntry(
@@ -1859,6 +1904,115 @@ fun PlayerScreen(
             }
         }
 
+        // Resume hint: briefly offers to restart instead of continuing.
+        AnimatedVisibility(
+            visible = resumeCardPosition != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(top = 92.dp, start = 16.dp, end = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xE6000000))
+                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = s.extra.resumeFrom(formatTime(resumeCardPosition ?: 0L)),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+                Spacer(Modifier.width(10.dp))
+                Pressable(onClick = {
+                    runCatching { exo.seekTo(0) }
+                    resumeCardPosition = null
+                    bumpControls()
+                }) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0x33FFFFFF))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = s.extra.startOver,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+
+        // Auto-next: countdown to the next episode, with a manual trigger.
+        AnimatedVisibility(
+            visible = nextCountdown != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(top = 92.dp, start = 16.dp, end = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xE6000000))
+                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = s.extra.nextIn(nextCountdown ?: 0),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+                Spacer(Modifier.width(10.dp))
+                Pressable(onClick = {
+                    nextCountdown = null
+                    playNextEpisode()
+                }) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0x33FFFFFF))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = s.watch,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                Pressable(onClick = {
+                    autoNextCancelled = true
+                    nextCountdown = null
+                }) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0x33FFFFFF))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = s.cancel,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+        }
+
         playbackError?.let { message ->
             PlayerError(
                 message = message,
@@ -2003,12 +2157,22 @@ fun PlayerScreen(
                 horizontalArrangement = Arrangement.spacedBy(28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircleButton(R.drawable.ic_player_replay, size = 56, contentDescription = s.extra.rewind) { seekBy(-10_000) }
+                SeekHoldButton(
+                    icon = R.drawable.ic_player_replay,
+                    contentDescription = s.extra.rewind,
+                    direction = -1,
+                    stepMs = doubleTapMs.toLong()
+                ) { seekBy(it) }
                 PlayPauseButton(isPlaying = isPlaying, buffering = buffering) {
                     if (exo.isPlaying) exo.pause() else exo.play()
                     bumpControls()
                 }
-                CircleButton(R.drawable.ic_player_forward, size = 56, contentDescription = s.extra.forward) { seekBy(10_000) }
+                SeekHoldButton(
+                    icon = R.drawable.ic_player_forward,
+                    contentDescription = s.extra.forward,
+                    direction = 1,
+                    stepMs = doubleTapMs.toLong()
+                ) { seekBy(it) }
             }
         }
 
@@ -2885,6 +3049,69 @@ private fun CircleButton(icon: Int, size: Int = 42, contentDescription: String? 
                 modifier = Modifier.size((size * 0.52f).dp)
             )
         }
+    }
+}
+
+/**
+ * Transport button that seeks by the configured step on tap, and keeps seeking
+ * while it is held (CloudStream-style hold-to-seek).
+ */
+@Composable
+private fun SeekHoldButton(
+    icon: Int,
+    contentDescription: String?,
+    direction: Int,
+    stepMs: Long,
+    onSeek: (Long) -> Unit
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = tween(120),
+        label = "seekHoldScale"
+    )
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .scale(scale)
+            .glassSurface(RoundedCornerShape(50), tint = Color(0x59000000))
+            .pointerInput(direction, stepMs) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    pressed = true
+                    onSeek(direction * stepMs)
+                    val start = System.currentTimeMillis()
+                    var last = start
+                    try {
+                        while (true) {
+                            val event = withTimeoutOrNull(45L) { awaitPointerEvent() }
+                            if (event == null) {
+                                val now = System.currentTimeMillis()
+                                // Hold long enough: keep stepping every 120ms.
+                                if (now - start >= 400L && now - last >= 120L) {
+                                    onSeek(direction * stepMs)
+                                    last = now
+                                }
+                                continue
+                            }
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            change.consume()
+                        }
+                    } finally {
+                        pressed = false
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(29.dp)
+        )
     }
 }
 
