@@ -431,68 +431,80 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
 }
 
 @Composable
-private fun HeroSlide(item: LiveResult, onOpenLive: (String, String) -> Unit) {
+private fun HeroSlide(
+    item: LiveResult,
+    onOpenLive: (String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val s = LocalStrings.current
     val context = LocalContext.current
     var saved by remember(item.url) { mutableStateOf(WatchlistStore.contains(context, item.url)) }
 
-    Box(
-        modifier = Modifier
+    Column(
+        modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(26.dp))
-            .background(
-                Brush.linearGradient(listOf(Color(0xFF233A7A), BitBlue, BitViolet))
-            )
+            .background(InkSurface)
     ) {
-        if (!item.posterUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = item.posterUrl,
-                contentDescription = item.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+        // The artwork stays clean: the title lives in the panel below, so nothing
+        // is drawn over the poster.
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0x99000000), Color(0x33000000), Color(0xF2000000))
-                    )
-                )
-        )
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 20.dp, end = 20.dp, bottom = 44.dp)
+                .fillMaxWidth()
+                .weight(1f)
+                .background(Brush.linearGradient(listOf(Color(0xFF233A7A), BitBlue, BitViolet)))
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!item.posterUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = item.posterUrl,
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 GlassChip(item.apiName)
                 item.type?.takeIf { it.isNotBlank() }?.let { GlassChip(it) }
             }
-            Spacer(Modifier.height(12.dp))
+        }
+
+        // Caption panel: title plus the two actions.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(InkSurface)
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)
+        ) {
             FitTitle(
                 text = item.name,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                minFontSize = 16.sp
+                maxLines = 1,
+                minFontSize = 14.sp
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Pressable(
                     onClick = { onOpenLive(item.apiName, item.url) },
                     modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(50))
                         .background(Color.White)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 11.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 11.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -528,7 +540,7 @@ private fun HeroSlide(item: LiveResult, onOpenLive: (String, String) -> Unit) {
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0x42FFFFFF))
+                        .background(InkSurfaceVariant)
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
@@ -536,7 +548,7 @@ private fun HeroSlide(item: LiveResult, onOpenLive: (String, String) -> Unit) {
                                 if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
                             ),
                             contentDescription = s.addToList,
-                            tint = Color.White,
+                            tint = if (saved) BitCyan else Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
