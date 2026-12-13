@@ -15,6 +15,11 @@ class CloudStreamApp {
 
         fun init(ctx: Context) {
             context = ctx.applicationContext
+            // Extensions and the WebView resolver read the Android context through
+            // com.lagradost.api.getContext(). The library only declares setContext,
+            // so without this call getContext() returns null and every WebView based
+            // extractor fails.
+            com.lagradost.api.setContext(ctx.applicationContext)
         }
 
         private fun prefs(folder: String): SharedPreferences? =
