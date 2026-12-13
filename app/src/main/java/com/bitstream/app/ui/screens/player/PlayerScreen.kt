@@ -79,6 +79,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -1292,7 +1293,7 @@ fun PlayerScreen(
                     )
                 }
             }
-        }.distinctBy { it.label.trim().lowercase() }
+        }.distinctBy { it.key }
     }
 
     // Which text tracks are side-loaded (ours) versus embedded in the stream, so
@@ -2898,7 +2899,7 @@ fun PlayerScreen(
             }
         ) {
             PickerRow(
-                title = "Auto",
+                title = s.auto,
                 selected = maxHeight == 0
             ) { applyMaxHeight(0) }
             videoHeights.forEach { height ->
@@ -3229,6 +3230,7 @@ private fun SeekHoldButton(
 
 @Composable
 private fun PlayPauseButton(isPlaying: Boolean, buffering: Boolean, onClick: () -> Unit) {
+    val s = LocalStrings.current
     Pressable(
         onClick = onClick,
         modifier = Modifier
@@ -3251,7 +3253,7 @@ private fun PlayPauseButton(isPlaying: Boolean, buffering: Boolean, onClick: () 
                             painter = painterResource(
                                 if (playing) R.drawable.ic_player_pause else R.drawable.ic_player_play
                             ),
-                            contentDescription = if (playing) "Pause" else "Play",
+                            contentDescription = if (playing) s.extra.playerPause else s.extra.playerPlay,
                             tint = Color.White,
                             modifier = Modifier.size(34.dp)
                         )
@@ -3941,7 +3943,7 @@ private fun SkipButton(
     }
     // Keep the last label so the chip does not flash empty during its exit.
     var lastLabel by remember { mutableStateOf("") }
-    if (label != null) lastLabel = label
+    SideEffect { if (label != null) lastLabel = label }
     // Animate in/out so the seek bar below does not jump when the button appears.
     AnimatedVisibility(
         visible = label != null,

@@ -408,7 +408,9 @@ data class BitStringsExtra(
     val downloadStateDownloading: String = "Downloading",
     val downloadStateFailed: String = "Failed",
     val downloadStateDone: String = "Completed",
-    val searchClear: String = "Clear"
+    val searchClear: String = "Clear",
+    val playerPlay: String = "Play",
+    val playerPause: String = "Pause"
 )
 
 val EnglishStrings = BitStrings(
