@@ -43,6 +43,7 @@ import com.bitstream.app.ui.glass.backdrops.rememberLayerBackdrop
 import com.bitstream.app.ui.glass.drawBackdrop
 import com.bitstream.app.ui.glass.effects.blur
 import com.bitstream.app.ui.glass.effects.lens
+import com.bitstream.app.ui.glass.effects.vibrancy
 import com.bitstream.app.ui.glass.highlight.Highlight
 import com.bitstream.app.ui.glass.isRenderEffectSupported
 import com.bitstream.app.ui.glass.shadow.Shadow
@@ -64,7 +65,7 @@ private val GlassSolidFallback = Color(0xF212141A)
  * blurred page behind it stays visible (this is what makes it read as glass on
  * dark screens such as Home, where the content behind is mostly flat).
  */
-private val GlassNavTint = Color(0xFF0B0D12).copy(alpha = 0.34f)
+private val GlassNavTint = Color(0xFF101218).copy(alpha = 0.42f)
 
 /**
  * Floating liquid-glass navigation pill.
@@ -88,23 +89,36 @@ fun BitGlassNavigationBar(
 ) {
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
-    val blurPx = with(density) { 26.dp.toPx() }
+    // Process the sampled page at half resolution: the pipeline touches a quarter
+    // of the pixels, the upscale is hidden by the blur, and the result is a little
+    // softer. Pixel-sized effect params scale with it so the on-screen blur stays
+    // the same.
+    val backdropScale = 0.5f
+    val blurPx = with(density) { 28.dp.toPx() } * backdropScale
+    val lensHeightPx = with(density) { 12.dp.toPx() } * backdropScale
+    val lensAmountPx = with(density) { 4.dp.toPx() } * backdropScale
 
     val glassModifier = if (isRenderEffectSupported()) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
+                // Vibrancy keeps the blurred page colourful instead of grey mush,
+                // which is what makes the surface read as glass over posters.
+                vibrancy()
                 blur(blurPx)
-                // Slight refraction (lens) so the bar reads as glass bending the
-                // content behind it, not a flat frosted panel. Only on Android 13+.
+                // Slight refraction so the bar bends the content behind it. Depth
+                // and chromatic aberration add the liquid edge (Android 13+).
                 lens(
-                    refractionHeight = with(density) { 10.dp.toPx() },
-                    refractionAmount = with(density) { 3.dp.toPx() }
+                    refractionHeight = lensHeightPx,
+                    refractionAmount = lensAmountPx,
+                    depthEffect = true,
+                    chromaticAberration = true
                 )
             },
             highlight = { Highlight.Default },
             shadow = { Shadow.Default },
+            backdropScale = backdropScale,
             onDrawSurface = {
                 drawRect(color = GlassNavTint, size = size)
                 // A soft top sheen catches the "light" and makes the surface read
