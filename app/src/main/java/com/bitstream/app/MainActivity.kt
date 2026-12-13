@@ -140,17 +140,16 @@ class MainActivity : ComponentActivity() {
                                 targetState = nav.current,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Ink)
-                                    // The glass nav samples this content through an
-                                    // offscreen layer that is recorded every frame.
-                                    // The nav bar is hidden while an overlay route is
-                                    // open (the player, detail, settings), so skip the
-                                    // layer then: the player otherwise pays for a
-                                    // full-screen offscreen pass on every video frame.
+                                    // The page background must be recorded by the
+                                    // backdrop layer. With .background(Ink) before the
+                                    // recorder, Home and Search sampled a transparent
+                                    // layer: the glass only tinted the sharp text
+                                    // behind it instead of blurring it.
                                     .then(
                                         if (nav.hasOverlay) Modifier
                                         else Modifier.appBackdrop(appBackdrop)
-                                    ),
+                                    )
+                                    .background(Ink),
                                 transitionSpec = {
                                     (fadeIn(tween(220)) + slideInVertically { it / 14 }) togetherWith
                                         (fadeOut(tween(150)) + slideOutVertically { -it / 14 })
