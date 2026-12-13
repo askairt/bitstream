@@ -10,14 +10,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,6 +90,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     var loading by remember { mutableStateOf(false) }
     var installing by remember { mutableStateOf<String?>(null) }
     var showAddRepo by remember { mutableStateOf(false) }
+    var showRepos by remember { mutableStateOf(false) }
 
     LaunchedEffect(tab, version) {
         if (tab == TAB_AVAILABLE) {
@@ -156,6 +160,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(s.addRepository) { showAddRepo = true }
+                PillButton(s.extra.manageRepos) { showRepos = true }
                 PillButton(s.reloadPlugins) { reload() }
             }
             Spacer(Modifier.height(16.dp))
@@ -263,6 +268,17 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
             onDismiss = { showAddRepo = false },
             onAdded = {
                 showAddRepo = false
+                version++
+                HomeFeedCache.clear(context)
+                Engine.resync(context)
+            }
+        )
+    }
+
+    if (showRepos) {
+        ManageRepositoriesDialog(
+            onDismiss = { showRepos = false },
+            onChanged = {
                 version++
                 HomeFeedCache.clear(context)
                 Engine.resync(context)
@@ -495,6 +511,77 @@ private fun AvailableCard(
                 color = BitCyan,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ManageRepositoriesDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
+    val s = LocalStrings.current
+    var repos by remember { mutableStateOf(RepositoryManager.userRepositories()) }
+
+    GlassDialog(onDismiss = onDismiss, dismissOnOutsideClick = true) {
+        GlassDialogTitle(s.extra.manageRepos)
+        Spacer(Modifier.height(14.dp))
+        if (repos.isEmpty()) {
+            Text(s.extra.reposEmpty, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 320.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                repos.forEach { repo ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = repo.name.ifBlank { repo.url },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = repo.url,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = CloudMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Pressable(
+                            onClick = {
+                                RepositoryManager.removeRepository(repo.url)
+                                repos = RepositoryManager.userRepositories()
+                                onChanged()
+                            }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(InkSurfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("✕", color = CloudMuted, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        GlassDialogActions {
+            GlassDialogButton(
+                label = s.close,
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+                primary = true
             )
         }
     }

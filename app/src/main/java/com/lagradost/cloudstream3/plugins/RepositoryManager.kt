@@ -151,6 +151,13 @@ object RepositoryManager {
         return (readStored() + PREBUILT_REPOSITORIES).distinctBy { it.url }.toTypedArray()
     }
 
+    /** Only the repositories the user added, so the UI can offer to remove them. */
+    fun userRepositories(): List<RepositoryData> = readStored()
+
+    fun removeRepository(url: String) {
+        writeStored(readStored().filterNot { it.url == url })
+    }
+
     suspend fun addRepository(data: RepositoryData) {
         if (data.url.isBlank()) return
         val current = readStored().toMutableList()
