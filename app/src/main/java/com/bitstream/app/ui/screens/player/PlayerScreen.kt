@@ -1788,17 +1788,15 @@ fun PlayerScreen(
 
     fun enterPip() {
         val act = activity ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            runCatching {
-                act.enterPictureInPictureMode(
-                    PictureInPictureParams.Builder()
-                        .setAspectRatio(Rational(16, 9))
-                        .build()
-                )
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            runCatching { act.enterPictureInPictureMode() }
+        // Picture in picture with parameters is Android 8.0+, and that is the only
+        // version the menu item is shown on.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        runCatching {
+            act.enterPictureInPictureMode(
+                PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+            )
         }
     }
 
