@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +68,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -87,6 +89,7 @@ fun SettingsScreen(
 ) {
     val s = LocalStrings.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var cacheLabel by remember { mutableStateOf("") }
     var cacheRev by remember { mutableIntStateOf(0) }
@@ -259,17 +262,22 @@ fun SettingsScreen(
                     PlaybackResolver.clear()
                     // The size shown above covers the whole cache dir, so clear the
                     // image cache and side-loaded subtitles too or it barely drops.
-                    runCatching {
-                        val loader = coil3.SingletonImageLoader.get(context)
-                        loader.memoryCache?.clear()
-                        loader.diskCache?.clear()
+                    // Clearing touches disk, so keep it off the main thread.
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                val loader = coil3.SingletonImageLoader.get(context)
+                                loader.memoryCache?.clear()
+                                loader.diskCache?.clear()
+                            }
+                            runCatching {
+                                com.bitstream.app.engine.SubtitleFiles.dir(context)
+                                    .listFiles()?.forEach { it.delete() }
+                            }
+                        }
+                        toast(s.done)
+                        cacheRev++
                     }
-                    runCatching {
-                        com.bitstream.app.engine.SubtitleFiles.dir(context)
-                            .listFiles()?.forEach { it.delete() }
-                    }
-                    toast(s.done)
-                    cacheRev++
                 }
             }
             RowDivider()
