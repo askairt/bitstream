@@ -199,6 +199,7 @@ fun LibraryScreen(
                         ListCard(
                             entry = entry,
                             index = i,
+                            extra = extra,
                             onOpen = { entry.apiName?.let { onOpenLive(it, entry.url) } },
                             onRemove = { WatchlistStore.remove(context, entry.key) }
                         )
@@ -546,6 +547,7 @@ private fun ContinueRow(
 private fun ListCard(
     entry: WatchlistEntry,
     index: Int,
+    extra: BitStringsExtra,
     onOpen: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -553,7 +555,10 @@ private fun ListCard(
         Pressable(onClick = onOpen) {
             RemotePosterCard(
                 title = entry.title,
-                subtitle = entry.apiName.orEmpty(),
+                subtitle = listOfNotNull(
+                    entry.apiName?.takeIf { it.isNotBlank() },
+                    timeAgo(extra, entry.addedAt)
+                ).joinToString(" · "),
                 posterUrl = entry.posterUrl,
                 index = index,
                 fillWidth = true
