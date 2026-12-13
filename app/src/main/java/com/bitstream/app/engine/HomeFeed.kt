@@ -17,7 +17,7 @@ import org.json.JSONObject
 /** Cache key for the merged "all providers" feed. */
 const val ALL_PROVIDERS = "__all__"
 
-private const val MAX_MERGE_PROVIDERS = 4
+private const val MAX_MERGE_PROVIDERS = 6
 private const val MAX_SECTIONS_PER_PROVIDER = 9
 private const val MAX_TOTAL_SECTIONS = 30
 
@@ -41,7 +41,7 @@ data class HomeSection(
 object HomeFeedCache {
     private const val PREFS = "bitstream_cache"
     private const val KEY_FEEDS = "home_feeds"
-    const val TTL_MS = 6 * 60 * 60 * 1000L // 6 hours
+    const val TTL_MS = 30 * 60 * 1000L // 30 minutes
 
     private val writeLock = Any()
 
@@ -189,7 +189,9 @@ suspend fun loadHomeFeed(
 
 private suspend fun fetchHomeFeed(provider: String?): List<HomeSection> = coroutineScope {
     val apis = homeApis()
-    val targets = if (provider == null) apis.take(MAX_MERGE_PROVIDERS)
+    // Pick a different subset of providers on each refresh instead of always the
+    // same alphabetically first four, so the home page changes between opens.
+    val targets = if (provider == null) apis.shuffled().take(MAX_MERGE_PROVIDERS)
     else apis.filter { it.name == provider }
     if (targets.isEmpty()) return@coroutineScope emptyList()
 
@@ -203,10 +205,31 @@ private suspend fun fetchHomeFeed(provider: String?): List<HomeSection> = corout
         results.isEmpty() -> emptyList()
         provider != null -> results.first().second
         results.size == 1 -> results.first().second
-        else -> results.flatMap { (name, sections) ->
-            sections.map { it.copy(name = "$name · ${it.name}") }
-        }.take(MAX_TOTAL_SECTIONS)
+        else -> {
+            // Interleave the providers round-robin (row 1 from each provider, then
+            // row 2, ...) so the top of Home is not dominated by a single source.
+            val prefixed = results.map { (name, sections) ->
+                sections.map { it.copy(name = "$name · ${it.name}") }
+            }
+            interleaveSections(prefixed).take(MAX_TOTAL_SECTIONS)
+        }
     }
+}
+
+/** Round-robins the per-provider section lists into one mixed list. */
+private fun interleaveSections(perProvider: List<List<HomeSection>>): List<HomeSection> {
+    if (perProvider.isEmpty()) return emptyList()
+    val out = mutableListOf<HomeSection>()
+    var index = 0
+    while (true) {
+        var added = false
+        perProvider.forEach { sections ->
+            sections.getOrNull(index)?.let { out.add(it); added = true }
+        }
+        if (!added) break
+        index++
+    }
+    return out
 }
 
 private suspend fun loadProviderSections(api: MainAPI): List<HomeSection> = coroutineScope {

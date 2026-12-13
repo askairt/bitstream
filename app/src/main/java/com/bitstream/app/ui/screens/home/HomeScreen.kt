@@ -136,6 +136,10 @@ fun HomeScreen(
             return@produceState
         }
         val sections = runCatching {
+            // Show the cache instantly (above) and refresh when it is older than the
+            // TTL or the user asked to reload. The featured carousel is shuffled on
+            // every entry regardless, so Home still looks different each visit
+            // without hammering every provider on each tab switch.
             loadHomeFeed(context, provider = selectedProvider, force = reload > 0)
         }.getOrDefault(emptyList())
         value = if (sections.isEmpty()) FeedState.Empty else FeedState.Ready(sections)
@@ -273,7 +277,10 @@ private fun FeedContent(
     val featured = remember(sections) {
         sections.flatMap { it.items }
             .distinctBy { it.apiName + "|" + it.url }
-            .take(6)
+            // Shuffle so the carousel is not always the same handful of posters,
+            // and keep a larger pool to page through (CloudStream shuffles too).
+            .shuffled()
+            .take(12)
     }
 
     LazyColumn(
@@ -436,14 +443,26 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
     // poster, which a wide banner would crop badly. Loading the detail (like
     // CloudStream's banner) also brings the logo and the tags.
     var details by remember(items) { mutableStateOf<Map<String, LoadResponse>>(emptyMap()) }
-    LaunchedEffect(items) {
+    // Load the visible slide and its neighbours, then more as the user swipes,
+    // instead of firing a detail request for every slide up front.
+    LaunchedEffect(items, pagerState.currentPage) {
+        val n = items.size
+        if (n == 0) return@LaunchedEffect
+        val wanted = listOf(
+            pagerState.currentPage - 1,
+            pagerState.currentPage,
+            pagerState.currentPage + 1
+        ).map { Math.floorMod(it, n) }.distinct()
         coroutineScope {
-            items.map { item ->
+            wanted.map { i ->
                 async {
-                    val res = runCatching { loadLive(item.apiName, item.url) }.getOrNull()
+                    val item = items[i]
                     // Key by provider too: two providers can expose the same URL,
                     // and a URL-only key showed one banner's art on the other.
-                    if (res != null) details = details + ("${item.apiName}|${item.url}" to res)
+                    val key = "${item.apiName}|${item.url}"
+                    if (details.containsKey(key)) return@async
+                    val res = runCatching { loadLive(item.apiName, item.url) }.getOrNull()
+                    if (res != null) details = details + (key to res)
                 }
             }.awaitAll()
         }
