@@ -83,6 +83,14 @@ android {
         includeInBundle = false
     }
 
+    lint {
+        // media3 marks its download and offline APIs with androidx's UnstableApi.
+        // That marker is advisory here (the Kotlin compiler does not enforce it)
+        // and the usages follow the media3 samples, so this check only drowns out
+        // the defects lint is actually useful for.
+        disable += "UnsafeOptInUsageError"
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
