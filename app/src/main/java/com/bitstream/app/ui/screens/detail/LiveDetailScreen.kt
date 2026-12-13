@@ -146,14 +146,18 @@ fun LiveDetailScreen(
     }
     var resolveJob by remember { mutableStateOf<Job?>(null) }
     val qualityByUrl = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
 
     // Fill in each source's resolution: declared value first, then a manifest probe.
+    // The probes run in the composition scope, not the effect scope: sheetLinks grows
+    // as results arrive, and restarting this effect used to cancel every in-flight
+    // probe while leaving a permanent "…" behind.
     LaunchedEffect(sheetLinks) {
         sheetLinks.forEach { link ->
             if (!qualityByUrl.containsKey(link.url)) {
                 val declared = declaredQualityLabel(link)
                 qualityByUrl[link.url] = declared ?: "…"
-                launch {
+                scope.launch {
                     val probed = probeResolution(link)
                     when {
                         probed != null -> qualityByUrl[link.url] = probed
@@ -164,7 +168,6 @@ fun LiveDetailScreen(
             }
         }
     }
-    val scope = rememberCoroutineScope()
 
     val episodes: List<Episode> = when (response) {
         is TvSeriesLoadResponse -> response.episodes
