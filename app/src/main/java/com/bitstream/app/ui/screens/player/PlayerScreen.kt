@@ -2717,6 +2717,10 @@ fun PlayerScreen(
                     showSubtitleSheet = false
                     pauseForSheet()
                     syncEditMs = subOffset
+                    // Set the position before the sheet composes. The ticker starts
+                    // a frame later, so the cue list would otherwise centre on the
+                    // first cue instead of the line that is actually showing.
+                    syncPosition = exo.currentPosition.coerceAtLeast(0L)
                     showSyncSheet = true
                 },
                 onImportLink = {
