@@ -67,6 +67,7 @@ import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.plugins.RepositoryManager
 import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val TAB_INSTALLED = 0
@@ -499,10 +500,19 @@ private fun AddRepositoryDialog(onDismiss: () -> Unit, onAdded: () -> Unit) {
     var url by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var addJob by remember { mutableStateOf<Job?>(null) }
+
+    // Resolving a repo URL can hang on a slow network. Closing the dialog cancels
+    // the lookup instead of trapping the user behind a disabled Close button.
+    val cancelAndDismiss = {
+        addJob?.cancel()
+        addJob = null
+        onDismiss()
+    }
 
     GlassDialog(
-        onDismiss = { if (!busy) onDismiss() },
-        dismissOnOutsideClick = !busy
+        onDismiss = cancelAndDismiss,
+        dismissOnOutsideClick = true
     ) {
         GlassDialogTitle(s.addRepository)
         Spacer(Modifier.height(16.dp))
@@ -521,20 +531,21 @@ private fun AddRepositoryDialog(onDismiss: () -> Unit, onAdded: () -> Unit) {
         GlassDialogActions {
             GlassDialogButton(
                 label = s.close,
-                onClick = onDismiss,
+                onClick = cancelAndDismiss,
                 modifier = Modifier.weight(1f),
-                enabled = !busy
+                enabled = true
             )
             GlassDialogButton(
                 label = s.add,
                 onClick = {
                     busy = true
                     error = null
-                    scope.launch {
+                    addJob = scope.launch {
                         val resolved = runCatching {
                             RepositoryManager.resolveRepository(url)
                         }.getOrNull()
                         busy = false
+                        addJob = null
                         if (resolved == null) {
                             error = s.invalidRepo
                         } else {
