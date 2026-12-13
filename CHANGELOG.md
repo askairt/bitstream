@@ -3,6 +3,57 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-1500
+
+### Added: player pickers, subtitle memory and a CloudStream-style hero
+- One picker layout for every choice: a fixed left panel and a flexible right
+  list. The subtitle download sheet puts the query, language and search on the
+  left and the results on the right; the episode picker puts seasons on the left
+  and episodes, with progress and a watched tick, on the right; the subtitle
+  picker splits libraries and tracks.
+- Subtitle choice is remembered per title and re-applied on resume. Side-loaded
+  files come back too; an automatic language pick is not saved.
+- Settings > Interface can hide each player element (source, episode name,
+  resolution, side rails, progress bar, quick actions).
+- Home hero follows CloudStream's banner: backdrop art, the title logo when the
+  provider has one, tags, and a fixed action row. It loops and fades the
+  neighbours for depth.
+- Library shows a summary line and per-tab counts, continue rows with the
+  season/episode, last watched time, percentage and time left, saved time on My
+  list cards, and download state chips with storage size, progress and speed.
+- Search has a clear button, an IME search action, a Clear action for the history
+  and no "no results" state for a single character.
+- Every dialog uses the liquid-glass surface, including the repository input.
+
+### Fixed: stability pass
+- Android 6 to 8.1: opening the player read the display-cutout field before the
+  version check and crashed; the foreground playback service and the episode
+  channel used Android 8+ APIs unguarded; air dates used java.time, which those
+  versions do not have.
+- Player: picking a source, cancelling the subtitle file picker or opening an
+  external player no longer leaves playback paused (or double-playing); a
+  forward seek on an unknown-duration stream no longer jumps to the start; auto
+  next and the preferred quality stay correct after switching episodes; progress
+  is saved with the season and episode that is actually playing; two subtitle
+  tracks with the same label are both selectable.
+- Home: a failed sync no longer leaves the feed on the loading shimmer, load
+  more no longer appends a different section, and hero art is keyed by provider.
+- Sources: DNS over HTTPS choices now map to the resolver shown in settings
+  (AdGuard and the later entries were off by one); uninstalling a plugin no
+  longer leaves the provider index stale; the add-repository dialog can be
+  closed while it resolves.
+- Updates: a running download can be cancelled, a failure no longer stacks two
+  dialogs, and the byte loop honours cancellation.
+- Notifications: the new-episode check reads the episode that aired, does not
+  mark one as delivered when it cannot post, and respects the runtime permission.
+- Extensions: the plugin-loaded event is fired, event observers are called
+  outside the lock, and stored keys keep their type.
+- Downloads: the request is enqueued once through the service and the cache and
+  the download index share one database. Library download counts update on every
+  tab.
+- Also: resolved links are capped in memory, web subtitles are pruned, and the
+  home feed cache no longer loses an update when two providers cache together.
+
 ## 2026.12.13-0901
 
 ### Added: tamper guard
