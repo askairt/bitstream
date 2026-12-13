@@ -2406,124 +2406,67 @@ fun PlayerScreen(
     }
 
     if (showSubtitleSheet) {
-        PickerOverlay(
-                windowInsets = rememberSymmetricSafeDrawing(),
-            title = s.subtitles,
-            subtitle = when {
-                activeSubtitle != null -> activeSubtitle
-                subtitlesOff -> s.subtitlesOff
-                else -> null
-            },
-            onClose = {
-                showSubtitleSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                GhostPill(s.subtitleStyle) {
-                    showSubtitleSheet = false
-                    pauseForSheet()
-                    showSubtitleStyleSheet = true
-                }
-                if (selectedSideSubtitleUrl != null) {
-                    GhostPill(s.subtitleSync) {
-                        showSubtitleSheet = false
-                        pauseForSheet()
-                        syncEditMs = subOffset
-                        showSyncSheet = true
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            PickerSectionLabel(s.extra.pickerTracks)
-            Spacer(Modifier.height(8.dp))
-            PickerRow(
-                title = s.subtitlesOff,
-                selected = activeSubtitle == null
-            ) {
-                disableSubtitles()
-                showSubtitleSheet = false
-                resumeAfterSheetIfNeeded()
-            }
-            subtitleEntries.forEach { entry ->
-                Spacer(Modifier.height(8.dp))
+        val resume = { resumeAfterSheetIfNeeded() }
+        SubtitlePickerOverlay(
+            activeName = activeSubtitle,
+            offSelected = activeSubtitle == null,
+            tracks = subtitleEntries.map { entry ->
                 val selected = entry.selected ||
                     (!subtitlesOff && selectedSubtitleKey == entry.key)
-                PickerRow(
-                    title = entry.label,
-                    subtitle = subtitleKind(entry.key),
-                    selected = selected,
-                    leading = {
-                        PickerBadge(
-                            text = flagForLanguage(entry.lang)
-                                ?: flagForLanguage(entry.label)
-                                ?: languageCodeLabel(entry.lang).ifBlank { entry.label.take(2).uppercase() },
-                            accent = selected
-                        )
-                    }
-                ) {
-                    chooseSubtitle(entry.key, entry.label, entry.lang)
-                    showSubtitleSheet = false
-                    resumeAfterSheetIfNeeded()
-                }
-            }
-            if (subtitleEntries.isEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                if (trackInfo == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            color = BitCyan,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = s.loading,
-                            color = CloudMuted,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                } else {
-                    Text(
-                        text = s.noSubtitles,
-                        color = CloudMuted,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            PickerSectionLabel(s.extra.pickerOnline)
-            Spacer(Modifier.height(8.dp))
-            PickerRow(
-                title = s.extra.subtitleImportLink,
-                showChevron = true
-            ) {
+                SubtitleTrack(
+                    key = entry.key,
+                    label = entry.label,
+                    lang = entry.lang,
+                    kind = subtitleKind(entry.key),
+                    badge = flagForLanguage(entry.lang)
+                        ?: flagForLanguage(entry.label)
+                        ?: languageCodeLabel(entry.lang).ifBlank { entry.label.take(2).uppercase() },
+                    selected = selected
+                )
+            },
+            loading = trackInfo == null,
+            canSync = selectedSideSubtitleUrl != null,
+            onSelectOff = {
+                disableSubtitles()
+                showSubtitleSheet = false
+                resume()
+            },
+            onSelectTrack = { track ->
+                chooseSubtitle(track.key, track.label, track.lang)
+                showSubtitleSheet = false
+                resume()
+            },
+            onStyle = {
+                showSubtitleSheet = false
+                pauseForSheet()
+                showSubtitleStyleSheet = true
+            },
+            onSync = {
+                showSubtitleSheet = false
+                pauseForSheet()
+                syncEditMs = subOffset
+                showSyncSheet = true
+            },
+            onImportLink = {
                 showSubtitleSheet = false
                 importLink = ""
                 showImportLinkSheet = true
-            }
-            Spacer(Modifier.height(8.dp))
-            PickerRow(
-                title = s.extra.subtitleImportFile,
-                showChevron = true
-            ) {
+            },
+            onImportFile = {
                 showSubtitleSheet = false
                 subtitleImportLauncher.launch(
                     arrayOf("application/x-subrip", "text/vtt", "text/plain", "*/*")
                 )
-            }
-            Spacer(Modifier.height(8.dp))
-            PickerRow(
-                title = s.downloadSubtitles,
-                showChevron = true
-            ) {
+            },
+            onDownload = {
                 showSubtitleSheet = false
                 showDownloadSheet = true
+            },
+            onClose = {
+                showSubtitleSheet = false
+                resume()
             }
-        }
+        )
     }
 
     if (showDownloadSheet) {
