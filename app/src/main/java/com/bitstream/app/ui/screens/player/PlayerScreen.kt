@@ -904,8 +904,10 @@ fun PlayerScreen(
                     seekFlash = "−${secs}s"
                 }
                 fraction > 0.65f -> {
-                    val target = (exo.currentPosition + doubleTapMs)
-                        .coerceAtMost(exo.duration.coerceAtLeast(0))
+                    val raw = exo.currentPosition + doubleTapMs
+                    // Unknown durations (live streams) report TIME_UNSET, which is
+                    // negative. Clamping to it used to send the seek to 0.
+                    val target = if (exo.duration > 0) raw.coerceAtMost(exo.duration) else raw
                     exo.seekTo(target)
                     seekFlash = "+${secs}s"
                 }
@@ -1620,8 +1622,9 @@ fun PlayerScreen(
     }
 
     fun seekBy(deltaMs: Long) {
-        val target = (exo.currentPosition + deltaMs)
-            .coerceIn(0, exo.duration.coerceAtLeast(0))
+        val raw = exo.currentPosition + deltaMs
+        // Same trap as the double tap: TIME_UNSET must not bound the target.
+        val target = if (exo.duration > 0) raw.coerceIn(0, exo.duration) else raw.coerceAtLeast(0)
         exo.seekTo(target)
         val secs = (abs(deltaMs) / 1000).coerceAtLeast(1)
         seekFlash = if (deltaMs < 0) "−${secs}s" else "+${secs}s"
@@ -1646,8 +1649,11 @@ fun PlayerScreen(
         detailUrl = detailUrl,
         episodes = episodes,
         episodeIndex = episodeIdx,
-        season = currentSubSeason,
-        episode = currentSubEpisode
+        // Read the position here instead of closing over the values captured at
+        // the first composition: this runs from long-lived effects, and the
+        // season/episode change when the player auto-advances.
+        season = episodeList.getOrNull(episodeIdx)?.season ?: season,
+        episode = episodeList.getOrNull(episodeIdx)?.episode ?: episode
     )
 
     fun persistProgress() {
