@@ -191,10 +191,15 @@ object OfflineStore {
     }
 
     fun remove(context: Context, url: String) {
-        manager(context).removeDownload(cacheKey(url))
-        DownloadService.sendRemoveDownload(
-            context, OfflineDownloadService::class.java, cacheKey(url), false
-        )
+        // The service removes through the manager; calling the manager here too
+        // logged "Failed to remove nonexistent download" on the second pass. Only
+        // fall back to the direct call when the service cannot be started.
+        val started = runCatching {
+            DownloadService.sendRemoveDownload(
+                context, OfflineDownloadService::class.java, cacheKey(url), false
+            )
+        }.isSuccess
+        if (!started) runCatching { manager(context).removeDownload(cacheKey(url)) }
     }
 
     /** A finished or in-flight download row for the Downloads tab. */
