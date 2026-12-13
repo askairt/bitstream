@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-2005
+
+### Fixed: repository import and provider links
+- Repository manifests are parsed with kotlinx.serialization, but the app module
+  never applied the serialization compiler plugin. `Repository`, `SitePlugin`
+  and `RepositoryData` had no generated serializer, so decoding any repo.json
+  returned null and the Add repository dialog rejected every URL. The plugin is
+  applied and the three serializers ship in the APK; added repositories are also
+  persisted across restarts now.
+- A manifest fetch only accepts a 2xx body, so a mirror 404 page is no longer
+  mistaken for a manifest and the raw GitHub fallback runs.
+- Providers whose `mainUrl` is not an http(s) URL (multi-source extensions use the
+  literal "NONE") show a proper label instead of the raw value.
+
 ## 2026.12.13-1559
 
 ### Changed: continue watching on Home
