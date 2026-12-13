@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press launcher shortcuts. They deep-link into MainActivity, which maps
+     the host to a tab in the same place it handles bitstream://detail links. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continue"
+        android:enabled="true"
+        android:icon="@drawable/ic_player_play"
+        android:shortcutShortLabel="@string/shortcut_continue">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="bitstream://continue"
+            android:targetClass="com.bitstream.app.MainActivity"
+            android:targetPackage="com.bitstream.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_nav_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="bitstream://search"
+            android:targetClass="com.bitstream.app.MainActivity"
+            android:targetPackage="com.bitstream.app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="library"
+        android:enabled="true"
+        android:icon="@drawable/ic_nav_library"
+        android:shortcutShortLabel="@string/shortcut_library">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="bitstream://library"
+            android:targetClass="com.bitstream.app.MainActivity"
+            android:targetPackage="com.bitstream.app" />
+    </shortcut>
+</shortcuts>

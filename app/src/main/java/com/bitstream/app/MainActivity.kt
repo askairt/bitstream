@@ -119,10 +119,18 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(pendingDeepLink, nav) {
                             val uri = pendingDeepLink ?: return@LaunchedEffect
                             deepLink.value = null
-                            val api = uri.getQueryParameter("api")
-                            val url = uri.getQueryParameter("url")
-                            if (!api.isNullOrBlank() && !url.isNullOrBlank()) {
-                                nav.push(Route.LiveDetail(api, url))
+                            // Launcher shortcuts and share links both arrive here:
+                            // the host picks a tab, otherwise it is a detail link.
+                            when (uri.host) {
+                                "search" -> nav.selectTab(BitTab.Search)
+                                "library", "continue" -> nav.selectTab(BitTab.Library)
+                                else -> {
+                                    val api = uri.getQueryParameter("api")
+                                    val url = uri.getQueryParameter("url")
+                                    if (!api.isNullOrBlank() && !url.isNullOrBlank()) {
+                                        nav.push(Route.LiveDetail(api, url))
+                                    }
+                                }
                             }
                         }
 
