@@ -151,6 +151,7 @@ import com.bitstream.app.engine.SubtitleCues
 import com.bitstream.app.engine.SubtitleParserFactoryImpl
 import com.bitstream.app.engine.SubtitlePrefs
 import com.bitstream.app.engine.SubtitleFileRef
+import com.bitstream.app.engine.SubtitleFiles
 import com.bitstream.app.engine.SubtitleTitleState
 import com.bitstream.app.engine.SubtitleStyle
 import com.bitstream.app.engine.TmdbMeta
@@ -480,7 +481,11 @@ fun PlayerScreen(
     var downloadedSubs by remember {
         mutableStateOf(
             savedSubtitleState?.takeIf { it.episode == currentData }
-                ?.files?.map { SubtitleFile(it.lang, it.url) }
+                ?.files
+                // A file that is gone or not a subtitle would make media3 disable
+                // the track, so it is dropped instead of re-attached.
+                ?.filter { SubtitleFiles.isUsableRef(context, it.url) }
+                ?.map { SubtitleFile(it.lang, it.url) }
                 ?: emptyList()
         )
     }
@@ -1551,8 +1556,21 @@ fun PlayerScreen(
         if (subtitlesOff || selectedSubtitleKey != null) return@LaunchedEffect
         when {
             saved.off -> disableSubtitles(persist = false)
-            saved.key != null ->
-                chooseSubtitle(saved.key, saved.label.orEmpty(), saved.lang, persist = false)
+            saved.key != null -> {
+                if (SubtitleFiles.isUsableRef(context, saved.key)) {
+                    chooseSubtitle(saved.key, saved.label.orEmpty(), saved.lang, persist = false)
+                } else {
+                    // The remembered file is gone or unreadable (for example a
+                    // download that failed). Drop the reference so it is not
+                    // re-attached on every resume.
+                    AppLog.w("Subtitles", "Not restoring an unusable subtitle: ${saved.key}")
+                    SubtitlePrefs.saveTitleState(
+                        context,
+                        watchKeyValue,
+                        saved.copy(key = null, label = null, lang = null)
+                    )
+                }
+            }
         }
     }
 
