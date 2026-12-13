@@ -3535,6 +3535,53 @@ private fun SubtitleDownloadSheet(
     var webResults by remember { mutableStateOf<List<WebSubtitles.Result>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Search what is playing, so the sheet opens with results instead of asking
+    // for a tap. The button below still re-runs it after the query is edited.
+    fun runSearch() {
+        if (busy) return
+        val key = SubtitleAccountPrefs.apiKey(context)
+        busy = true
+        error = null
+        scope.launch {
+            val imdb = runCatching {
+                TmdbMeta.imdbId(query.trim(), year, isTv)
+            }.getOrNull()
+            val imdbId = imdb?.removePrefix("tt")?.toIntOrNull()
+            // Two independent sources: OpenSubtitles when the user provided an
+            // API key, and a keyless web provider so the feature still works on
+            // a fresh install.
+            results = if (key.isNotBlank()) {
+                OpenSubtitles.searchSmart(
+                    apiKey = key,
+                    query = query.trim(),
+                    language = language.trim().ifBlank { null },
+                    imdbId = imdbId,
+                    year = if (isTv) null else year,
+                    season = season?.takeIf { it > 0 },
+                    episode = episode?.takeIf { it > 0 },
+                    type = if (isTv) "episode" else "movie"
+                )
+            } else {
+                emptyList()
+            }
+            webResults = WebSubtitles.search(
+                query = query.trim(),
+                language = language.trim().ifBlank { null },
+                imdbId = imdbId,
+                season = season?.takeIf { it > 0 },
+                episode = episode?.takeIf { it > 0 }
+            )
+            busy = false
+            if (results.isEmpty() && webResults.isEmpty()) {
+                error = s.noResults(query.trim())
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (query.isNotBlank()) runSearch()
+    }
+
     PickerSplitOverlay(
         title = s.downloadSubtitles,
         subtitle = s.osHint,
@@ -3563,49 +3610,7 @@ private fun SubtitleDownloadSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GhostPill(s.search) {
-                        val key = SubtitleAccountPrefs.apiKey(context)
-                        when {
-                            !busy -> {
-                                busy = true
-                                error = null
-                                scope.launch {
-                                    val imdb = runCatching {
-                                        TmdbMeta.imdbId(query.trim(), year, isTv)
-                                    }.getOrNull()
-                                    val imdbId = imdb?.removePrefix("tt")?.toIntOrNull()
-                                    // Two independent sources: OpenSubtitles when the user
-                                    // provided an API key, and a keyless web provider so the
-                                    // feature still works on a fresh install.
-                                    results = if (key.isNotBlank()) {
-                                        OpenSubtitles.searchSmart(
-                                            apiKey = key,
-                                            query = query.trim(),
-                                            language = language.trim().ifBlank { null },
-                                            imdbId = imdbId,
-                                            year = if (isTv) null else year,
-                                            season = season?.takeIf { it > 0 },
-                                            episode = episode?.takeIf { it > 0 },
-                                            type = if (isTv) "episode" else "movie"
-                                        )
-                                    } else {
-                                        emptyList()
-                                    }
-                                    webResults = WebSubtitles.search(
-                                        query = query.trim(),
-                                        language = language.trim().ifBlank { null },
-                                        imdbId = imdbId,
-                                        season = season?.takeIf { it > 0 },
-                                        episode = episode?.takeIf { it > 0 }
-                                    )
-                                    busy = false
-                                    if (results.isEmpty() && webResults.isEmpty()) {
-                                        error = s.noResults(query.trim())
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    GhostPill(s.search) { runSearch() }
                     if (busy) {
                         androidx.compose.material3.CircularProgressIndicator(
                             color = BitCyan,
@@ -3723,7 +3728,24 @@ private fun SubtitleDownloadSheet(
                     Spacer(Modifier.height(8.dp))
                 }
             }
-            if (results.isEmpty() && webResults.isEmpty() && !busy) {
+            if (busy && results.isEmpty() && webResults.isEmpty()) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = BitCyan,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = s.loading,
+                            color = CloudMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+            if (results.isEmpty() && webResults.isEmpty() && !busy && error == null) {
                 item {
                     Text(
                         text = s.extra.subtitleSearchHint,
