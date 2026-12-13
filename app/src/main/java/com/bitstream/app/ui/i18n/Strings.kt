@@ -421,7 +421,8 @@ data class BitStringsExtra(
     val librarySortRecent: String = "Recently added",
     val librarySortTitle: String = "Title A-Z",
     val librarySortWatched: String = "Last watched",
-    val libraryNoMatch: String = "Nothing in your list matches that search."
+    val libraryNoMatch: String = "Nothing in your list matches that search.",
+    val providerUpdate: String = "Update"
 )
 
 val EnglishStrings = BitStrings(
@@ -834,7 +835,8 @@ val IndonesianStrings = BitStrings(
         librarySortRecent = "Terbaru",
         librarySortTitle = "Judul A-Z",
         librarySortWatched = "Terakhir ditonton",
-        libraryNoMatch = "Tidak ada di daftar kamu yang cocok dengan pencarian itu."
+        libraryNoMatch = "Tidak ada di daftar kamu yang cocok dengan pencarian itu.",
+        providerUpdate = "Perbarui"
     )
 )
 

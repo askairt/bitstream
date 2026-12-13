@@ -17,8 +17,16 @@ data class AvailableProvider(
     val repoName: String,
     val repoUrl: String,
     val pluginUrl: String,
-    val installed: Boolean
-)
+    val installed: Boolean,
+    /** Version advertised by the repository. */
+    val version: Int = 0,
+    /** Version of the installed copy, or null when it is not installed. */
+    val installedVersion: Int? = null
+) {
+    /** True when the repository has a newer build than the one on disk. */
+    val updateAvailable: Boolean
+        get() = installed && installedVersion != null && version > installedVersion
+}
 
 /** Fetches the full provider catalog from every configured repository. */
 suspend fun loadProviderCatalog(context: Context): List<AvailableProvider> =
@@ -42,7 +50,13 @@ suspend fun loadProviderCatalog(context: Context): List<AvailableProvider> =
                             repoName = repository.name,
                             repoUrl = repository.url,
                             pluginUrl = plugin.url,
-                            installed = installed
+                            installed = installed,
+                            version = plugin.version,
+                            installedVersion = PluginManager.installedVersion(
+                                context,
+                                plugin.internalName,
+                                repository.url
+                            )
                         )
                     )
                 }
@@ -76,7 +90,9 @@ private fun loadSnapshot(context: Context): List<AvailableProvider> {
                 repoName = repo.name,
                 repoUrl = repo.url,
                 pluginUrl = pluginUrl,
-                installed = PluginManager.getPluginPath(context, internalName, repo.url).exists()
+                installed = PluginManager.getPluginPath(context, internalName, repo.url).exists(),
+                version = o.optInt("version", 0),
+                installedVersion = PluginManager.installedVersion(context, internalName, repo.url)
             )
         }.distinctBy { it.internalName }.sortedBy { it.name.lowercase() }
     }.getOrDefault(emptyList())
@@ -93,6 +109,8 @@ suspend fun installProvider(context: Context, available: AvailableProvider): Boo
         PluginManager.install(
             context,
             plugin,
-            RepositoryData(name = available.repoName, url = available.repoUrl)
+            RepositoryData(name = available.repoName, url = available.repoUrl),
+            // Updating re-downloads the file on top of the installed copy.
+            force = available.installed
         )
     }

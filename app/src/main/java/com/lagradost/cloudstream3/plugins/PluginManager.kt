@@ -43,16 +43,42 @@ object PluginManager {
     suspend fun install(
         context: Context,
         plugin: SitePlugin,
-        repository: com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
+        repository: com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData,
+        force: Boolean = false
     ): Boolean {
         if (plugin.url.isBlank()) return false
         val target = getPluginPath(context, plugin.internalName, repository.url)
 
+        if (force && target.exists()) {
+            // Update: drop the loaded copy and its file before writing the new dex,
+            // so the classloader does not keep a mapped, now-stale file.
+            unloadPlugin(target.absolutePath)
+            runCatching { target.delete() }
+        }
         if (!target.exists()) {
             val ok = download(plugin.url, target)
             if (!ok) return false
         }
         return loadPlugin(context, target, plugin.internalName, plugin.url)
+    }
+
+    /** Version from an installed plugin's manifest, or null when there is no file. */
+    fun installedVersion(context: Context, internalName: String, repositoryUrl: String): Int? {
+        val file = getPluginPath(context, internalName, repositoryUrl)
+        if (!file.exists()) return null
+        synchronized(pluginData) {
+            pluginData[file.absolutePath]?.let { return it.version }
+        }
+        return runCatching {
+            ZipFile(file).use { zip ->
+                val entry = zip.getEntry("manifest.json")
+                    ?: zip.entries().asSequence().firstOrNull { it.name.endsWith("manifest.json") }
+                    ?: return@use null
+                zip.getInputStream(entry).bufferedReader().use {
+                    JSONObject(it.readText()).optInt("version", 0)
+                }
+            }
+        }.getOrNull()
     }
 
     private suspend fun download(url: String, target: File): Boolean =

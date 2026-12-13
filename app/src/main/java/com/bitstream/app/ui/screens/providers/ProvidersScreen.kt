@@ -178,9 +178,10 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                         provider = provider,
                         installing = installing == provider.internalName,
                         installLabel = s.install,
-                        installedLabel = s.installed
+                        installedLabel = s.installed,
+                        updateLabel = s.extra.providerUpdate
                     ) {
-                        if (!provider.installed && installing == null) {
+                        if ((!provider.installed || provider.updateAvailable) && installing == null) {
                             installing = provider.internalName
                             scope.launch {
                                 installProvider(context, provider)
@@ -429,6 +430,7 @@ private fun AvailableCard(
     installing: Boolean,
     installLabel: String,
     installedLabel: String,
+    updateLabel: String,
     onInstall: () -> Unit
 ) {
     Row(
@@ -459,14 +461,7 @@ private fun AvailableCard(
             )
         }
         Spacer(Modifier.width(12.dp))
-        if (provider.installed) {
-            Text(
-                text = installedLabel,
-                color = BitCyan,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-        } else {
+        if (!provider.installed) {
             Pressable(onClick = onInstall) {
                 Box(
                     modifier = Modifier
@@ -480,6 +475,27 @@ private fun AvailableCard(
                     }
                 }
             }
+        } else if (provider.updateAvailable) {
+            Pressable(onClick = onInstall) {
+                Box(
+                    modifier = Modifier
+                        .glassSurface(RoundedCornerShape(50), tint = BitCyan.copy(alpha = 0.22f))
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                ) {
+                    if (installing) {
+                        CircularProgressIndicator(color = BitCyan, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    } else {
+                        Text(updateLabel, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = installedLabel,
+                color = BitCyan,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
