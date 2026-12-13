@@ -20,7 +20,7 @@ object NetworkPrefs {
     const val PROXY_SOCKS = 1
 
     /** DNS over HTTPS choices; 0 = off, the rest match [com.bitstream.app.engine.addDohProvider]. */
-    val DNS_OPTIONS = 0..8
+    val DNS_OPTIONS = 0..7
 
     data class ProxyConfig(val type: Int, val host: String, val port: Int) {
         val isSocks: Boolean get() = type == PROXY_SOCKS
