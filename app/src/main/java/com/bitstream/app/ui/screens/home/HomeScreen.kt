@@ -111,7 +111,7 @@ fun HomeScreen(
     val engineState by Engine.state.collectAsState()
     val context = LocalContext.current
     var reload by remember { mutableStateOf(0) }
-    var selectedProvider by remember { mutableStateOf<String?>(null) }
+    var selectedProvider by remember { mutableStateOf(InterfacePrefs.homeProvider(context)) }
 
     val revision = WatchStore.revision
     val continueEntries = remember(revision) { WatchStore.continueWatching(context) }
@@ -120,6 +120,15 @@ fun HomeScreen(
 
     val providerVersion = ProviderPrefs.version
     val providers = remember(providerVersion, engineState.providers) { homeProviders() }
+    // Drop a remembered provider that is no longer installed or enabled, but stay
+    // put while the list is still empty during startup.
+    LaunchedEffect(providers) {
+        val selected = selectedProvider
+        if (providers.isNotEmpty() && selected != null && selected !in providers) {
+            selectedProvider = null
+            InterfacePrefs.setHomeProvider(context, null)
+        }
+    }
     val cachedFeed = remember(providerVersion) { HomeFeedCache.peek(context) ?: emptyList() }
     val feed by produceState<FeedState>(
         if (cachedFeed.isNotEmpty()) FeedState.Ready(cachedFeed) else FeedState.Loading,
@@ -160,7 +169,10 @@ fun HomeScreen(
             ProviderChips(
                 providers = providers,
                 selected = selectedProvider,
-                onSelect = { selectedProvider = it }
+                onSelect = {
+                    selectedProvider = it
+                    InterfacePrefs.setHomeProvider(context, it)
+                }
             )
         }
 

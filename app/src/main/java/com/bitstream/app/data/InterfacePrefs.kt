@@ -16,6 +16,7 @@ object InterfacePrefs {
     private const val KEY_HERO_ROTATE = "hero_rotate"
     private const val KEY_CONTINUE = "show_continue"
     private const val KEY_MY_LIST = "show_my_list"
+    private const val KEY_HOME_PROVIDER = "home_provider"
     private const val KEY_CAST = "show_cast"
     private const val KEY_SIMILAR = "show_similar"
     private const val KEY_PLAYER_SOURCE = "player_show_source"
@@ -76,6 +77,16 @@ object InterfacePrefs {
     fun setShowMyList(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_MY_LIST, value).apply()
         revisionState.intValue++
+    }
+
+    /** Home provider the user last picked, or null for the merged "All" feed. */
+    fun homeProvider(ctx: Context): String? =
+        prefs(ctx).getString(KEY_HOME_PROVIDER, null)?.takeIf { it.isNotBlank() }
+
+    fun setHomeProvider(ctx: Context, value: String?) {
+        prefs(ctx).edit().apply {
+            if (value.isNullOrBlank()) remove(KEY_HOME_PROVIDER) else putString(KEY_HOME_PROVIDER, value)
+        }.apply()
     }
 
     fun showCast(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_CAST, true)
