@@ -196,11 +196,15 @@ fun uninstallByPath(absolutePath: String) {
     private fun unregisterPluginProviders(filename: String?) {
         if (filename == null) return
         runCatching {
-            com.lagradost.cloudstream3.APIHolder.apis =
-                com.lagradost.cloudstream3.APIHolder.apis.filter { it.sourcePlugin != filename }
-            val toRemove = com.lagradost.cloudstream3.APIHolder.allProviders
-                .filter { it.sourcePlugin == filename }
-            com.lagradost.cloudstream3.APIHolder.allProviders.removeAll(toRemove)
+            val holder = com.lagradost.cloudstream3.APIHolder
+            // removePluginMapping rebuilds the cached name-to-index map. Filtering
+            // `apis` directly used to leave it stale, so a later getApiFromNameNull
+            // resolved the shifted index to the wrong provider.
+            holder.apis.filter { it.sourcePlugin == filename }.forEach {
+                holder.removePluginMapping(it)
+            }
+            val toRemove = holder.allProviders.filter { it.sourcePlugin == filename }
+            holder.allProviders.removeAll(toRemove)
         }
     }
 }
