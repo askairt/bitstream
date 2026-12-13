@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ fun Pressable(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     pressedScale: Float = 0.96f,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -63,10 +65,21 @@ fun Pressable(
                 scaleY = scale
                 alpha = pressAlpha
             }
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                onClick = onClick
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = onClick,
+                        onLongClick = onLongClick
+                    )
+                } else {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = onClick
+                    )
+                }
             )
     ) {
         content()

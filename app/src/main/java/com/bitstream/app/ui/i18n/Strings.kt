@@ -429,7 +429,9 @@ data class BitStringsExtra(
     val checkingUpdates: String = "Checking for updates…",
     val showMyList: String = "Show My list",
     val showMyListDesc: String = "Titles you saved, on the home page.",
-    val randomPick: String = "Surprise me"
+    val randomPick: String = "Surprise me",
+    val markedWatched: String = "Marked as watched",
+    val markedUnwatched: String = "Marked as unwatched"
 )
 
 val EnglishStrings = BitStrings(
@@ -850,7 +852,9 @@ val IndonesianStrings = BitStrings(
         checkingUpdates = "Memeriksa pembaruan…",
         showMyList = "Tampilkan daftar saya",
         showMyListDesc = "Judul yang kamu simpan, tampil di Beranda.",
-        randomPick = "Kejutkan aku"
+        randomPick = "Kejutkan aku",
+        markedWatched = "Ditandai sudah ditonton",
+        markedUnwatched = "Ditandai belum ditonton"
     )
 )
 

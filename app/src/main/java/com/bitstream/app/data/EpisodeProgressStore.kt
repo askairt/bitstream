@@ -64,6 +64,19 @@ object EpisodeProgressStore {
         revisionState.intValue++
     }
 
+    /** Marks an episode as watched by storing a finished 1:1 progress. */
+    fun markWatched(ctx: Context, key: String) {
+        save(ctx, key, positionMs = 1L, durationMs = 1L)
+    }
+
+    /** Drops an episode's stored progress, so it shows as unwatched again. */
+    fun clearEpisode(ctx: Context, key: String) {
+        runCatching {
+            val map = all(ctx).toMutableMap()
+            if (map.remove(key) != null) persist(ctx, map)
+        }
+    }
+
     private fun all(ctx: Context): Map<String, EpisodeProgress> {
         val raw = prefs(ctx).getString(KEY, null) ?: return emptyMap()
         return runCatching {

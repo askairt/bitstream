@@ -1,6 +1,7 @@
 package com.bitstream.app.ui.screens.detail
 
 import androidx.compose.animation.animateColorAsState
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -540,9 +541,22 @@ fun LiveDetailScreen(
                         duration = formatRuntime(episode.runTime),
                         posterUrl = episode.posterUrl?.takeIf { it.isNotBlank() }
                             ?: enrichment.stills[(episode.season ?: 1) to (episode.episode ?: 0)],
+                        description = episode.description?.let { stripHtml(it) }?.takeIf { it.isNotBlank() },
                         progress = progress,
                         watched = watched,
-                        onClick = { resolve(episode.data, response.name) }
+                        onClick = { resolve(episode.data, response.name) },
+                        onLongClick = {
+                            // CloudStream lets you flip an episode's watched state;
+                            // long-press is the least intrusive way to expose it here.
+                            val key = EpisodeProgressStore.key(watchKeyValue, episode.data)
+                            if (watched) {
+                                EpisodeProgressStore.clearEpisode(context, key)
+                                Toast.makeText(context, s.extra.markedUnwatched, Toast.LENGTH_SHORT).show()
+                            } else {
+                                EpisodeProgressStore.markWatched(context, key)
+                                Toast.makeText(context, s.extra.markedWatched, Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     )
                 }
             }
@@ -636,6 +650,12 @@ private fun DetailError(onBack: () -> Unit, onRetry: () -> Unit) {
     }
 }
 
+/** Episode descriptions are often HTML; show a readable single-line version. */
+private fun stripHtml(text: String): String =
+    text.replace(Regex("<[^>]+>"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
 /** Episode runtime: providers give minutes (CloudStream multiplies by 60). */
 private fun formatRuntime(minutes: Int?): String {
     if (minutes == null || minutes <= 0) return ""
@@ -682,12 +702,18 @@ private fun EpisodeRow(
     name: String,
     duration: String,
     posterUrl: String?,
+    description: String? = null,
     progress: Float? = null,
     watched: Boolean = false,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     val watching = progress != null
-    Pressable(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+    Pressable(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -743,6 +769,16 @@ private fun EpisodeRow(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2
                 )
+                if (!description.isNullOrBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CloudMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (watching) {
                     Spacer(Modifier.height(6.dp))
                     Box(
