@@ -133,6 +133,8 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    // Artwork-driven accent for the detail page.
+    implementation(libs.palette.ktx)
 
     // Background checks (new-episode notifications)
     implementation(libs.work.runtime.ktx)

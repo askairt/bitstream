@@ -62,6 +62,7 @@ import com.bitstream.app.data.WatchlistStore
 import com.bitstream.app.data.encodeEpisodes
 import com.bitstream.app.engine.PlaybackEvent
 import com.bitstream.app.engine.PlaybackResolver
+import com.bitstream.app.engine.PosterPalette
 import com.bitstream.app.engine.TmdbMeta
 import com.bitstream.app.engine.encodeHeaders
 import com.bitstream.app.engine.encodeSubtitles
@@ -304,7 +305,17 @@ fun LiveDetailScreen(
         if (!data.isNullOrBlank()) PlaybackResolver.prefetch(apiName, data)
     }
 
-    val accent = listOf(BitBlue, BitCyan, BitViolet)[apiName.hashCode().mod(3)]
+    // Take the hero accent from the artwork when possible, so the page picks up the
+    // poster's own hue instead of a fixed colour per provider.
+    val posterAccent by produceState<Int?>(
+        initialValue = null,
+        response.posterUrl,
+        response.backgroundPosterUrl
+    ) {
+        value = PosterPalette.accent(response.backgroundPosterUrl ?: response.posterUrl)
+    }
+    val accent = posterAccent?.let { Color(it) }
+        ?: listOf(BitBlue, BitCyan, BitViolet)[apiName.hashCode().mod(3)]
 
     Column(
         modifier = Modifier
