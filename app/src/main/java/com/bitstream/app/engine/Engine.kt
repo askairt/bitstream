@@ -98,7 +98,12 @@ object Engine {
         RepositoryManager.init(context)
         if (started) return
         started = true
-        scope.launch { sync(context.applicationContext, force = false) }
+        scope.launch {
+            // Delete the update APK that installed the running version (and stale
+            // downloads), so app storage does not keep every update package.
+            Updater.cleanupDownloaded(context.applicationContext)
+            sync(context.applicationContext, force = false)
+        }
     }
 
     /** Force a repository update (also clears the cached home feed). */

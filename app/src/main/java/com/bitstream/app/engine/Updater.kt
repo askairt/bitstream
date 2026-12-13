@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.bitstream.app.BuildConfig
 import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -203,6 +204,31 @@ object Updater {
             return null
         }
         return file
+    }
+
+    /**
+     * Removes update APKs left in app storage. Called once at startup, so the
+     * package that just installed the running version is deleted, and a cancelled
+     * or failed download is removed after a day instead of sitting there forever.
+     */
+    fun cleanupDownloaded(context: Context) {
+        val current = stamp(BuildConfig.VERSION_NAME)
+        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        val dirs = listOfNotNull(
+            context.getExternalFilesDir(null)?.let { File(it, "updates") },
+            File(context.cacheDir, "updates")
+        )
+        dirs.forEach outer@{ dir ->
+            val files = dir.listFiles() ?: return@outer
+            files.filter { it.isFile && it.name.endsWith(".apk", ignoreCase = true) }
+                .forEach { file ->
+                    val version = file.name
+                        .removePrefix("bitstream-")
+                        .removeSuffix(".apk")
+                    val stale = stamp(version) <= current || file.lastModified() < cutoff
+                    if (stale) runCatching { file.delete() }
+                }
+        }
     }
 
     /** Launches the system installer for a downloaded APK. */
