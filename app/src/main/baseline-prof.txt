@@ -1,0 +1,2 @@
+HSPLcom/bitstream/app/**->**(**)**
+Lcom/bitstream/app/**;
