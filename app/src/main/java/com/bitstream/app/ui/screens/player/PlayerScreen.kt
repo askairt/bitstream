@@ -1162,7 +1162,12 @@ fun PlayerScreen(
                 if (state == Player.STATE_ENDED && sleepEndOfEpisode) {
                     sleepEndOfEpisode = false
                     runCatching { exo.pause() }
-                } else if (state == Player.STATE_ENDED && autoNextEpisode && hasNextEpisode && !autoNextCancelled) {
+                } else if (state == Player.STATE_ENDED && autoNextEpisode &&
+                    episodeList.size > 1 && episodeIdx < episodeList.size - 1 &&
+                    !autoNextCancelled
+                ) {
+                    // Computed here on purpose: this listener is created once, so
+                    // a captured hasNextEpisode kept the answer for the first episode.
                     playNextEpisode()
                 }
             }
@@ -1589,8 +1594,10 @@ fun PlayerScreen(
         resumeAfterSheetIfNeeded()
     }
 
-    // Apply the preferred default quality once, as soon as qualities are known.
-    LaunchedEffect(videoHeights, defaultQuality) {
+    // Apply the preferred default quality once per stream, as soon as qualities are
+    // known. episodeIdx is a key because a new episode resets maxHeight to Auto and
+    // the height list can compare equal, which used to skip the reapply.
+    LaunchedEffect(videoHeights, defaultQuality, episodeIdx) {
         if (!appliedDefaultQuality && defaultQuality > 0 && videoHeights.isNotEmpty()) {
             appliedDefaultQuality = true
             val target = videoHeights.firstOrNull { it <= defaultQuality } ?: videoHeights.last()
