@@ -437,7 +437,10 @@ data class BitStringsExtra(
     },
     val removeRepoConfirm: String = "Remove this repository? Its plugins stay installed but leave the catalog.",
     val removeDownloadConfirm: String = "Delete this download? The saved file is removed from this device.",
-    val importBackupConfirm: String = "Restore this backup? It replaces your settings, list and watch history."
+    val importBackupConfirm: String = "Restore this backup? It replaces your settings, list and watch history.",
+    val typeMovies: String = "Movies",
+    val typeSeries: String = "Series",
+    val typeAnime: String = "Anime"
 )
 
 val EnglishStrings = BitStrings(
@@ -866,7 +869,10 @@ val IndonesianStrings = BitStrings(
         },
         removeRepoConfirm = "Hapus repositori ini? Plugin-nya tetap terpasang tapi keluar dari katalog.",
         removeDownloadConfirm = "Hapus unduhan ini? File tersimpannya dihapus dari perangkat.",
-        importBackupConfirm = "Pulihkan backup ini? Setting, daftar, dan riwayat tontonan akan diganti."
+        importBackupConfirm = "Pulihkan backup ini? Setting, daftar, dan riwayat tontonan akan diganti.",
+        typeMovies = "Film",
+        typeSeries = "Serial",
+        typeAnime = "Anime"
     )
 )
 

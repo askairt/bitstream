@@ -79,18 +79,32 @@ fun SearchScreen(
     var loading by remember { mutableStateOf(false) }
     var recentVersion by remember { mutableStateOf(0) }
     var confirmClearRecents by remember { mutableStateOf(false) }
-    // Results come from every enabled provider; a provider filter keeps a broad
-    // search readable, matching CloudStream's provider filter.
+    // Results come from every enabled provider; provider and type filters keep a
+    // broad search readable, matching CloudStream's provider filter.
     var selectedApi by remember { mutableStateOf<String?>(null) }
+    var selectedType by remember { mutableStateOf<String?>(null) }
     val providerOptions = remember(live) {
         live.map { it.apiName }.filter { it.isNotBlank() }.distinct()
     }
     val shown = remember(live, selectedApi) {
         if (selectedApi == null) live else live.filter { it.apiName == selectedApi }
     }
-    LaunchedEffect(query) { selectedApi = null }
+    val typeBuckets = remember(live) {
+        // Keep a stable order instead of the order results happened to arrive in.
+        SEARCH_TYPE_BUCKETS.filter { bucket ->
+            live.any { matchesSearchType(it.type, bucket) }
+        }
+    }
+    val typed = remember(shown, selectedType) {
+        shown.filter { matchesSearchType(it.type, selectedType) }
+    }
+    LaunchedEffect(query) {
+        selectedApi = null
+        selectedType = null
+    }
     LaunchedEffect(live) {
         if (selectedApi != null && live.none { it.apiName == selectedApi }) selectedApi = null
+        if (selectedType != null && !typeBuckets.contains(selectedType)) selectedType = null
     }
 
     val engineState by Engine.state.collectAsState()
@@ -146,7 +160,7 @@ fun SearchScreen(
             loading -> SkeletonGrid()
             live.isNotEmpty() -> {
                 Text(
-                    text = s.resultsProviders(shown.size),
+                    text = s.resultsProviders(typed.size),
                     color = CloudMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -164,8 +178,27 @@ fun SearchScreen(
                         }
                     }
                 }
+                if (typeBuckets.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(s.all, selectedType == null) { selectedType = null }
+                        typeBuckets.forEach { bucket ->
+                            val label = when (bucket) {
+                                "movie" -> s.extra.typeMovies
+                                "series" -> s.extra.typeSeries
+                                else -> s.extra.typeAnime
+                            }
+                            FilterChip(label, selectedType == bucket) { selectedType = bucket }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
-                ResultGrid(shown, onOpenLive)
+                ResultGrid(typed, onOpenLive)
             }
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Text(
@@ -349,5 +382,21 @@ private fun SearchBar(query: String, placeholder: String, onQueryChange: (String
                 }
             }
         }
+    }
+}
+
+/** Type buckets shown as search filters, in display order. */
+private val SEARCH_TYPE_BUCKETS = listOf("movie", "series", "anime")
+
+private fun matchesSearchType(type: String?, bucket: String?): Boolean {
+    if (bucket == null) return true
+    val t = type.orEmpty()
+    return when (bucket) {
+        "movie" -> t in setOf("Movie", "AnimeMovie", "Torrent", "Video")
+        "series" -> t in setOf(
+            "TvSeries", "AsianDrama", "Cartoon", "Documentary", "Live", "Others", "OVA", "ONA"
+        )
+        "anime" -> t in setOf("Anime", "AnimeMovie", "OVA", "ONA")
+        else -> true
     }
 }
