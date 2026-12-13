@@ -106,11 +106,15 @@ suspend fun installProvider(context: Context, available: AvailableProvider): Boo
             name = available.name,
             language = available.language
         )
-        PluginManager.install(
+        val ok = PluginManager.install(
             context,
             plugin,
             RepositoryData(name = available.repoName, url = available.repoUrl),
             // Updating re-downloads the file on top of the installed copy.
             force = available.installed
         )
+        // Installing from Available is an explicit choice, so stop treating the
+        // plugin as removed and let the default set keep and update it again.
+        if (ok) PluginRemovalPrefs.setRemoved(context, available.internalName, false)
+        ok
     }

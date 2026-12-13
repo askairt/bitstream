@@ -62,6 +62,10 @@ object PluginManager {
         return loadPlugin(context, target, plugin.internalName, plugin.url)
     }
 
+    /** Manifest internal name recorded for a loaded plugin path, if any. */
+    fun internalNameFor(absolutePath: String): String? =
+        synchronized(pluginData) { pluginData[absolutePath]?.internalName }
+
     /** Version from an installed plugin's manifest, or null when there is no file. */
     fun installedVersion(context: Context, internalName: String, repositoryUrl: String): Int? {
         val file = getPluginPath(context, internalName, repositoryUrl)

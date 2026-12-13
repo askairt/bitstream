@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.bitstream.app.engine.AvailableProvider
 import com.bitstream.app.engine.Engine
 import com.bitstream.app.engine.HomeFeedCache
+import com.bitstream.app.engine.PluginRemovalPrefs
 import com.bitstream.app.engine.ProviderPrefs
 import com.bitstream.app.engine.installProvider
 import com.bitstream.app.engine.loadProviderCatalog
@@ -256,6 +257,11 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                     name = path.substringAfterLast('/').removeSuffix(".cs3"),
                     uninstallLabel = s.uninstall
                 ) {
+                    // Remember the removal by manifest name, otherwise the engine's
+                    // auto-install of the bundled and default set re-adds the file.
+                    PluginManager.internalNameFor(path)?.let { name ->
+                        PluginRemovalPrefs.setRemoved(context, name, true)
+                    }
                     PluginManager.uninstallByPath(path)
                     HomeFeedCache.clear(context)
                     version++

@@ -185,7 +185,12 @@ object Engine {
     }
 
     private suspend fun installBundled(context: Context) = withContext(Dispatchers.IO) {
+        val removed = PluginRemovalPrefs.removed(context)
         BUNDLED.forEach { bundled ->
+            if (bundled.internalName in removed) {
+                log("Bundled ${bundled.internalName}: skipped (uninstalled)")
+                return@forEach
+            }
             try {
                 val target = PluginManager.getPluginPath(context, bundled.internalName, bundled.repoUrl)
                 if (!target.exists()) {
@@ -221,6 +226,10 @@ private suspend fun installDefaults(context: Context) {
         val byName = allPlugins.groupBy { it.second.internalName.lowercase() }
 
         DEFAULT_PROVIDERS.forEach { name ->
+            if (PluginRemovalPrefs.isRemoved(context, name)) {
+                log("Install $name: skipped (uninstalled)")
+                return@forEach
+            }
             val entry = byName[name.lowercase()]?.firstOrNull { it.second.url.isNotBlank() }
             if (entry == null) {
                 log("Install $name: not found")
