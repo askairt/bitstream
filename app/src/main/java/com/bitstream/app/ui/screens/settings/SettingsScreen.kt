@@ -257,6 +257,17 @@ fun SettingsScreen(
                 confirmAction = {
                     HomeFeedCache.clear(context)
                     PlaybackResolver.clear()
+                    // The size shown above covers the whole cache dir, so clear the
+                    // image cache and side-loaded subtitles too or it barely drops.
+                    runCatching {
+                        val loader = coil3.SingletonImageLoader.get(context)
+                        loader.memoryCache?.clear()
+                        loader.diskCache?.clear()
+                    }
+                    runCatching {
+                        com.bitstream.app.engine.SubtitleFiles.dir(context)
+                            .listFiles()?.forEach { it.delete() }
+                    }
                     toast(s.done)
                     cacheRev++
                 }
