@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,9 @@ import com.bitstream.app.ui.components.PickerSplitOverlay
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
+
+/** Items before the first language row: section label, spacer, Off row. */
+private const val SUBTITLE_FIRST_GROUP_ITEM = 3
 
 /** One selectable subtitle track in the picker. */
 @Immutable
@@ -73,10 +78,21 @@ fun SubtitlePickerOverlay(
             }?.key
         )
     }
+    // Land the list on the language that is currently in use instead of the top.
+    val listState = rememberLazyListState()
+    val selectedGroupIndex = groups.entries.indexOfFirst { (_, list) -> list.any { it.selected } }
+    LaunchedEffect(tracks, selectedGroupIndex) {
+        if (selectedGroupIndex >= 0) {
+            // Content: section label, spacer, Off row, then one item per language.
+            val target = (SUBTITLE_FIRST_GROUP_ITEM + selectedGroupIndex - 1).coerceAtLeast(0)
+            listState.scrollToItem(target)
+        }
+    }
     PickerSplitOverlay(
         title = s.subtitles,
         subtitle = activeName ?: if (offSelected) s.subtitlesOff else null,
         onClose = onClose,
+        contentState = listState,
         panel = {
             item { PickerSectionLabel(s.extra.pickerOnline) }
             item { Spacer(Modifier.height(8.dp)) }

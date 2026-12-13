@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -164,6 +166,7 @@ fun PickerSplitOverlay(
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
     panelWidth: Dp = (LocalConfiguration.current.screenWidthDp * 0.34f).coerceIn(220f, 340f).dp,
     showPanel: Boolean = true,
+    contentState: LazyListState = rememberLazyListState(),
     panel: LazyListScope.() -> Unit,
     content: LazyListScope.() -> Unit
 ) {
@@ -191,7 +194,10 @@ fun PickerSplitOverlay(
                     Spacer(Modifier.width(16.dp))
                 }
                 // Right: the list.
-                LazyColumn(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                LazyColumn(
+                    state = contentState,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                ) {
                     content()
                     item { Spacer(Modifier.height(24.dp)) }
                 }
