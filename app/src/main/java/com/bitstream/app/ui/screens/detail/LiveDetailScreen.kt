@@ -78,6 +78,8 @@ import com.bitstream.app.ui.components.PickerOverlay
 import com.bitstream.app.ui.components.PickerRow
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.FitTitle
+import com.bitstream.app.ui.components.Haptic
+import com.bitstream.app.ui.components.rememberHaptics
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.components.SectionHeader
 import com.bitstream.app.ui.components.ShimmerDetail
@@ -134,6 +136,7 @@ fun LiveDetailScreen(
     val interfaceRevision = InterfacePrefs.revision
     val showCast = remember(interfaceRevision) { InterfacePrefs.showCast(context) }
     val showSimilar = remember(interfaceRevision) { InterfacePrefs.showSimilar(context) }
+    val haptics = rememberHaptics()
 
     var status by remember { mutableStateOf("") }
     var resolving by remember { mutableStateOf(false) }
@@ -544,9 +547,11 @@ fun LiveDetailScreen(
                             // long-press is the least intrusive way to expose it here.
                             val key = EpisodeProgressStore.key(watchKeyValue, episode.data)
                             if (watched) {
+                                haptics.play(Haptic.ToggleOff)
                                 EpisodeProgressStore.clearEpisode(context, key)
                                 Toast.makeText(context, s.extra.markedUnwatched, Toast.LENGTH_SHORT).show()
                             } else {
+                                haptics.play(Haptic.ToggleOn)
                                 EpisodeProgressStore.markWatched(context, key)
                                 Toast.makeText(context, s.extra.markedWatched, Toast.LENGTH_SHORT).show()
                             }

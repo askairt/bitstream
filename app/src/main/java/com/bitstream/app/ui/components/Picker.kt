@@ -226,7 +226,11 @@ fun PickerRow(
         animationSpec = tween(180),
         label = "optionFg"
     )
-    Pressable(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    val haptics = rememberHaptics()
+    Pressable(onClick = {
+        haptics.play(Haptic.Tap)
+        onClick()
+    }, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

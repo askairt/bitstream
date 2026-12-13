@@ -36,7 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.R
 import com.bitstream.app.ui.components.BitTab
+import com.bitstream.app.ui.components.Haptic
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.components.rememberHaptics
 import com.bitstream.app.ui.glass.backdrops.LayerBackdrop
 import com.bitstream.app.ui.glass.backdrops.layerBackdrop
 import com.bitstream.app.ui.glass.backdrops.rememberLayerBackdrop
@@ -168,6 +170,7 @@ fun BitGlassNavigationBar(
 
 @Composable
 private fun GlassNavItem(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+    val haptics = rememberHaptics()
     val color by animateColorAsState(
         targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
         label = "glassNavColor"
@@ -181,7 +184,10 @@ private fun GlassNavItem(icon: Int, label: String, selected: Boolean, onClick: (
         label = "glassNavScale"
     )
 
-    Pressable(onClick = onClick) {
+    Pressable(onClick = {
+        haptics.play(Haptic.Select)
+        onClick()
+    }) {
         Row(
             modifier = Modifier
                 .scale(scale)

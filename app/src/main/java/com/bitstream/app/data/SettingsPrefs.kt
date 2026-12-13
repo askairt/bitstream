@@ -40,6 +40,7 @@ object SettingsPrefs {
 
     // Notifications
     private const val KEY_EPISODE_NOTIF = "episode_notifications"
+    private const val KEY_HAPTICS = "haptics"
 
     /** Options offered in Settings → Player. */
     val SEEK_OPTIONS_MS = listOf(5_000, 10_000, 15_000, 30_000)
@@ -191,5 +192,12 @@ object SettingsPrefs {
 
     fun setEpisodeNotifications(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_EPISODE_NOTIF, value).apply()
+    }
+
+    /** A small vibration on taps, toggles and picker choices. */
+    fun haptics(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_HAPTICS, true)
+
+    fun setHaptics(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_HAPTICS, value).apply()
     }
 }

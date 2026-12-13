@@ -94,6 +94,7 @@ fun SettingsScreen(
     var cacheLabel by remember { mutableStateOf("") }
     var cacheRev by remember { mutableIntStateOf(0) }
     var episodeNotif by remember { mutableStateOf(SettingsPrefs.episodeNotifications(context)) }
+    var hapticsOn by remember { mutableStateOf(SettingsPrefs.haptics(context)) }
     // Risky actions ask for confirmation first.
     var confirmTitle by remember { mutableStateOf<String?>(null) }
     var confirmAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -192,6 +193,16 @@ fun SettingsScreen(
             SettingsRow(s.extra.network, s.extra.networkDesc, onOpenNetwork)
             RowDivider()
             SettingsRow(s.extra.interfaceSettings, s.extra.interfaceDesc, onOpenInterface)
+            RowDivider()
+            NotificationToggle(
+                title = s.extra.haptics,
+                desc = s.extra.hapticsDesc,
+                checked = hapticsOn,
+                onChange = {
+                    hapticsOn = it
+                    SettingsPrefs.setHaptics(context, it)
+                }
+            )
             RowDivider()
             NotificationToggle(
                 title = s.extra.episodeNotifications,

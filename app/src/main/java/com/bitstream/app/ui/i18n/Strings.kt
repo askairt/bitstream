@@ -442,7 +442,9 @@ data class BitStringsExtra(
     val typeSeries: String = "Series",
     val typeAnime: String = "Anime",
     val episodeLongPressHint: String = "Long-press an episode to mark it watched or unwatched.",
-    val subtitleVariants: (Int) -> String = { n -> if (n == 1) "1 source" else "$n sources" }
+    val subtitleVariants: (Int) -> String = { n -> if (n == 1) "1 source" else "$n sources" },
+    val haptics: String = "Haptic feedback",
+    val hapticsDesc: String = "A small vibration on taps, toggles and picker choices."
 )
 
 val EnglishStrings = BitStrings(
@@ -876,7 +878,9 @@ val IndonesianStrings = BitStrings(
         typeSeries = "Serial",
         typeAnime = "Anime",
         episodeLongPressHint = "Tekan lama episode untuk menandai sudah atau belum ditonton.",
-        subtitleVariants = { n -> "$n sumber" }
+        subtitleVariants = { n -> "$n sumber" },
+        haptics = "Getaran haptik",
+        hapticsDesc = "Getaran kecil saat menekan tombol, mengubah toggle, dan memilih opsi."
     )
 )
 

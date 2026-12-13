@@ -126,6 +126,7 @@ fun BitToggle(
         label = "toggleKnobColor"
     )
     val interaction = remember { MutableInteractionSource() }
+    val haptics = rememberHaptics()
 
     Box(
         modifier = modifier
@@ -143,7 +144,10 @@ fun BitToggle(
                 enabled = enabled,
                 interactionSource = interaction,
                 indication = null,
-                onValueChange = onCheckedChange
+                onValueChange = {
+                    haptics.play(if (it) Haptic.ToggleOn else Haptic.ToggleOff)
+                    onCheckedChange(it)
+                }
             )
             .padding(horizontal = 3.dp),
         contentAlignment = Alignment.CenterStart
