@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.13-0901
+
+### Added: tamper guard
+- Release builds now run a native guard at startup. It verifies the signing
+  certificate against an obfuscated SHA-256 reference, validates every
+  `classes*.dex` (header, Adler-32, SHA-1) and folds them into a per-build digest,
+  and scans for Frida, Xposed and LSPosed plus basic root signals. Every check,
+  key and threshold lives in native code; Kotlin only supplies raw inputs.
+- When a tamper is detected, streaming degrades silently: link resolution stops
+  returning links, so playback fails with the ordinary "no playable link"
+  message and nothing points at the guard. Root alone cannot trip it.
+
 ## 2026.12.13-0233
 
 ### Changed: controls spread across the bar and side rails
