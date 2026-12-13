@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.core.content.ContextCompat
 import com.bitstream.app.engine.AppLog
 
 /**
@@ -76,7 +77,7 @@ class PlaybackService : Service() {
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
                 putExtra(EXTRA_NOTIFICATION, notification)
             }
-            runCatching { context.startForegroundService(intent) }
+            runCatching { ContextCompat.startForegroundService(context, intent) }
                 .onFailure { AppLog.w(TAG, "Could not start: ${it.message}") }
         }
 
