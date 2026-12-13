@@ -20,7 +20,6 @@ import java.net.URLEncoder
  */
 object WebSubtitles {
     private const val HOST = "https://subtitles.website"
-    private const val MAX_CACHED_SUBTITLES = 20
 
     data class Result(
         val url: String,
@@ -110,15 +109,19 @@ object WebSubtitles {
                 } ?: return@runCatching null
                 if (text.isBlank()) return@runCatching null
 
-                val dir = File(context.cacheDir, "subs").apply { mkdirs() }
-                val file = File(dir, "web_${System.currentTimeMillis()}_${language.ifBlank { "xx" }}.srt")
+                val extension = SubtitleFiles.extensionFor(text)
+                if (extension == null) {
+                    AppLog.w("WebSubtitles", "download did not return a subtitle")
+                    return@runCatching null
+                }
+                val file = File(
+                    SubtitleFiles.dir(context),
+                    "web_${System.currentTimeMillis()}_${language.ifBlank { "xx" }}.$extension"
+                )
                 file.writeText(text)
                 // Same cap as the OpenSubtitles cache: web downloads used to add a
                 // new file on every pick and never remove the old ones.
-                dir.listFiles()
-                    ?.sortedByDescending { it.lastModified() }
-                    ?.drop(MAX_CACHED_SUBTITLES)
-                    ?.forEach { it.delete() }
+                SubtitleFiles.prune(context)
                 file
             }.getOrNull()
         }

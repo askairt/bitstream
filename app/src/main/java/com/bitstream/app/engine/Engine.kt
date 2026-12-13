@@ -102,6 +102,9 @@ object Engine {
             // Delete the update APK that installed the running version (and stale
             // downloads), so app storage does not keep every update package.
             Updater.cleanupDownloaded(context.applicationContext)
+            // A failed subtitle download used to be saved as a file anyway, and
+            // the player then disabled that track on every playback.
+            SubtitleFiles.sanitizeCache(context.applicationContext)
             sync(context.applicationContext, force = false)
         }
     }

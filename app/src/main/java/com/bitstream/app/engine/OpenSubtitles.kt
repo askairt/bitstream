@@ -1,6 +1,7 @@
 package com.bitstream.app.engine
 
 import android.content.Context
+import com.bitstream.app.data.SubtitleAccountPrefs
 import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,8 +21,6 @@ object OpenSubtitles {
     private const val HOST = "https://api.opensubtitles.com/api/v1"
     private const val USER_AGENT = "Bitstream v1.0"
 
-    /** How many downloaded subtitle files to keep in the cache before pruning. */
-    private const val MAX_CACHED_SUBTITLES = 20
 
     private fun headers(apiKey: String) = mapOf(
         "user-agent" to USER_AGENT,
@@ -190,13 +189,34 @@ object OpenSubtitles {
     ): File? = withContext(Dispatchers.IO) {
         runCatching {
             if (apiKey.isBlank()) return@runCatching null
-            val response = app.post(
+
+            suspend fun request(bearer: String) = app.post(
                 url = "$HOST/download",
-                headers = headers(apiKey) + ("Authorization" to "Bearer $token"),
+                headers = headers(apiKey) + ("Authorization" to "Bearer $bearer"),
                 json = mapOf("file_id" to fileId.toString())
             )
-            val link = JSONObject(response.text).optString("link")
-            if (link.isBlank()) return@runCatching null
+
+            var response = request(token)
+            if (response.code == 401 || response.code == 403) {
+                // The cached bearer token expires; log in again with the saved
+                // account and retry once instead of failing every download.
+                val user = SubtitleAccountPrefs.username(context)
+                val pass = SubtitleAccountPrefs.password(context)
+                if (user.isNotBlank() && pass.isNotBlank()) {
+                    val fresh = login(apiKey, user, pass).token
+                    if (fresh != null) {
+                        SubtitleAccountPrefs.saveToken(context, fresh)
+                        response = request(fresh)
+                    }
+                }
+            }
+            AppLog.d("OpenSubtitles", "download HTTP ${response.code} for fileId=$fileId")
+            val body = response.text
+            val link = JSONObject(body).optString("link")
+            if (link.isBlank()) {
+                AppLog.w("OpenSubtitles", "download refused: ${body.take(200)}")
+                return@runCatching null
+            }
 
             val bytes = app.get(link).okhttpResponse.body?.bytes() ?: return@runCatching null
             val text = if (bytes.size > 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()) {
@@ -205,17 +225,21 @@ object OpenSubtitles {
                 bytes.toString(Charsets.UTF_8)
             } ?: return@runCatching null
             if (text.isBlank()) return@runCatching null
+            val extension = SubtitleFiles.extensionFor(text)
+            if (extension == null) {
+                // A 200 with an HTML error page used to be saved as .srt, and
+                // media3 then disabled the track on every playback.
+                AppLog.w("OpenSubtitles", "fileId=$fileId did not return a subtitle")
+                return@runCatching null
+            }
 
-            val dir = File(context.cacheDir, "subs").apply { mkdirs() }
-            val file = File(dir, "sub_${fileId}_${language.ifBlank { "xx" }}.srt")
+            val file = File(
+                SubtitleFiles.dir(context),
+                "sub_${fileId}_${language.ifBlank { "xx" }}.$extension"
+            )
             file.writeText(text)
-            // Prune the cache without touching what may still be attached: wiping
-            // the whole folder deleted the subtitle already in use, so downloading
-            // a second track broke the first one.
-            dir.listFiles()
-                ?.sortedByDescending { it.lastModified() }
-                ?.drop(MAX_CACHED_SUBTITLES)
-                ?.forEach { it.delete() }
+            // Prune the cache without touching what may still be attached.
+            SubtitleFiles.prune(context)
             file
         }.getOrNull()
     }
