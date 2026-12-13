@@ -158,10 +158,12 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                 }
             )
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(s.addRepository) { showAddRepo = true }
-                PillButton(s.extra.manageRepos) { showRepos = true }
-                PillButton(s.reloadPlugins) { reload() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton(s.addRepository, Modifier.weight(1f)) { showAddRepo = true }
+                    PillButton(s.extra.manageRepos, Modifier.weight(1f)) { showRepos = true }
+                }
+                PillButton(s.reloadPlugins, Modifier.fillMaxWidth()) { reload() }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -332,14 +334,22 @@ private fun TabSegment(label: String, selected: Boolean, modifier: Modifier, onC
 }
 
 @Composable
-private fun PillButton(label: String, onClick: () -> Unit) {
-    Pressable(onClick = onClick) {
+private fun PillButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Pressable(onClick = onClick, modifier = modifier) {
         Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .glassSurface(RoundedCornerShape(50), tint = InkSurfaceVariant)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge)
+            Text(
+                label,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
