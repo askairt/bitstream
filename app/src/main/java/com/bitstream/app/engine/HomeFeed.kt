@@ -104,18 +104,18 @@ object HomeFeedCache {
     }
 
     /** Any cached feed, for an instant first paint before the network responds. */
-    fun peek(ctx: Context): List<HomeSection>? {
-        val feeds = readFeeds(ctx) ?: return null
-        val obj = feeds.optJSONObject(ALL_PROVIDERS) ?: return null
-        return parseSections(obj.optJSONArray("sections")).ifEmpty { null }
+    fun peek(ctx: Context): List<HomeSection>? = synchronized(writeLock) {
+        val feeds = readFeeds(ctx) ?: return@synchronized null
+        val obj = feeds.optJSONObject(ALL_PROVIDERS) ?: return@synchronized null
+        parseSections(obj.optJSONArray("sections")).ifEmpty { null }
     }
 
-    fun get(ctx: Context, key: String): Pair<List<HomeSection>, Long>? {
-        val feeds = readFeeds(ctx) ?: return null
-        val obj = feeds.optJSONObject(key) ?: return null
+    fun get(ctx: Context, key: String): Pair<List<HomeSection>, Long>? = synchronized(writeLock) {
+        val feeds = readFeeds(ctx) ?: return@synchronized null
+        val obj = feeds.optJSONObject(key) ?: return@synchronized null
         val sections = parseSections(obj.optJSONArray("sections"))
-        if (sections.isEmpty()) return null
-        return sections to obj.optLong("at", 0L)
+        if (sections.isEmpty()) return@synchronized null
+        sections to obj.optLong("at", 0L)
     }
 
     fun put(ctx: Context, key: String, sections: List<HomeSection>) {
@@ -139,7 +139,9 @@ object HomeFeedCache {
     }
 
     fun clear(ctx: Context) {
-        prefs(ctx).edit().remove(KEY_FEEDS).apply()
+        synchronized(writeLock) {
+            prefs(ctx).edit().remove(KEY_FEEDS).apply()
+        }
     }
 }
 
