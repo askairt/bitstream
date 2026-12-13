@@ -1,5 +1,13 @@
 package com.bitstream.app.ui.screens.update
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,12 +16,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.bitstream.app.BuildConfig
 import com.bitstream.app.data.UpdatePrefs
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.engine.Updater
+import com.bitstream.app.ui.components.GlassDialog
 import com.bitstream.app.ui.i18n.LocalStrings
+import com.bitstream.app.ui.theme.BitCyan
+import com.bitstream.app.ui.theme.CloudMuted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -39,15 +53,20 @@ fun UpdateHost() {
     var error by remember { mutableStateOf<String?>(null) }
     var upToDate by remember { mutableStateOf(false) }
     var permissionNeeded by remember { mutableStateOf(false) }
+    // A manual check is a network round trip, so show a spinner instead of
+    // leaving the button looking inert until the result dialog appears.
+    var showChecking by remember { mutableStateOf(false) }
 
     fun check(force: Boolean) {
         if (checking) return
         checking = true
+        if (force) showChecking = true
         error = null
         upToDate = false
         scope.launch {
             val info = runCatching { Updater.latestRelease() }.getOrNull()
             checking = false
+            showChecking = false
             UpdatePrefs.setLastCheck(context, System.currentTimeMillis())
             when {
                 info == null -> if (force) error = s.updateFailed

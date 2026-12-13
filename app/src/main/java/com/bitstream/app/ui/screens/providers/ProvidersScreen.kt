@@ -1,5 +1,6 @@
 package com.bitstream.app.ui.screens.providers
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -92,6 +94,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     var installing by remember { mutableStateOf<String?>(null) }
     var showAddRepo by remember { mutableStateOf(false) }
     var showRepos by remember { mutableStateOf(false) }
+    var reloading by remember { mutableStateOf(false) }
 
     LaunchedEffect(tab, version) {
         if (tab == TAB_AVAILABLE) {
@@ -124,8 +127,14 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     }
 
     fun reload() {
-        HomeFeedCache.clear(context)
-        Engine.resync(context)
+        if (reloading) return
+        reloading = true
+        scope.launch {
+            runCatching { Engine.resyncAndWait(context) }
+            version++
+            reloading = false
+            Toast.makeText(context, s.extra.reloadDone, Toast.LENGTH_SHORT).show()
+        }
     }
 
     LazyColumn(
@@ -164,7 +173,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                     PillButton(s.addRepository, Modifier.weight(1f)) { showAddRepo = true }
                     PillButton(s.extra.manageRepos, Modifier.weight(1f)) { showRepos = true }
                 }
-                PillButton(s.reloadPlugins, Modifier.fillMaxWidth()) { reload() }
+                PillButton(s.reloadPlugins, Modifier.fillMaxWidth(), loading = reloading) { reload() }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -340,22 +349,36 @@ private fun TabSegment(label: String, selected: Boolean, modifier: Modifier, onC
 }
 
 @Composable
-private fun PillButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Pressable(onClick = onClick, modifier = modifier) {
+private fun PillButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+    onClick: () -> Unit
+) {
+    Pressable(onClick = { if (!loading) onClick() }, modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .glassSurface(RoundedCornerShape(50), tint = InkSurfaceVariant)
+                .alpha(if (loading) 0.7f else 1f)
                 .padding(horizontal = 12.dp, vertical = 11.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                label,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (loading) {
+                CircularProgressIndicator(
+                    color = BitCyan,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else {
+                Text(
+                    label,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

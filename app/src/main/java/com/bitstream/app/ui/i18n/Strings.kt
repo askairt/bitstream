@@ -424,7 +424,9 @@ data class BitStringsExtra(
     val libraryNoMatch: String = "Nothing in your list matches that search.",
     val providerUpdate: String = "Update",
     val manageRepos: String = "Repositories",
-    val reposEmpty: String = "No repository added yet."
+    val reposEmpty: String = "No repository added yet.",
+    val reloadDone: String = "Plugins reloaded",
+    val checkingUpdates: String = "Checking for updates…"
 )
 
 val EnglishStrings = BitStrings(
@@ -840,7 +842,9 @@ val IndonesianStrings = BitStrings(
         libraryNoMatch = "Tidak ada di daftar kamu yang cocok dengan pencarian itu.",
         providerUpdate = "Perbarui",
         manageRepos = "Repositori",
-        reposEmpty = "Belum ada repositori yang ditambahkan."
+        reposEmpty = "Belum ada repositori yang ditambahkan.",
+        reloadDone = "Plugin dimuat ulang",
+        checkingUpdates = "Memeriksa pembaruan…"
     )
 )
 

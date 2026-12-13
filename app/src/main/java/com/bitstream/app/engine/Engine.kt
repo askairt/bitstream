@@ -115,6 +115,16 @@ object Engine {
         scope.launch { sync(context.applicationContext, force = true) }
     }
 
+    /**
+     * Force a repository update and suspend until it finishes. Used by buttons
+     * that show a spinner, so the UI can report the real result instead of
+     * racing the fire-and-forget [resync].
+     */
+    suspend fun resyncAndWait(context: Context) {
+        HomeFeedCache.clear(context)
+        sync(context.applicationContext, force = true)
+    }
+
     /** Append a line to the in-app engine log (also used by the player). */
     fun note(text: String) = log(text)
 
