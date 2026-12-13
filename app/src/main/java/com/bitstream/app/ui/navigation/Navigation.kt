@@ -99,3 +99,22 @@ class AppNavigator internal constructor(
 fun rememberAppNavigator(initialTab: BitTab = BitTab.Home): AppNavigator {
     return remember { AppNavigator(initialTab, emptyList()) }
 }
+
+/**
+ * One-shot request for which Library tab to show. Home's "See all" actions set
+ * this before switching tabs; LibraryScreen consumes it so a normal bottom-nav
+ * tap still lands on the default tab.
+ */
+object LibraryTabRequest {
+    private var requested = 0
+
+    fun request(tab: Int) {
+        requested = tab
+    }
+
+    fun consume(): Int {
+        val tab = requested
+        requested = 0
+        return tab
+    }
+}

@@ -43,6 +43,7 @@ import com.bitstream.app.ui.glass.appBackdrop
 import com.bitstream.app.ui.glass.rememberAppBackdrop
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.i18n.stringsFor
+import com.bitstream.app.ui.navigation.LibraryTabRequest
 import com.bitstream.app.ui.navigation.Route
 import com.bitstream.app.ui.navigation.rememberAppNavigator
 import com.bitstream.app.ui.screens.detail.LiveDetailScreen
@@ -164,7 +165,14 @@ class MainActivity : ComponentActivity() {
                                         onOpenCategory = { api, idx, source, title ->
                                             nav.push(Route.Category(api, idx, source, title))
                                         },
-                                        onSeeAllContinue = { nav.selectTab(BitTab.Library) }
+                                        onSeeAllContinue = {
+                                            LibraryTabRequest.request(0)
+                                            nav.selectTab(BitTab.Library)
+                                        },
+                                        onSeeAllList = {
+                                            LibraryTabRequest.request(1)
+                                            nav.selectTab(BitTab.Library)
+                                        }
                                     )
 
                                     Route.Search -> SearchScreen(

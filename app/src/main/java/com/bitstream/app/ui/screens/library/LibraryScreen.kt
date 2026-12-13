@@ -74,6 +74,7 @@ import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.BitStringsExtra
 import com.bitstream.app.ui.i18n.LocalStrings
+import com.bitstream.app.ui.navigation.LibraryTabRequest
 import com.bitstream.app.ui.theme.BitBlue
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudFaint
@@ -92,7 +93,7 @@ fun LibraryScreen(
     val s = LocalStrings.current
     val extra = s.extra
     val context = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(LibraryTabRequest.consume()) }
 
     val watchRevision = WatchStore.revision
     val continueEntries = remember(watchRevision) { WatchStore.continueWatching(context) }

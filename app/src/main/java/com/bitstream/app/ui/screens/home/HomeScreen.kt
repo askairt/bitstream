@@ -106,7 +106,8 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onResumePlay: (PlayRequest) -> Unit,
     onOpenCategory: (apiName: String, requestIndex: Int, sourceName: String, title: String) -> Unit,
-    onSeeAllContinue: () -> Unit
+    onSeeAllContinue: () -> Unit,
+    onSeeAllList: () -> Unit
 ) {
     val engineState by Engine.state.collectAsState()
     val context = LocalContext.current
@@ -188,7 +189,8 @@ fun HomeScreen(
                         onOpenLive,
                         onResumePlay,
                         onOpenCategory,
-                        onSeeAllContinue
+                        onSeeAllContinue,
+                        onSeeAllList
                     )
                 }
                 is FeedState.Ready -> FeedContent(
@@ -197,7 +199,8 @@ fun HomeScreen(
                     onOpenLive,
                     onResumePlay,
                     onOpenCategory,
-                    onSeeAllContinue
+                    onSeeAllContinue,
+                    onSeeAllList
                 )
             }
         }
@@ -315,7 +318,8 @@ private fun FeedContent(
     onOpenLive: (String, String) -> Unit,
     onResumePlay: (PlayRequest) -> Unit,
     onOpenCategory: (apiName: String, requestIndex: Int, sourceName: String, title: String) -> Unit,
-    onSeeAllContinue: () -> Unit
+    onSeeAllContinue: () -> Unit,
+    onSeeAllList: () -> Unit
 ) {
     val s = LocalStrings.current
     val context = LocalContext.current
@@ -433,6 +437,8 @@ private fun FeedContent(
             item {
                 SectionHeader(
                     title = s.libraryList,
+                    action = s.seeAll,
+                    onAction = onSeeAllList,
                     modifier = Modifier
                         .padding(start = 20.dp, end = 20.dp, top = 22.dp)
                         .fillMaxWidth()
