@@ -8,6 +8,8 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -168,6 +170,10 @@ object Updater {
                     val buffer = ByteArray(64 * 1024)
                     var done = 0L
                     while (true) {
+                        // The byte loop has no suspension points, so cancellation
+                        // (the update dialog's cancel button) would otherwise only
+                        // be observed after the whole APK had been written.
+                        currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
                         if (read <= 0) break
                         output.write(buffer, 0, read)

@@ -14,6 +14,8 @@ import com.bitstream.app.data.UpdatePrefs
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.engine.Updater
 import com.bitstream.app.ui.i18n.LocalStrings
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Re-check at most this often, so opening the app always probes for updates. */
@@ -36,6 +38,7 @@ fun UpdateHost() {
     var checking by remember { mutableStateOf(false) }
     var available by remember { mutableStateOf<Updater.UpdateInfo?>(null) }
     var progress by remember { mutableStateOf<Float?>(null) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var upToDate by remember { mutableStateOf(false) }
     var permissionNeeded by remember { mutableStateOf(false) }
@@ -67,10 +70,17 @@ fun UpdateHost() {
         }
         error = null
         progress = 0f
-        scope.launch {
+        downloadJob = scope.launch {
             val file = Updater.downloadVerified(context, info) { p -> progress = p }
+            // Cancel already reset the dialog; do not report a cancellation as a
+            // failed download.
+            if (!isActive) return@launch
+            downloadJob = null
             progress = null
             if (file == null) {
+                // Clear the update dialog so the error notice is not stacked on
+                // top of it, then revealed again when the notice is closed.
+                available = null
                 error = s.updateFailed
             } else {
                 available = null
@@ -109,6 +119,11 @@ fun UpdateHost() {
             onSkip = {
                 UpdatePrefs.setSkippedVersion(context, info.version)
                 available = null
+            },
+            onCancel = {
+                downloadJob?.cancel()
+                downloadJob = null
+                progress = null
             },
             // Dismissed without skipping: it can surface again on a later launch.
             onLater = { available = null }

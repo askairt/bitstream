@@ -47,6 +47,7 @@ fun UpdateDialog(
     permissionNeeded: Boolean,
     onUpdate: () -> Unit,
     onSkip: () -> Unit,
+    onCancel: () -> Unit,
     onLater: () -> Unit
 ) {
     val s = LocalStrings.current
@@ -145,16 +146,14 @@ fun UpdateDialog(
                 enabled = !downloading
             )
 
-            if (!downloading) {
-                Spacer(Modifier.height(10.dp))
-                Pressable(onClick = onSkip) {
-                    Text(
-                        text = s.updateSkip,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = CloudMuted,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
+            Spacer(Modifier.height(10.dp))
+            Pressable(onClick = if (downloading) onCancel else onSkip) {
+                Text(
+                    text = if (downloading) s.cancel else s.updateSkip,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = CloudMuted,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
             }
         }
     }
