@@ -29,8 +29,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -3570,27 +3572,37 @@ private fun SkipButton(
         fallbackSeconds > 0 && pos in 1L..(fallbackSeconds * 1000L) -> s.skipIntroButton
         else -> null
     }
-    if (label != null) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            OptionChip(
-                icon = R.drawable.ic_player_skip_intro,
-                label = label,
-                active = false
+    // Keep the last label so the chip does not flash empty during its exit.
+    var lastLabel by remember { mutableStateOf("") }
+    if (label != null) lastLabel = label
+    // Animate in/out so the seek bar below does not jump when the button appears.
+    AnimatedVisibility(
+        visible = label != null,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
-                if (stamp != null) {
-                    val end = stamp.endMs.coerceAtMost(exo.duration.coerceAtLeast(0L))
-                    exo.seekTo(if (end > 0) end else stamp.endMs)
-                } else {
-                    val end = exo.duration.coerceAtLeast(0L)
-                    exo.seekTo((exo.currentPosition + fallbackSeconds * 1000L).coerceIn(0L, end))
+                OptionChip(
+                    icon = R.drawable.ic_player_skip_intro,
+                    label = lastLabel,
+                    active = false
+                ) {
+                    if (stamp != null) {
+                        val end = stamp.endMs.coerceAtMost(exo.duration.coerceAtLeast(0L))
+                        exo.seekTo(if (end > 0) end else stamp.endMs)
+                    } else {
+                        val end = exo.duration.coerceAtLeast(0L)
+                        exo.seekTo((exo.currentPosition + fallbackSeconds * 1000L).coerceIn(0L, end))
+                    }
+                    onInteraction()
                 }
-                onInteraction()
             }
+            Spacer(Modifier.height(6.dp))
         }
-        Spacer(Modifier.height(6.dp))
     }
 }
 
