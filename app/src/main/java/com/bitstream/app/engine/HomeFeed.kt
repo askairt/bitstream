@@ -43,6 +43,8 @@ object HomeFeedCache {
     private const val KEY_FEEDS = "home_feeds"
     const val TTL_MS = 6 * 60 * 60 * 1000L // 6 hours
 
+    private val writeLock = Any()
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun readFeeds(ctx: Context): JSONObject? =
@@ -118,17 +120,21 @@ object HomeFeedCache {
 
     fun put(ctx: Context, key: String, sections: List<HomeSection>) {
         runCatching {
-            val feeds = readFeeds(ctx) ?: JSONObject()
-            val arr = JSONArray()
-            sections.forEach { arr.put(sectionToJson(it)) }
-            feeds.put(
-                key,
-                JSONObject().apply {
-                    put("at", System.currentTimeMillis())
-                    put("sections", arr)
-                }
-            )
-            prefs(ctx).edit().putString(KEY_FEEDS, feeds.toString()).apply()
+            // Every feed lives in one JSON blob, so two providers caching at the
+            // same time used to overwrite each other's read-modify-write.
+            synchronized(writeLock) {
+                val feeds = readFeeds(ctx) ?: JSONObject()
+                val arr = JSONArray()
+                sections.forEach { arr.put(sectionToJson(it)) }
+                feeds.put(
+                    key,
+                    JSONObject().apply {
+                        put("at", System.currentTimeMillis())
+                        put("sections", arr)
+                    }
+                )
+                prefs(ctx).edit().putString(KEY_FEEDS, feeds.toString()).apply()
+            }
         }
     }
 
@@ -249,7 +255,11 @@ suspend fun loadSectionPage(
         }
     }.getOrNull() ?: return@withContext emptyList<LiveResult>() to false
 
-    val list = response.items.firstOrNull { it.name == sourceName } ?: response.items.firstOrNull()
+    // Match the section that was paged. Falling back to the first section used to
+    // append a completely different row ("Action" load-more pulling "Trending").
+    // A single-section response is still accepted: some providers ignore the name.
+    val list = response.items.firstOrNull { it.name == sourceName }
+        ?: response.items.singleOrNull()
     val items = list?.list?.mapNotNull { toLive(it) } ?: emptyList()
     items to response.hasNext
 }
