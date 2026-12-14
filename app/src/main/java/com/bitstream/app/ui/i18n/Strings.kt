@@ -514,7 +514,25 @@ data class BitStringsExtra2(
     val telegramPromptTitle: String = "Join the BitStream Telegram",
     val telegramPromptDesc: String = "Release updates and help from the community, in one place.",
     val telegramJoin: String = "Join",
-    val telegramLater: String = "Not now"
+    val telegramLater: String = "Not now",
+    val connectionsTitle: String = "Connections",
+    val connectionsDesc: String = "Sign in to keep your watch history and progress in sync.",
+    val traktTitle: String = "Trakt",
+    val traktDesc: String = "Scrobble what you watch and keep your progress on Trakt.",
+    val traktConnect: String = "Connect Trakt",
+    val traktDisconnect: String = "Disconnect Trakt",
+    val traktSignedInAs: (String) -> String = { "Signed in as $it" },
+    val traktScrobble: String = "Scrobble playback",
+    val traktScrobbleDesc: String = "Send a start, pause and stop to Trakt as you watch.",
+    val traktWaiting: String = "Waiting for approval...",
+    val traktCodeHint: String = "Open trakt.tv/activate and enter this code:",
+    val traktOpenActivate: String = "Open activation page",
+    val traktCopyCode: String = "Copy code",
+    val traktCopied: String = "Code copied.",
+    val traktDenied: String = "Sign in was denied.",
+    val traktExpired: String = "The code expired. Try again.",
+    val traktError: String = "Could not reach Trakt. Check your connection.",
+    val traktNotConfigured: String = "This build has no Trakt client id and secret, so sync is off."
 )
 
 val EnglishStrings = BitStrings(

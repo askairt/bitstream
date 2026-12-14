@@ -84,6 +84,7 @@ fun SettingsScreen(
     onOpenOnlineSubtitles: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenNetwork: () -> Unit,
+    onOpenConnections: () -> Unit,
     onOpenInterface: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -159,6 +160,7 @@ fun SettingsScreen(
             s.sectionApp, s.extra.appLanguage, s.extra.appLanguageDesc,
             s.extra.network, s.extra.networkDesc,
             s.extra.interfaceSettings, s.extra.interfaceDesc,
+            s.extra2.connectionsTitle, s.extra2.traktTitle, s.extra2.traktDesc,
             s.extra.haptics, s.extra.hapticsDesc,
             s.extra.episodeNotifications, s.extra.episodeNotificationsDesc,
             s.extra.batteryTitle, s.extra.batteryDesc,
@@ -248,6 +250,8 @@ fun SettingsScreen(
                 SettingsRow(s.extra.network, s.extra.networkDesc, onOpenNetwork)
                 RowDivider()
                 SettingsRow(s.extra.interfaceSettings, s.extra.interfaceDesc, onOpenInterface)
+                RowDivider()
+                SettingsRow(s.extra2.traktTitle, s.extra2.traktDesc, onOpenConnections)
                 RowDivider()
                 NotificationToggle(
                     title = s.extra.haptics,

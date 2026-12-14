@@ -67,6 +67,7 @@ import com.bitstream.app.ui.screens.search.SearchScreen
 import com.bitstream.app.ui.screens.settings.AboutScreen
 import com.bitstream.app.ui.screens.settings.BackupScreen
 import com.bitstream.app.ui.screens.settings.BugReportScreen
+import com.bitstream.app.ui.screens.settings.ConnectionsScreen
 import com.bitstream.app.ui.screens.settings.InterfaceSettingsScreen
 import com.bitstream.app.ui.screens.settings.LanguageScreen
 import com.bitstream.app.ui.screens.settings.LogsScreen
@@ -220,6 +221,7 @@ class MainActivity : ComponentActivity() {
                                         onOpenOnlineSubtitles = { nav.push(Route.OnlineSubtitles) },
                                         onOpenLanguage = { nav.push(Route.Language) },
                                         onOpenNetwork = { nav.push(Route.Network) },
+                                        onOpenConnections = { nav.push(Route.Connections) },
                                         onOpenInterface = { nav.push(Route.Interface) },
                                         onOpenBackup = { nav.push(Route.Backup) },
                                         onOpenAbout = { nav.push(Route.About) },
@@ -234,6 +236,7 @@ class MainActivity : ComponentActivity() {
                                     Route.PlayerSettings -> PlayerSettingsScreen(onBack = { nav.back() })
                                     Route.SubtitleSettings -> SubtitleSettingsScreen(onBack = { nav.back() })
                                     Route.OnlineSubtitles -> OnlineSubtitlesScreen(onBack = { nav.back() })
+                                    Route.Connections -> ConnectionsScreen(onBack = { nav.back() })
                                     Route.Language -> LanguageScreen(onBack = { nav.back() })
                                     Route.Network -> NetworkSettingsScreen(onBack = { nav.back() })
                                     Route.Interface -> InterfaceSettingsScreen(onBack = { nav.back() })

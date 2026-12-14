@@ -80,7 +80,25 @@ private val EXTRA2_ID = BitStringsExtra2(
     telegramPromptTitle = "Gabung Telegram BitStream",
     telegramPromptDesc = "Update rilis dan bantuan komunitas, semuanya di satu tempat.",
     telegramJoin = "Gabung",
-    telegramLater = "Nanti saja"
+    telegramLater = "Nanti saja",
+    connectionsTitle = "Koneksi",
+    connectionsDesc = "Masuk untuk menyinkronkan riwayat dan progres tontonan.",
+    traktTitle = "Trakt",
+    traktDesc = "Scrobble tontonan dan simpan progres di Trakt.",
+    traktConnect = "Hubungkan Trakt",
+    traktDisconnect = "Putuskan Trakt",
+    traktSignedInAs = { "Masuk sebagai $it" },
+    traktScrobble = "Scrobble pemutaran",
+    traktScrobbleDesc = "Kirim mulai, jeda, dan berhenti ke Trakt saat menonton.",
+    traktWaiting = "Menunggu persetujuan...",
+    traktCodeHint = "Buka trakt.tv/activate lalu masukkan kode ini:",
+    traktOpenActivate = "Buka halaman aktivasi",
+    traktCopyCode = "Salin kode",
+    traktCopied = "Kode disalin.",
+    traktDenied = "Login ditolak.",
+    traktExpired = "Kode sudah kedaluwarsa. Coba lagi.",
+    traktError = "Tidak bisa menghubungi Trakt. Cek koneksi.",
+    traktNotConfigured = "Build ini tidak punya client id dan secret Trakt, jadi sync mati."
 )
 
 private val EXTRA_ID = BitStringsExtra(
