@@ -90,7 +90,9 @@ import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.rememberPosterMinWidth
 import com.bitstream.app.ui.theme.SmoothCornerShape
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LibraryScreen(
@@ -136,7 +138,8 @@ fun LibraryScreen(
 
     // Downloads refresh every second while the tab is shown; the byte delta
     // between samples gives the live download speed.
-    var downloads by remember { mutableStateOf(OfflineStore.listDownloads(context)) }
+    var downloads by remember { mutableStateOf<List<OfflineStore.DownloadRow>>(emptyList()) }
+    var freeBytes by remember { mutableStateOf(0L) }
     var confirmRemoveDownload by remember { mutableStateOf<OfflineStore.DownloadRow?>(null) }
     var confirmRemoveFinished by remember { mutableStateOf(false) }
     // Multi-select for the saved list: tap cards to pick, then remove together.
@@ -151,12 +154,15 @@ fun LibraryScreen(
     // Poll on every tab: the header count and the Downloads badge read this list,
     // and refreshing only on tab 2 left them stale while a download finished.
     LaunchedEffect(tab) {
-        var prevBytes = OfflineStore.listDownloads(context)
-            .associate { it.url to it.bytesDownloaded }
+        // The download index and the cache live on disk, so every read runs off
+        // the main thread; the first is done here for an immediate first paint.
+        val initial = withContext(Dispatchers.IO) { OfflineStore.listDownloads(context) }
+        downloads = initial
+        var prevBytes = initial.associate { it.url to it.bytesDownloaded }
         var prevTime = System.currentTimeMillis()
         while (true) {
             delay(1_000)
-            val now = OfflineStore.listDownloads(context)
+            val now = withContext(Dispatchers.IO) { OfflineStore.listDownloads(context) }
             val time = System.currentTimeMillis()
             if (tab == 2) {
                 val seconds = ((time - prevTime).coerceAtLeast(1)) / 1000.0
@@ -169,6 +175,11 @@ fun LibraryScreen(
                             put(row.url, ((row.bytesDownloaded - before) / seconds).toLong())
                         }
                     }
+                }
+                freeBytes = withContext(Dispatchers.IO) {
+                    runCatching {
+                        android.os.StatFs(OfflineStore.cacheDir(context).path).availableBytes
+                    }.getOrDefault(0L)
                 }
             }
             downloads = now
@@ -334,9 +345,6 @@ fun LibraryScreen(
                         val used = downloads.sumOf {
                             (if (it.totalBytes > 0) it.totalBytes else it.bytesDownloaded)
                         }
-                        val free = runCatching {
-                            android.os.StatFs(OfflineStore.cacheDir(context).path).availableBytes
-                        }.getOrDefault(0L)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -344,9 +352,9 @@ fun LibraryScreen(
                             Text(
                                 text = buildString {
                                     append(extra.downloadsStorage(formatBytes(context, used)))
-                                    if (free > 0) {
+                                    if (freeBytes > 0) {
                                         append(" · ")
-                                        append(extra.storageFree(formatBytes(context, free)))
+                                        append(extra.storageFree(formatBytes(context, freeBytes)))
                                     }
                                 },
                                 style = MaterialTheme.typography.bodySmall,
@@ -389,7 +397,7 @@ fun LibraryScreen(
             cancelLabel = s.cancel,
             onConfirm = {
                 OfflineStore.remove(context, row.url)
-                downloads = OfflineStore.listDownloads(context)
+                downloads = downloads.filterNot { it.url == row.url }
                 confirmRemoveDownload = null
             },
             onCancel = { confirmRemoveDownload = null }
@@ -425,7 +433,7 @@ fun LibraryScreen(
             onConfirm = {
                 downloads.filter { it.state == Download.STATE_COMPLETED }
                     .forEach { OfflineStore.remove(context, it.url) }
-                downloads = OfflineStore.listDownloads(context)
+                downloads = downloads.filterNot { it.state == Download.STATE_COMPLETED }
                 confirmRemoveFinished = false
             },
             onCancel = { confirmRemoveFinished = false }
