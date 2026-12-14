@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -62,6 +63,7 @@ import com.bitstream.app.data.WatchlistStore
 import com.bitstream.app.data.encodeEpisodes
 import com.bitstream.app.engine.PlaybackEvent
 import com.bitstream.app.engine.PlaybackResolver
+import com.bitstream.app.engine.Performance
 import com.bitstream.app.engine.PosterPalette
 import com.bitstream.app.engine.TmdbMeta
 import com.bitstream.app.engine.encodeHeaders
@@ -318,16 +320,23 @@ fun LiveDetailScreen(
     }
 
     // Take the hero accent from the artwork when possible, so the page picks up the
-    // poster's own hue instead of a fixed colour per provider.
+    // poster's own hue instead of a fixed colour per provider. The hue is folded
+    // towards the dark ink, and the fallback is a dark grey, so the hero stays
+    // dark enough for white text on every poster and on slow devices where the
+    // palette download is skipped.
     val posterAccent by produceState<Int?>(
         initialValue = null,
         response.posterUrl,
         response.backgroundPosterUrl
     ) {
-        value = PosterPalette.accent(response.backgroundPosterUrl ?: response.posterUrl)
+        value = if (Performance.isLowEndDevice(context)) {
+            null
+        } else {
+            PosterPalette.accent(response.backgroundPosterUrl ?: response.posterUrl)
+        }
     }
-    val accent = posterAccent?.let { Color(it) }
-        ?: listOf(BitBlue, BitCyan, BitViolet)[apiName.hashCode().mod(3)]
+    val accent = posterAccent?.let { lerp(Ink, Color(it), 0.35f) }
+        ?: listOf(Color(0xFF1E2129), Color(0xFF23262F), Color(0xFF2A2E3A))[apiName.hashCode().mod(3)]
 
     Column(
         modifier = Modifier

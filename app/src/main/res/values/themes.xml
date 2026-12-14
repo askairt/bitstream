@@ -2,9 +2,17 @@
 <resources>
     <style name="Theme.Bitstream" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <!-- The app draws its own dark surfaces. Without these, some OEM skins
+             (MIUI, ColorOS, One UI) force-darken or scrim the window, which is
+             what made cards and their text come out the same colour there. -->
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
     </style>
 
     <!-- Cold-start window: the brand mark on the app's ink background until the

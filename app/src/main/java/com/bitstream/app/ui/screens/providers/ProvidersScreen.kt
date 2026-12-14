@@ -162,17 +162,17 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                 Spacer(Modifier.height(16.dp))
             }
             Text(
-                text = s.providersTitle,
+                text = s.extra.extensionsTitle,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
-            Text(s.providersHint, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+            Text(s.extra.extensionsHint, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
             SegmentedTabs(
-                installedLabel = withCount(s.installed, apis.size),
-                availableLabel = withCount(s.available, catalog.size),
+                installedLabel = withCount(s.extra.tabProviders, apis.size),
+                availableLabel = withCount(s.extra.tabExtensions, catalog.size),
                 selected = tab,
                 onSelect = {
                     tab = it
@@ -273,7 +273,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
 
             item {
                 Spacer(Modifier.height(18.dp))
-                SectionLabel("${s.installedPlugins} (${installedPlugins.size})")
+                SectionLabel("${s.extra.installedExtensions} (${installedPlugins.size})")
                 Spacer(Modifier.height(4.dp))
             }
             items(installedPlugins, key = { it.key }) { entry ->
@@ -556,13 +556,13 @@ private fun AvailableCard(
             Pressable(onClick = onInstall) {
                 Box(
                     modifier = Modifier
-                        .glassSurface(RoundedCornerShape(50), tint = BitCyan.copy(alpha = 0.22f))
+                        .glassSurface(RoundedCornerShape(50), tint = BitCyan.copy(alpha = 0.92f))
                         .padding(horizontal = 16.dp, vertical = 9.dp)
                 ) {
                     if (installing) {
-                        CircularProgressIndicator(color = BitCyan, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        CircularProgressIndicator(color = Ink, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                     } else {
-                        Text(installLabel, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        Text(installLabel, color = Ink, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -570,13 +570,13 @@ private fun AvailableCard(
             Pressable(onClick = onInstall) {
                 Box(
                     modifier = Modifier
-                        .glassSurface(RoundedCornerShape(50), tint = BitCyan.copy(alpha = 0.22f))
+                        .glassSurface(RoundedCornerShape(50), tint = BitCyan.copy(alpha = 0.92f))
                         .padding(horizontal = 16.dp, vertical = 9.dp)
                 ) {
                     if (installing) {
-                        CircularProgressIndicator(color = BitCyan, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                        CircularProgressIndicator(color = Ink, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                     } else {
-                        Text(updateLabel, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        Text(updateLabel, color = Ink, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

@@ -61,40 +61,17 @@ import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.SmoothCornerShape
 
+// Neutral placeholder gradients for posters that have not loaded yet. They used
+// to carry the brand colours, which made a slow or failed poster stand out as a
+// blue or violet card against the monochrome UI.
 private val PosterGradients = listOf(
-    listOf(Color(0xFF2B3A67), Color(0xFF5B8CFF)),
-    listOf(Color(0xFF1E3A3A), Color(0xFF22D3EE)),
-    listOf(Color(0xFF3A2450), Color(0xFFA78BFA)),
-    listOf(Color(0xFF50233A), Color(0xFFFF4D8D)),
-    listOf(Color(0xFF243B55), Color(0xFF3E7CB1)),
-    listOf(Color(0xFF41285B), Color(0xFF8E6BE0))
+    listOf(Color(0xFF1A1D26), Color(0xFF2A2E3A)),
+    listOf(Color(0xFF14161C), Color(0xFF23262F)),
+    listOf(Color(0xFF1E2129), Color(0xFF31353F)),
+    listOf(Color(0xFF171A21), Color(0xFF272B34)),
+    listOf(Color(0xFF20232B), Color(0xFF343844)),
+    listOf(Color(0xFF181B22), Color(0xFF282C36))
 )
-
-@Composable
-fun GradientButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Pressable(
-        onClick = onClick,
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(BitBlue, BitCyan)))
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                color = Ink,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
 
 /**
  * The primary call to action as a liquid-glass pill: a translucent, tinted
@@ -105,7 +82,7 @@ fun GradientButton(
 fun GlassButton(
     text: String,
     modifier: Modifier = Modifier,
-    tint: Color = BitCyan.copy(alpha = 0.30f),
+    tint: Color = Color.White.copy(alpha = 0.92f),
     busy: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -119,14 +96,14 @@ fun GlassButton(
         ) {
             if (busy) {
                 CircularProgressIndicator(
-                    color = Color.White,
+                    color = Ink,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(18.dp)
                 )
             } else {
                 Text(
                     text = text,
-                    color = Color.White,
+                    color = Ink,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -143,9 +120,7 @@ fun GhostButton(
 ) {
     Pressable(
         onClick = onClick,
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(InkSurfaceVariant)
+        modifier = modifier.glassSurface(RoundedCornerShape(50), tint = InkSurfaceVariant)
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
