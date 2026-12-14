@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import com.bitstream.app.engine.CrashLog
 import com.bitstream.app.engine.LogcatReader
 import com.bitstream.app.ui.components.BackPill
 import com.bitstream.app.ui.components.ConfirmDialog
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
@@ -82,7 +82,7 @@ fun LogsScreen(onBack: () -> Unit) {
     }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        NoticeBus.show(message)
     }
 
     fun copyText(text: String) {

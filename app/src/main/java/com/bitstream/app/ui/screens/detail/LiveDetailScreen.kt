@@ -1,7 +1,6 @@
 package com.bitstream.app.ui.screens.detail
 
 import androidx.compose.animation.animateColorAsState
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -79,6 +78,7 @@ import com.bitstream.app.ui.components.PickerRow
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.FitTitle
 import com.bitstream.app.ui.components.Haptic
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.rememberHaptics
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.components.SectionHeader
@@ -549,11 +549,11 @@ fun LiveDetailScreen(
                             if (watched) {
                                 haptics.play(Haptic.ToggleOff)
                                 EpisodeProgressStore.clearEpisode(context, key)
-                                Toast.makeText(context, s.extra.markedUnwatched, Toast.LENGTH_SHORT).show()
+                                NoticeBus.show(s.extra.markedUnwatched)
                             } else {
                                 haptics.play(Haptic.ToggleOn)
                                 EpisodeProgressStore.markWatched(context, key)
-                                Toast.makeText(context, s.extra.markedWatched, Toast.LENGTH_SHORT).show()
+                                NoticeBus.show(s.extra.markedWatched)
                             }
                         }
                     )

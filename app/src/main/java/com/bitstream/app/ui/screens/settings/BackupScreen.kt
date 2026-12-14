@@ -1,7 +1,6 @@
 package com.bitstream.app.ui.screens.settings
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.BackupManager
 import com.bitstream.app.ui.components.BackPill
 import com.bitstream.app.ui.components.ConfirmDialog
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.findActivity
 import com.bitstream.app.ui.i18n.LocalStrings
@@ -46,7 +46,7 @@ fun BackupScreen(onBack: () -> Unit) {
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        NoticeBus.show(message)
     }
 
     val exportLauncher = rememberLauncherForActivityResult(

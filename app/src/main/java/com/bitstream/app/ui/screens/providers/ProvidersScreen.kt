@@ -1,6 +1,5 @@
 package com.bitstream.app.ui.screens.providers
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +57,7 @@ import com.bitstream.app.ui.components.GlassDialogActions
 import com.bitstream.app.ui.components.GlassDialogButton
 import com.bitstream.app.ui.components.GlassDialogField
 import com.bitstream.app.ui.components.GlassDialogTitle
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.SectionLabel
 import com.bitstream.app.ui.components.ShimmerProviderRows
@@ -138,7 +138,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
             runCatching { Engine.resyncAndWait(context) }
             version++
             reloading = false
-            Toast.makeText(context, s.extra.reloadDone, Toast.LENGTH_SHORT).show()
+            NoticeBus.show(s.extra.reloadDone)
         }
     }
 

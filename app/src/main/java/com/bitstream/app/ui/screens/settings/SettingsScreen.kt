@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -58,6 +57,7 @@ import com.bitstream.app.ui.components.GlassDialog
 import com.bitstream.app.ui.components.GlassDialogActions
 import com.bitstream.app.ui.components.GlassDialogButton
 import com.bitstream.app.ui.components.GlassDialogTitle
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.RowDivider
 import com.bitstream.app.ui.components.SettingsGroup
@@ -118,7 +118,7 @@ fun SettingsScreen(
     }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        NoticeBus.show(message)
     }
 
     fun openUrl(url: String) {

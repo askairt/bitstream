@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import com.bitstream.app.engine.CrashLog
 import com.bitstream.app.engine.DeviceInfo
 import com.bitstream.app.ui.components.BackPill
 import com.bitstream.app.ui.components.BitToggle
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
@@ -170,7 +170,7 @@ fun BugReportScreen(onBack: () -> Unit) {
             ActionPill(s.copy) {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("bug report", buildReport()))
-                Toast.makeText(context, s.done, Toast.LENGTH_SHORT).show()
+                NoticeBus.show(s.done)
             }
             ActionPill(s.btnShare) {
                 share(context, "Bitstream bug report", buildReport())

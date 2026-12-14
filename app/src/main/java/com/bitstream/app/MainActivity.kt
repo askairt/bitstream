@@ -276,11 +276,15 @@ class MainActivity : ComponentActivity() {
                                         .padding(horizontal = 20.dp, vertical = 14.dp),
                                     onSelect = { nav.selectTab(it) }
                                 )
+                            }
+                            // Transient feedback, the one place it is drawn for every
+                            // screen. Kept off the player, which owns the whole screen.
+                            if (nav.current !is Route.Play) {
                                 NoticeHost(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .navigationBarsPadding()
-                                        .padding(bottom = 96.dp)
+                                        .padding(bottom = if (nav.hasOverlay) 28.dp else 96.dp)
                                 )
                             }
                         }
