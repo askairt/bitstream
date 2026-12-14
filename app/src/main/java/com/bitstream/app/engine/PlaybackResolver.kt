@@ -114,8 +114,7 @@ object PlaybackResolver {
             }
             flow.tryEmit(PlaybackEvent.Done)
             val session = Session(linksMap, subsMap, flow, Job().apply { complete() }, now)
-            sessions[key] = session
-            return session
+            return sessions.putIfAbsent(key, session) ?: session
         }
 
         val job = scope.launch {
@@ -159,7 +158,13 @@ object PlaybackResolver {
         }
 
         val session = Session(linksMap, subsMap, flow, job, now)
-        sessions[key] = session
+        val existing = sessions.putIfAbsent(key, session)
+        if (existing != null) {
+            // Two callers raced; keep the first session and drop this job so the
+            // resolution is not run twice.
+            job.cancel()
+            return existing
+        }
         return session
     }
 
