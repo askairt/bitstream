@@ -66,6 +66,7 @@ import com.bitstream.app.data.WatchlistStore
 import com.bitstream.app.engine.Engine
 import com.bitstream.app.engine.HomeFeedCache
 import com.bitstream.app.engine.HomeSection
+import com.bitstream.app.engine.ALL_PROVIDERS
 import com.bitstream.app.engine.LiveResult
 import com.bitstream.app.engine.ProviderPrefs
 import com.bitstream.app.engine.homeProviders
@@ -141,9 +142,8 @@ fun HomeScreen(
             InterfacePrefs.setHomeProvider(context, null)
         }
     }
-    val cachedFeed = remember(providerVersion) { HomeFeedCache.peek(context) ?: emptyList() }
     val feed by produceState<FeedState>(
-        if (cachedFeed.isNotEmpty()) FeedState.Ready(cachedFeed) else FeedState.Loading,
+        FeedState.Loading,
         engineState.providers,
         // Without this key, a sync that ends with zero providers left the state
         // at Loading forever and the retry button never appeared.
@@ -157,11 +157,16 @@ fun HomeScreen(
             refreshing = false
             return@produceState
         }
+        // Paint this provider's cache right away, and never keep the previous
+        // provider's feed on screen after a switch.
+        val key = selectedProvider ?: ALL_PROVIDERS
+        val cached = HomeFeedCache.get(context, key)?.first.orEmpty()
+        value = if (cached.isEmpty()) FeedState.Loading else FeedState.Ready(cached)
         val sections = runCatching {
-            // Show the cache instantly (above) and refresh when it is older than the
-            // TTL or the user asked to reload. The featured carousel is shuffled on
-            // every entry regardless, so Home still looks different each visit
-            // without hammering every provider on each tab switch.
+            // Refresh when the cache is older than the TTL or the user asked to
+            // reload. The featured carousel is shuffled on every entry regardless,
+            // so Home still looks different each visit without hammering every
+            // provider on each tab switch.
             loadHomeFeed(context, provider = selectedProvider, force = reload > 0)
         }.getOrDefault(emptyList())
         value = if (sections.isEmpty()) FeedState.Empty else FeedState.Ready(sections)
