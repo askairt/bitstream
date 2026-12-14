@@ -1,5 +1,6 @@
 package com.bitstream.app.ui.components
 
+import android.content.ContentResolver
 import android.content.Context
 import android.database.ContentObserver
 import android.os.Build
@@ -9,6 +10,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.bitstream.app.data.SettingsPrefs
@@ -69,17 +71,23 @@ class Haptics internal constructor(
     }
 
     private fun effectFor(haptic: Haptic): VibrationEffect? {
-        // Predefined effects only exist from API 29; below that a short one-shot.
+        // Predefined effects exist from API 29; below that a short one-shot.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val id = when (haptic) {
                 Haptic.Tick -> VibrationEffect.EFFECT_TICK
                 Haptic.Tap, Haptic.Select, Haptic.ToggleOn -> VibrationEffect.EFFECT_CLICK
                 Haptic.ToggleOff -> VibrationEffect.EFFECT_TICK
             }
-            val supported = runCatching { vibrator?.areEffectsSupported(id) }
-                .getOrNull()
-                ?.isNotEmpty() == true
-            return if (supported) VibrationEffect.createPredefined(id) else null
+            // areEffectsSupported only exists from API 30 and returns one status
+            // per requested id. On API 29 createPredefined is already valid, so
+            // skip the probe rather than letting a missing method kill the buzz.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val supported = runCatching { vibrator?.areEffectsSupported(id) }
+                    .getOrNull()
+                    ?.firstOrNull() == Vibrator.VIBRATION_EFFECT_SUPPORT_YES
+                if (!supported) return null
+            }
+            return VibrationEffect.createPredefined(id)
         }
         @Suppress("DEPRECATION")
         return VibrationEffect.createOneShot(
@@ -92,7 +100,30 @@ class Haptics internal constructor(
 @Composable
 fun rememberHaptics(): Haptics {
     val context = LocalContext.current
-    return remember(context) {
+    val resolver = context.contentResolver
+    val systemEnabled = remember(resolver) { AtomicBoolean(readSystemHaptics(resolver)) }
+
+    // The observer belongs to the composition that shows the control, so leaving
+    // a screen unregisters it. Registering without ever unregistering left one
+    // live observer (with its captured state) in the process-global resolver per
+    // control, growing across a session.
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                systemEnabled.set(readSystemHaptics(resolver))
+            }
+        }
+        runCatching {
+            resolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.HAPTIC_FEEDBACK_ENABLED),
+                false,
+                observer
+            )
+        }
+        onDispose { runCatching { resolver.unregisterContentObserver(observer) } }
+    }
+
+    return remember(context, resolver) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
                 ?.defaultVibrator
@@ -102,35 +133,17 @@ fun rememberHaptics(): Haptics {
         }?.takeIf { it.hasVibrator() }
         Haptics(
             vibrator = vibrator,
-            systemEnabled = systemHapticsWatcher(context),
+            systemEnabled = { systemEnabled.get() },
             appEnabled = { SettingsPrefs.haptics(context) }
         )
     }
 }
 
 /**
- * Reads the system "Touch feedback" switch once and then only when it changes,
- * rather than making a binder call on every tap. From API 33 the USAGE_TOUCH
- * attribute lets the platform apply the same preference itself.
+ * Reads the system "Touch feedback" switch, the same preference the OS uses.
+ * From API 33 the USAGE_TOUCH attribute lets the platform apply it itself, but
+ * the app also needs the value to decide whether to buzz at all.
  */
-private fun systemHapticsWatcher(context: Context): () -> Boolean {
-    val resolver = context.contentResolver
-    fun read(): Boolean = runCatching {
-        Settings.System.getInt(resolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
-    }.getOrDefault(true)
-
-    val enabled = AtomicBoolean(read())
-    val observer = object : ContentObserver(null) {
-        override fun onChange(selfChange: Boolean) {
-            enabled.set(read())
-        }
-    }
-    runCatching {
-        resolver.registerContentObserver(
-            Settings.System.getUriFor(Settings.System.HAPTIC_FEEDBACK_ENABLED),
-            false,
-            observer
-        )
-    }
-    return { enabled.get() }
-}
+private fun readSystemHaptics(resolver: ContentResolver): Boolean = runCatching {
+    Settings.System.getInt(resolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+}.getOrDefault(true)
