@@ -71,6 +71,7 @@ import com.bitstream.app.ui.components.remainingLabel
 import com.bitstream.app.ui.components.timeAgo
 import com.bitstream.app.ui.components.ProgressTrack
 import com.bitstream.app.ui.components.NoticeBus
+import com.bitstream.app.ui.components.SwipeToRemove
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.BitStringsExtra
@@ -208,27 +209,30 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(continueEntries, key = { _, e -> e.key }) { _, entry ->
-                        ContinueRow(
-                            entry = entry,
-                            extra = extra,
-                            onResume = {
-                                val api = entry.apiName
-                                val detail = entry.detailUrl
-                                if (entry.resolveData.isNullOrBlank() &&
-                                    !api.isNullOrBlank() && !detail.isNullOrBlank()
-                                ) {
-                                    onOpenLive(api, detail)
-                                } else {
-                                    onResumePlay(entry.toPlayRequest())
-                                }
-                            },
-                            onRemove = {
-                                WatchStore.remove(context, entry.key)
-                                NoticeBus.show(extra.removedFromContinue, extra.undo) {
-                                    WatchStore.save(context, entry)
-                                }
+                        val remove = {
+                            WatchStore.remove(context, entry.key)
+                            NoticeBus.show(extra.removedFromContinue, extra.undo) {
+                                WatchStore.save(context, entry)
                             }
-                        )
+                        }
+                        SwipeToRemove(onRemove = remove) {
+                            ContinueRow(
+                                entry = entry,
+                                extra = extra,
+                                onResume = {
+                                    val api = entry.apiName
+                                    val detail = entry.detailUrl
+                                    if (entry.resolveData.isNullOrBlank() &&
+                                        !api.isNullOrBlank() && !detail.isNullOrBlank()
+                                    ) {
+                                        onOpenLive(api, detail)
+                                    } else {
+                                        onResumePlay(entry.toPlayRequest())
+                                    }
+                                },
+                                onRemove = remove
+                            )
+                        }
                     }
                 }
             }
