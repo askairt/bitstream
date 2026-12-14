@@ -113,7 +113,12 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
         APIHolder.apis.toList().distinctBy { it.name }.sortedBy { it.name }
     }
     val installedPlugins = remember(version) { PluginManager.plugins.entries.toList() }
-    val enabledCount = apis.count { ProviderPrefs.isEnabled(it.name, context) }
+    // Built once per provider-set/version so typing in the filter does not read a
+    // preference set again for every provider on every keystroke.
+    val enabledSet = remember(apis, providerVersion) {
+        apis.filter { ProviderPrefs.isEnabled(it.name, context) }.map { it.name }.toSet()
+    }
+    val enabledCount = enabledSet.size
 
     val filteredApis = remember(apis, query, providerVersion) {
         val q = foldForSearch(query)
@@ -257,7 +262,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                     ProviderCard(
                         name = api.name,
                         url = site,
-                        enabled = ProviderPrefs.isEnabled(api.name, context)
+                        enabled = api.name in enabledSet
                     ) { on ->
                         ProviderPrefs.setEnabled(api.name, on, context)
                         HomeFeedCache.clear(context)
