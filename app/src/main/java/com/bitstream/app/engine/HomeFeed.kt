@@ -184,7 +184,7 @@ suspend fun loadHomeFeed(
     if (!force && cached != null && now - cached.second < HomeFeedCache.TTL_MS) {
         return@withContext cached.first
     }
-    val fresh = runCatching { fetchHomeFeed(provider) }.getOrDefault(emptyList())
+    val fresh = catchingCancellation { fetchHomeFeed(provider) }.getOrDefault(emptyList())
     if (fresh.isNotEmpty()) HomeFeedCache.put(context, key, fresh)
     fresh.ifEmpty { cached?.first ?: emptyList() }
 }

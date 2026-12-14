@@ -29,8 +29,8 @@ data class LiveResult(
  * only implement pagination, so we try that as a secondary fallback.
  */
 private suspend fun searchOne(api: MainAPI, query: String): List<SearchResponse> {
-    runCatching { api.search(query, 1)?.items }.getOrNull()?.let { return it }
-    runCatching { api.search(query) }.getOrNull()?.let { return it }
+    catchingCancellation { api.search(query, 1)?.items }.getOrNull()?.let { return it }
+    catchingCancellation { api.search(query) }.getOrNull()?.let { return it }
     return emptyList()
 }
 
@@ -42,6 +42,8 @@ suspend fun searchLive(query: String): List<LiveResult> = withContext(Dispatcher
             async {
                 val results = try {
                     searchOne(api, query)
+                } catch (c: kotlinx.coroutines.CancellationException) {
+                    throw c
                 } catch (t: Throwable) {
                     Engine.note("Search '${api.name}' error: ${t.message}")
                     emptyList()
