@@ -3,6 +3,47 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.14-1018
+
+### Added
+- Pull to refresh on Home and on a provider's category list.
+- A shared glass notice for in-app messages. Removing a title from Continue
+  watching or My list now offers Undo, and a Continue row can also be swiped
+  away.
+- Select mode on My list to remove several titles at once.
+- Download controls: pause, resume and retry a download, see the free space
+  left, and clear finished downloads in one tap.
+- Search in Settings to jump to a group instead of scrolling the whole page.
+- Search that ignores accents and punctuation, and remembers the last query
+  when you leave and return to the tab.
+- A preferred subtitle language, used before the device language when automatic
+  subtitles are on.
+- A one-time player gesture guide, and a long press on an episode in the picker
+  to mark it watched or unwatched.
+- Haptic feedback for taps, toggles and picker choices, with a switch in
+  Settings.
+- Softer, continuous corners on cards, dialogs and sheets, and a detail hero
+  tinted from the poster.
+
+### Fixed
+- Switching episodes no longer keeps the previous episode's side-loaded
+  subtitle, briefly reloads the old episode from the start, or keeps its quality
+  cap.
+- Embedded TTML subtitles survive the uppercase option.
+- Web subtitle search sends a correctly padded IMDb id.
+- Uninstalling a default provider now survives a restart instead of the
+  provider reinstalling itself.
+- Sources without an advertised quality no longer sort above real low
+  resolutions.
+- The Home hero keeps rotating after a swipe.
+- Pull to refresh on a category page can no longer leave a spinner stuck
+  forever.
+- Home no longer shows the previous provider's feed after switching provider.
+- A search that is only spaces no longer runs.
+- The Library no longer reads the download database on the main thread.
+- Backup import is validated before anything is written, and device-to-device
+  transfer no longer carries the OpenSubtitles key or network preferences.
+
 ## 2026.12.13-2005
 
 ### Fixed: repository import and provider links
