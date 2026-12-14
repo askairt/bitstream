@@ -8,6 +8,14 @@ object RecentSearches {
     private const val KEY = "queries"
     private const val MAX = 10
 
+    /**
+     * The query the Search tab was last showing. Kept in memory only, so
+     * switching tabs and coming back restores what the user typed instead of an
+     * empty field, without re-populating a search after a cold start.
+     */
+    @Volatile
+    var lastQuery: String = ""
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun all(ctx: Context): List<String> {

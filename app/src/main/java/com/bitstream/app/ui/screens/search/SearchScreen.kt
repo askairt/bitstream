@@ -75,7 +75,7 @@ fun SearchScreen(
 ) {
     val s = LocalStrings.current
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(RecentSearches.lastQuery) }
     var live by remember { mutableStateOf<List<LiveResult>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var recentVersion by remember { mutableStateOf(0) }
@@ -102,6 +102,7 @@ fun SearchScreen(
     LaunchedEffect(query) {
         selectedApi = null
         selectedType = null
+        RecentSearches.lastQuery = query
     }
     LaunchedEffect(live) {
         if (selectedApi != null && live.none { it.apiName == selectedApi }) selectedApi = null
