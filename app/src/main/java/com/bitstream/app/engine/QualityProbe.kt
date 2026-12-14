@@ -25,7 +25,9 @@ fun declaredQualityLabel(link: ExtractorLink): String? {
 
 /** Sort key for a source list: higher resolution first. Shared by both pickers. */
 fun linkHeight(link: ExtractorLink): Int {
-    if (link.quality > 0) return link.quality
+    // Extensions that do not set a quality get Qualities.Unknown (400), which is
+    // not a real height; letting it through ranked unknown links above real 360p.
+    if (link.quality > 0 && link.quality != Qualities.Unknown.value) return link.quality
     val label = declaredQualityLabel(link) ?: return 0
     if (label.equals("4K", ignoreCase = true)) return 2160
     return Regex("(\\d{3,4})").find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 0
