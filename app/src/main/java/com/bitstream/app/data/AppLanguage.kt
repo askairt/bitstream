@@ -2,6 +2,7 @@ package com.bitstream.app.data
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import java.util.Locale
 
 /**
@@ -75,7 +76,21 @@ object AppLanguage {
 
     /** Wrap an activity base context with the chosen locale, if one is set. */
     fun wrap(base: Context): Context {
-        val tag = tag(base) ?: return base
+        val tag = tag(base)
+        if (tag == null) {
+            // Returning to "System default" must also drop the global default set
+            // by an earlier choice, or formatting and lowercasing stay on the old
+            // language until the process restarts.
+            val config = base.resources.configuration
+            val system = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                config.locales[0]
+            } else {
+                @Suppress("DEPRECATION")
+                config.locale
+            }
+            if (system != null) Locale.setDefault(system)
+            return base
+        }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
