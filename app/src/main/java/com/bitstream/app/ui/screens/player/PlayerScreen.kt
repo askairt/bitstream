@@ -357,7 +357,9 @@ private fun speedLabel(speed: Float): String =
     if (speed == speed.toInt().toFloat()) "${speed.toInt()}x" else "${speed}x"
 
 /** media3 prefixes side-loaded subtitle ids with their index ("287:…"); strip it. */
-private fun stripSubtitleIndex(id: String): String = id.replaceFirst(Regex("^\\d+:"), "")
+private val SubtitleIndexPrefix = Regex("^\\d+:")
+
+private fun stripSubtitleIndex(id: String): String = id.replaceFirst(SubtitleIndexPrefix, "")
 
 private val SUBTITLE_FORMATS = setOf("srt", "vtt", "ass", "ssa", "ttml", "dfxp", "xml")
 
@@ -1557,12 +1559,14 @@ fun PlayerScreen(
     // screen's cue list. A remote/file key is accepted as-is even before media3
     // reports the track, so selecting a subtitle does not wait for the player to
     // finish preparing: the overlay can load and draw it right away.
-    val selectedSideSubtitleUrl = selectedSubtitleKey?.let { key ->
-        allSubtitleTracks.firstOrNull {
-            stripSubtitleIndex(it.url) == stripSubtitleIndex(key)
-        }?.url ?: stripSubtitleIndex(key).takeIf { raw ->
-            raw.startsWith("http://") || raw.startsWith("https://") ||
-                raw.startsWith("content://") || raw.startsWith("file://")
+    val selectedSideSubtitleUrl = remember(selectedSubtitleKey, allSubtitleTracks) {
+        selectedSubtitleKey?.let { key ->
+            allSubtitleTracks.firstOrNull {
+                stripSubtitleIndex(it.url) == stripSubtitleIndex(key)
+            }?.url ?: stripSubtitleIndex(key).takeIf { raw ->
+                raw.startsWith("http://") || raw.startsWith("https://") ||
+                    raw.startsWith("content://") || raw.startsWith("file://")
+            }
         }
     }
 
