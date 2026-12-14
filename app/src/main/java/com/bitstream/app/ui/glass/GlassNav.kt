@@ -2,12 +2,19 @@ package com.bitstream.app.ui.glass
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,16 +29,32 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.R
 import com.bitstream.app.ui.components.BitTab
@@ -46,8 +69,11 @@ import com.bitstream.app.ui.glass.effects.blur
 import com.bitstream.app.ui.glass.effects.lens
 import com.bitstream.app.ui.glass.effects.vibrancy
 import com.bitstream.app.ui.glass.highlight.Highlight
-import com.bitstream.app.ui.glass.isRenderEffectSupported
 import com.bitstream.app.ui.glass.shadow.Shadow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Remembers the app-content backdrop that glass surfaces sample behind them. */
 @Composable
@@ -59,24 +85,32 @@ fun Modifier.appBackdrop(backdrop: LayerBackdrop): Modifier =
 
 /** The glass tint is shared with every other glass surface (see GlassSurface.kt). */
 private val GlassIndicator = Color.White.copy(alpha = 0.16f)
+private val GlassPillRim = Color.White.copy(alpha = 0.22f)
 private val GlassSolidFallback = Color(0xF212141A)
 
 /**
  * The nav pill's glass, matched to BitChord's (and Echo's GlassEffectConfig,
  * which itself matches Apple): an 8dp blur, a lens of 24dp height and amount,
- * the backdrop sampled at a third, and a 0xFF121212 tint at 40%. The bar bends
- * the page behind it much less than a large blur would, and reads as glass from
- * the refraction and the rim rather than from the tint.
+ * the backdrop sampled at a third, and a 0xFF121212 tint at 40%.
  */
 private val GlassNavTint = Color(0xFF121212).copy(alpha = 0.40f)
 
+private val BarHeight = 66.dp
+private val PillHeight = 42.dp
+
 /**
- * Floating liquid-glass navigation pill.
+ * Floating liquid-glass navigation pill with a draggable selection.
  *
  * When RenderEffect is available (Android 12+) the bar draws a real blurred,
  * refracted sample of the page content behind it, with a directional glass rim
  * and a soft shadow (Kyant0/backdrop). On older devices it falls back to a
  * solid translucent surface so the labels stay legible.
+ *
+ * The selected tab's pill is a single overlay that moves with the selection.
+ * Tapping a tab springs it across, and a horizontal drag picks it up: it follows
+ * the finger, ticks with haptics as it crosses tab boundaries, and settles on the
+ * nearest tab when released. This is the behaviour of BitChord's nav bar, brought
+ * over to the five-tab layout here.
  */
 @Composable
 fun BitGlassNavigationBar(
@@ -92,37 +126,36 @@ fun BitGlassNavigationBar(
 ) {
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
-    // Process the sampled page at a third, exactly like BitChord: nine times
-    // fewer pixels through the colour matrix, the blur and the lens shader, and
-    // the blur hides the upscale. Pixel-sized effect params scale with it so the
-    // on-screen blur and lens stay the same.
-    val backdropScale = 0.33f
-    val blurPx = with(density) { 8.dp.toPx() } * backdropScale
-    val lensHeightPx = with(density) { 24.dp.toPx() } * backdropScale
-    val lensAmountPx = with(density) { 24.dp.toPx() } * backdropScale
+    val haptics = rememberHaptics()
+    val scope = rememberCoroutineScope()
+
+    val items = listOf(
+        Triple(BitTab.Home, homeLabel, R.drawable.ic_nav_home),
+        Triple(BitTab.Search, searchLabel, R.drawable.ic_nav_search),
+        Triple(BitTab.Library, libraryLabel, R.drawable.ic_nav_library),
+        Triple(BitTab.Sources, sourcesLabel, R.drawable.ic_nav_sources),
+        Triple(BitTab.Settings, settingsLabel, R.drawable.ic_nav_settings)
+    )
+    val tabCount = items.size
+    val activeIndex = items.indexOfFirst { it.first == active }.coerceAtLeast(0)
 
     val glassModifier = if (isRenderEffectSupported()) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                // Vibrancy keeps the blurred page colourful instead of grey mush,
-                // which is what makes the surface read as glass over posters.
                 vibrancy()
-                blur(blurPx)
-                // Refraction so the bar bends the content behind it. Depth and
-                // chromatic aberration add the liquid edge (Android 13+; the
-                // effect no-ops below that).
+                blur(with(density) { 8.dp.toPx() } * NavBackdropScale)
                 lens(
-                    refractionHeight = lensHeightPx,
-                    refractionAmount = lensAmountPx,
+                    refractionHeight = with(density) { 24.dp.toPx() } * NavBackdropScale,
+                    refractionAmount = with(density) { 24.dp.toPx() } * NavBackdropScale,
                     depthEffect = true,
                     chromaticAberration = true
                 )
             },
             highlight = { Highlight.Default },
             shadow = { Shadow.Default },
-            backdropScale = backdropScale,
+            backdropScale = NavBackdropScale,
             onDrawSurface = {
                 drawRect(color = GlassNavTint, size = size)
             }
@@ -133,28 +166,163 @@ fun BitGlassNavigationBar(
             .background(GlassSolidFallback)
     }
 
-    val items = listOf(
-        Triple(BitTab.Home, homeLabel, R.drawable.ic_nav_home),
-        Triple(BitTab.Search, searchLabel, R.drawable.ic_nav_search),
-        Triple(BitTab.Library, libraryLabel, R.drawable.ic_nav_library),
-        Triple(BitTab.Sources, sourcesLabel, R.drawable.ic_nav_sources),
-        Triple(BitTab.Settings, settingsLabel, R.drawable.ic_nav_settings)
+    // Geometry of each tab, measured in the bar's own coordinate space. The pill
+    // is placed from these, so it can sit behind the icons without taking part in
+    // the row's layout.
+    val centers = remember(tabCount) {
+        mutableStateListOf<Float>().apply { repeat(tabCount) { add(0f) } }
+    }
+    val widths = remember(tabCount) {
+        mutableStateListOf<Float>().apply { repeat(tabCount) { add(0f) } }
+    }
+    var barPos by remember { mutableStateOf(Offset.Zero) }
+    val measured = centers.all { it > 0f } && barPos != Offset.Zero
+
+    // Item centers are measured in window space; the pill and the drag live in the
+    // bar's own space, so shift by the bar's window position.
+    fun localCenter(index: Int): Float = centers.getOrElse(index) { 0f } - barPos.x
+
+    var centerPx by remember { mutableFloatStateOf(0f) }
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    var hovering by remember { mutableIntStateOf(activeIndex) }
+    var initialized by remember { mutableStateOf(false) }
+    var travelJob by remember { mutableStateOf<Job?>(null) }
+    val lift = remember { Animatable(0f) }
+
+    fun animateCenterTo(target: Float) {
+        travelJob?.cancel()
+        travelJob = scope.launch {
+            lift.animateTo(1f, spring(stiffness = Spring.StiffnessMedium))
+            animate(
+                centerPx,
+                target,
+                animationSpec = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) { value, _ -> centerPx = value }
+            lift.animateTo(0f, tween(180))
+        }
+    }
+
+    // Travel when the selection changes, or when a drag is released.
+    LaunchedEffect(activeIndex, measured, dragging, barPos) {
+        if (!measured || dragging) return@LaunchedEffect
+        val target = localCenter(activeIndex)
+        if (!initialized) {
+            centerPx = target
+            initialized = true
+            return@LaunchedEffect
+        }
+        if (abs(centerPx - target) < 0.5f) {
+            centerPx = target
+            return@LaunchedEffect
+        }
+        animateCenterTo(target)
+    }
+
+    fun nearestIndex(x: Float): Int {
+        var best = 0
+        var bestDistance = Float.MAX_VALUE
+        for (i in 0 until tabCount) {
+            val d = abs(localCenter(i) - x)
+            if (d < bestDistance) {
+                bestDistance = d
+                best = i
+            }
+        }
+        return best
+    }
+
+    val barHeightPx = with(density) { BarHeight.toPx() }
+    val pillHeightPx = with(density) { PillHeight.toPx() }
+    val pillWidth by animateFloatAsState(
+        targetValue = widths.getOrElse(if (dragging) hovering else activeIndex) { 0f },
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+        label = "navPillWidth"
     )
 
-    Box(modifier = modifier.then(glassModifier)) {
+    Box(
+        modifier = modifier
+            .then(glassModifier)
+            .onGloballyPositioned { barPos = it.positionInWindow() }
+            .pointerInput(tabCount, measured, activeIndex) {
+                if (!measured) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        travelJob?.cancel()
+                        dragging = true
+                        dragX = centerPx
+                        hovering = activeIndex
+                        scope.launch {
+                            lift.animateTo(1f, spring(stiffness = Spring.StiffnessMedium))
+                        }
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        val nearest = nearestIndex(centerPx)
+                        if (nearest != activeIndex) {
+                            // The caller flips `active`, which drives the travel.
+                            onSelect(items[nearest].first)
+                        } else {
+                            animateCenterTo(localCenter(activeIndex))
+                        }
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        animateCenterTo(localCenter(activeIndex))
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val left = localCenter(0)
+                        val right = localCenter(tabCount - 1)
+                        dragX = change.position.x.coerceIn(left, right)
+                        centerPx = dragX
+                        val nearest = nearestIndex(dragX)
+                        if (nearest != hovering) {
+                            hovering = nearest
+                            haptics.play(Haptic.Tick)
+                        }
+                    }
+                )
+            }
+    ) {
+        // The moving selection pill, behind the icons.
+        Box(
+            modifier = Modifier
+                .pillPlacement(
+                    center = { Offset(centerPx, barHeightPx / 2f) },
+                    size = { Size(pillWidth.coerceAtLeast(1f), pillHeightPx) }
+                )
+                .graphicsLayer {
+                    val lifted = lift.value
+                    scaleX = 1f + 0.06f * lifted
+                    scaleY = 1f + 0.10f * lifted
+                }
+                .shadow(6.dp, shape)
+                .clip(shape)
+                .background(GlassIndicator)
+                .border(1.dp, GlassPillRim, shape)
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp)
+                .height(BarHeight)
                 .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { (tab, label, icon) ->
+            items.forEachIndexed { index, (tab, label, icon) ->
                 GlassNavItem(
                     icon = icon,
                     label = label,
-                    selected = active == tab
+                    selected = active == tab,
+                    onMeasured = { centerX, width ->
+                        centers[index] = centerX
+                        widths[index] = width
+                    }
                 ) { onSelect(tab) }
             }
         }
@@ -162,15 +330,17 @@ fun BitGlassNavigationBar(
 }
 
 @Composable
-private fun GlassNavItem(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun GlassNavItem(
+    icon: Int,
+    label: String,
+    selected: Boolean,
+    onMeasured: (centerXInWindow: Float, width: Float) -> Unit,
+    onClick: () -> Unit
+) {
     val haptics = rememberHaptics()
     val color by animateColorAsState(
         targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
         label = "glassNavColor"
-    )
-    val bg by animateColorAsState(
-        targetValue = if (selected) GlassIndicator else Color.Transparent,
-        label = "glassNavBg"
     )
     val scale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.94f,
@@ -183,9 +353,15 @@ private fun GlassNavItem(icon: Int, label: String, selected: Boolean, onClick: (
     }) {
         Row(
             modifier = Modifier
+                .onGloballyPositioned { coords ->
+                    val position = coords.positionInWindow()
+                    onMeasured(
+                        position.x + coords.size.width / 2f,
+                        coords.size.width.toFloat()
+                    )
+                }
                 .scale(scale)
                 .clip(RoundedCornerShape(percent = 50))
-                .background(bg)
                 .padding(horizontal = if (selected) 15.dp else 13.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -214,3 +390,23 @@ private fun GlassNavItem(icon: Int, label: String, selected: Boolean, onClick: (
         }
     }
 }
+
+/** A third of the surface resolution, matched to BitChord. */
+private const val NavBackdropScale = 0.33f
+
+/**
+ * Places a pill-sized child centred on [center] at [size], inside a parent it
+ * matches the size of, so the pill can move and grow past that parent's edges
+ * without ever changing its measured size. Both read on layout, not composition.
+ */
+private fun Modifier.pillPlacement(center: () -> Offset, size: () -> Size): Modifier =
+    layout { measurable, constraints ->
+        val s = size()
+        val w = s.width.roundToInt().coerceAtLeast(1)
+        val h = s.height.roundToInt().coerceAtLeast(1)
+        val placeable = measurable.measure(Constraints.fixed(w, h))
+        layout(constraints.minWidth, constraints.minHeight) {
+            val c = center()
+            placeable.place((c.x - w / 2f).roundToInt(), (c.y - h / 2f).roundToInt())
+        }
+    }
