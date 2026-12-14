@@ -9,4 +9,10 @@
         <exclude domain="sharedpref" path="bitstream_opensubtitles.xml" />
         <exclude domain="sharedpref" path="bitstream_network.xml" />
     </cloud-backup>
+    <!-- Device-to-device transfer is allow-all by default, so the same secrets
+         must be excluded here too, not only from cloud backup. -->
+    <device-transfer>
+        <exclude domain="sharedpref" path="bitstream_opensubtitles.xml" />
+        <exclude domain="sharedpref" path="bitstream_network.xml" />
+    </device-transfer>
 </data-extraction-rules>
