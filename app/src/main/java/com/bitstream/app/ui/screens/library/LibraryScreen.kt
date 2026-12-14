@@ -1,5 +1,6 @@
 package com.bitstream.app.ui.screens.library
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -300,6 +301,9 @@ fun LibraryScreen(
                             row = row,
                             extra = extra,
                             speed = downloadSpeeds[row.url] ?: 0L,
+                            onPause = { OfflineStore.pause(context, row.url) },
+                            onResume = { OfflineStore.resume(context, row.url) },
+                            onRetry = { OfflineStore.retry(context, row.url) },
                             onRemove = { confirmRemoveDownload = row }
                         )
                     }
@@ -523,6 +527,9 @@ private fun DownloadRow(
     row: OfflineStore.DownloadRow,
     extra: BitStringsExtra,
     speed: Long,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onRetry: () -> Unit,
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
@@ -584,7 +591,43 @@ private fun DownloadRow(
             }
         }
         Spacer(Modifier.width(12.dp))
+        val actionIcon = when (row.state) {
+            Download.STATE_DOWNLOADING, Download.STATE_QUEUED -> R.drawable.ic_player_pause
+            Download.STATE_STOPPED -> R.drawable.ic_player_play
+            Download.STATE_FAILED -> R.drawable.ic_player_replay
+            else -> 0
+        }
+        if (actionIcon != 0) {
+            RowIconButton(actionIcon) {
+                when (row.state) {
+                    Download.STATE_STOPPED -> onResume()
+                    Download.STATE_FAILED -> onRetry()
+                    else -> onPause()
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         RemoveButton(onRemove)
+    }
+}
+
+/** A small circular icon action, matched to [RemoveButton] in the same row. */
+@Composable
+private fun RowIconButton(@DrawableRes icon: Int, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(50))
+            .background(InkSurfaceVariant)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = CloudMuted,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 

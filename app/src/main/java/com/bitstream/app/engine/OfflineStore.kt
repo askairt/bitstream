@@ -29,12 +29,20 @@ import java.util.concurrent.Executors
 object OfflineStore {
     const val DOWNLOAD_NOTIFICATION_ID = 0x1E9E
 
+    /**
+     * Application stop reason for a download paused from the Downloads tab.
+     * media3 only defines [Download.STOP_REASON_NONE]; the rest are the app's.
+     */
+    private const val STOP_REASON_PAUSED = 1
+
     @Volatile private var cacheInstance: SimpleCache? = null
     @Volatile private var managerInstance: DownloadManager? = null
     @Volatile private var cacheDataSourceFactory: CacheDataSource.Factory? = null
     @Volatile private var databaseInstance: StandaloneDatabaseProvider? = null
 
     private val lock = Any()
+
+    private val retryExecutor by lazy { Executors.newSingleThreadExecutor() }
 
     /** Cache directory lives in app storage so it is not pruned by "clear cache". */
     fun cacheDir(context: Context): File =
@@ -200,6 +208,35 @@ object OfflineStore {
             )
         }.isSuccess
         if (!started) runCatching { manager(context).removeDownload(cacheKey(url)) }
+    }
+
+    /** Pauses an in-flight download (DOWNLOADING / QUEUED). */
+    fun pause(context: Context, url: String) {
+        runCatching { manager(context).setStopReason(cacheKey(url), STOP_REASON_PAUSED) }
+    }
+
+    /** Resumes a download paused by [pause]. */
+    fun resume(context: Context, url: String) {
+        runCatching { manager(context).setStopReason(cacheKey(url), Download.STOP_REASON_NONE) }
+    }
+
+    /**
+     * Restarts a failed transfer, whose partial data is unusable, by re-adding
+     * its original request. The database work runs on a private thread so the
+     * caller stays off the main thread.
+     */
+    fun retry(context: Context, url: String) {
+        runCatching {
+            retryExecutor.execute {
+                runCatching {
+                    val mgr = manager(context)
+                    val request = mgr.downloadIndex.getDownload(cacheKey(url))?.request
+                        ?: return@runCatching
+                    runCatching { mgr.removeDownload(cacheKey(url)) }
+                    mgr.addDownload(request)
+                }
+            }
+        }
     }
 
     /** A finished or in-flight download row for the Downloads tab. */
