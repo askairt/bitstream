@@ -444,7 +444,10 @@ data class BitStringsExtra(
     val episodeLongPressHint: String = "Long-press an episode to mark it watched or unwatched.",
     val subtitleVariants: (Int) -> String = { n -> if (n == 1) "1 source" else "$n sources" },
     val haptics: String = "Haptic feedback",
-    val hapticsDesc: String = "A small vibration on taps, toggles and picker choices."
+    val hapticsDesc: String = "A small vibration on taps, toggles and picker choices.",
+    val removedFromContinue: String = "Removed from Continue watching",
+    val removedFromList: String = "Removed from My list",
+    val undo: String = "Undo"
 )
 
 val EnglishStrings = BitStrings(
@@ -880,7 +883,10 @@ val IndonesianStrings = BitStrings(
         episodeLongPressHint = "Tekan lama episode untuk menandai sudah atau belum ditonton.",
         subtitleVariants = { n -> "$n sumber" },
         haptics = "Getaran haptik",
-        hapticsDesc = "Getaran kecil saat menekan tombol, mengubah toggle, dan memilih opsi."
+        hapticsDesc = "Getaran kecil saat menekan tombol, mengubah toggle, dan memilih opsi.",
+        removedFromContinue = "Dihapus dari Lanjut tonton",
+        removedFromList = "Dihapus dari Daftar saya",
+        undo = "Urungkan"
     )
 )
 

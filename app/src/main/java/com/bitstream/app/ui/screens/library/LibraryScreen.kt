@@ -70,6 +70,7 @@ import com.bitstream.app.ui.components.SearchGlyph
 import com.bitstream.app.ui.components.remainingLabel
 import com.bitstream.app.ui.components.timeAgo
 import com.bitstream.app.ui.components.ProgressTrack
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.BitStringsExtra
@@ -221,7 +222,12 @@ fun LibraryScreen(
                                     onResumePlay(entry.toPlayRequest())
                                 }
                             },
-                            onRemove = { WatchStore.remove(context, entry.key) }
+                            onRemove = {
+                                WatchStore.remove(context, entry.key)
+                                NoticeBus.show(extra.removedFromContinue, extra.undo) {
+                                    WatchStore.save(context, entry)
+                                }
+                            }
                         )
                     }
                 }
@@ -254,7 +260,12 @@ fun LibraryScreen(
                                 index = i,
                                 extra = extra,
                                 onOpen = { entry.apiName?.let { onOpenLive(it, entry.url) } },
-                                onRemove = { WatchlistStore.remove(context, entry.key) }
+                                onRemove = {
+                                    WatchlistStore.remove(context, entry.key)
+                                    NoticeBus.show(extra.removedFromList, extra.undo) {
+                                        WatchlistStore.add(context, entry)
+                                    }
+                                }
                             )
                         }
                     }

@@ -38,6 +38,7 @@ import com.bitstream.app.data.OnboardingPrefs
 import com.bitstream.app.data.PlayRequest
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.ui.components.BitTab
+import com.bitstream.app.ui.components.NoticeHost
 import com.bitstream.app.ui.glass.BitGlassNavigationBar
 import com.bitstream.app.ui.glass.appBackdrop
 import com.bitstream.app.ui.glass.rememberAppBackdrop
@@ -274,6 +275,12 @@ class MainActivity : ComponentActivity() {
                                         .navigationBarsPadding()
                                         .padding(horizontal = 20.dp, vertical = 14.dp),
                                     onSelect = { nav.selectTab(it) }
+                                )
+                                NoticeHost(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .navigationBarsPadding()
+                                        .padding(bottom = 96.dp)
                                 )
                             }
                         }
