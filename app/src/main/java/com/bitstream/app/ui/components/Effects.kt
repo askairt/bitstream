@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -93,7 +94,10 @@ fun ShimmerBox(
     corner: Dp = 12.dp
 ) {
     val transition = rememberInfiniteTransition(label = "shimmer")
-    val x by transition.animateFloat(
+    // The animated value is read inside drawBehind, so the box redraws instead of
+    // recomposing on every frame. With dozens of placeholder boxes on screen that
+    // is the difference between a smooth and a stuttering first paint.
+    val x = transition.animateFloat(
         initialValue = -400f,
         targetValue = 1200f,
         animationSpec = infiniteRepeatable(
@@ -105,13 +109,16 @@ fun ShimmerBox(
     Box(
         modifier = modifier
             .clip(SmoothCornerShape(corner))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(InkSurface, InkSurfaceVariant, InkSurface),
-                    start = Offset(x - 400f, 0f),
-                    end = Offset(x, 0f)
+            .drawBehind {
+                val sweep = x.value
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(InkSurface, InkSurfaceVariant, InkSurface),
+                        start = Offset(sweep - 400f, 0f),
+                        end = Offset(sweep, 0f)
+                    )
                 )
-            )
+            }
     )
 }
 
