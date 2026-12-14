@@ -3,6 +3,44 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.14-2021
+
+### Added
+- Online subtitles now cover four providers instead of two: OpenSubtitles, SubDL
+  (sign in to fetch a free API key, or paste one), SubSource and subtitles.website.
+  Settings > Online subtitles is a card per provider with its own switch, status
+  and credentials, and the player's download sheet searches every enabled provider
+  at once, tagging each row with where it came from.
+- Ratings on the poster, CloudStream style: a small score pill in the top-right
+  corner, taken from the provider's score, with a Settings > Interface switch.
+- The nav bar folds away while scrolling down and returns on the way up.
+- The selected nav pill refracts the bar's own glass instead of a flat fill.
+- Long titles fade out at the trailing edge instead of a hard ellipsis.
+- The player header formats a series like CloudStream: Series "S1:E3" - Episode.
+- Onboarding: liquid-glass Back and Continue buttons, and a search field on the
+  provider step.
+- Settings > Interface has an Effects switch for the liquid glass, off by default
+  on low-end phones.
+
+### Changed
+- The app is written BitStream everywhere. The package and class names are
+  unchanged.
+- Sources are called Extensions now, and only the megarepo is pre-installed: the
+  second, hardcoded repository and the bundled StreamPlay extension are gone.
+- The dark theme pins every Material colour role and opts out of OEM force-dark,
+  so cards and their text keep their contrast on MIUI, ColorOS and One UI. Poster
+  placeholders are neutral, the detail hero folds the poster hue towards the dark
+  ink, and the primary button is a light glass pill with dark text.
+
+### Performance
+- The source picker is a lazy list and its rows no longer run the stepping
+  auto-size, so a long source list opens without the freeze.
+- On low-end phones the backdrop glass and the shimmer animation are skipped.
+
+### Fixed
+- Fixed a startup crash: the string table had grown past the dex 255 argument
+  limit, which ART rejected as a VerifyError in the i18n initialiser.
+
 ## 2026.12.14-1220
 
 ### Performance
