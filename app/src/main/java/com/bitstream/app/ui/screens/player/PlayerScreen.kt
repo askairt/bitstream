@@ -3039,15 +3039,22 @@ fun PlayerScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                // Best resolution first, so the list is easy to scan.
-                sourceLinks.sortedByDescending { linkHeight(it) }.forEach { link ->
+                // Rank and label the sources once per list change instead of on
+                // every recomposition; linkHeight and the quality label both run a
+                // regex, and the sort calls linkHeight many times.
+                val rankedSources = remember(sourceLinks) {
+                    sourceLinks
+                        .map { Triple(it, linkHeight(it), declaredQualityLabel(it)) }
+                        .sortedByDescending { it.second }
+                }
+                rankedSources.forEach { (link, _, quality) ->
                     val isCurrent = link.url == variant.url
                     val name = link.name.ifBlank { link.source.ifBlank { "Source" } }
                     PickerRow(
                         title = name,
                         subtitle = link.source.takeIf { it.isNotBlank() && !name.equals(it, true) },
                         selected = isCurrent,
-                        leading = { PickerBadge(declaredQualityLabel(link), accent = isCurrent) }
+                        leading = { PickerBadge(quality, accent = isCurrent) }
                     ) { if (!isCurrent) switchVariant(link) }
                     Spacer(Modifier.height(8.dp))
                 }
