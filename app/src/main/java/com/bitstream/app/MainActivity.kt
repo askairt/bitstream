@@ -11,7 +11,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -62,9 +61,6 @@ import com.bitstream.app.ui.screens.category.CategoryScreen
 import com.bitstream.app.ui.screens.home.HomeScreen
 import com.bitstream.app.ui.screens.library.LibraryScreen
 import com.bitstream.app.ui.screens.onboarding.OnboardingScreen
-import com.bitstream.app.ui.screens.player.MiniPlayer
-import com.bitstream.app.ui.screens.player.NowPlaying
-import com.bitstream.app.ui.screens.player.PlaybackController
 import com.bitstream.app.ui.screens.player.PlayerScreen
 import com.bitstream.app.ui.screens.providers.ProvidersScreen
 import com.bitstream.app.ui.screens.search.SearchScreen
@@ -147,19 +143,6 @@ class MainActivity : ComponentActivity() {
                             label = "navFold"
                         )
                         val foldDistancePx = with(LocalDensity.current) { 150.dp.toPx() }
-                        // Where the nav bar sits, so the mini player rides above it
-                        // and drops to the bottom when the bar folds away.
-                        val navBlockPx = with(LocalDensity.current) { 80.dp.toPx() }
-                        val nowPlaying = PlaybackController.nowPlaying
-                        // Kept for the exit animation: when the session stops, the
-                        // current value goes null, but the bar must still slide out
-                        // with its artwork and labels rather than blink away.
-                        var lastNowPlaying by remember { mutableStateOf<NowPlaying?>(null) }
-                        LaunchedEffect(nowPlaying) {
-                            if (nowPlaying != null) lastNowPlaying = nowPlaying
-                        }
-                        val miniPlaying = PlaybackController.isPlaying
-                        val miniBuffering = PlaybackController.isBuffering
                         BackHandler(enabled = nav.hasOverlay) { nav.back() }
 
                         val pendingDeepLink = deepLink.value
@@ -327,39 +310,6 @@ class MainActivity : ComponentActivity() {
                                     onSelect = { nav.selectTab(it) }
                                 )
                             }
-                            // Now-playing bar, riding above the nav and dropping to
-                            // the bottom when the nav folds. Hidden on the full-screen
-                            // player and on pushed overlay pages.
-                            val showMiniPlayer = !nav.hasOverlay &&
-                                nav.current !is Route.Play && nowPlaying != null
-                            AnimatedVisibility(
-                                visible = showMiniPlayer,
-                                enter = slideInVertically { it } + fadeIn(),
-                                exit = slideOutVertically { it } + fadeOut(),
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            ) {
-                                val playing = lastNowPlaying
-                                if (playing != null) {
-                                    MiniPlayer(
-                                        nowPlaying = playing,
-                                        isPlaying = miniPlaying,
-                                        isBuffering = miniBuffering,
-                                        progress = { PlaybackController.progress },
-                                        backdrop = appBackdrop,
-                                        onOpen = {
-                                            PlaybackController.currentRoute?.let { nav.push(it) }
-                                        },
-                                        onToggle = { PlaybackController.togglePlayPause() },
-                                        onClose = { PlaybackController.stop() },
-                                        modifier = Modifier
-                                            .graphicsLayer {
-                                                translationY = -(navBlockPx * (1f - foldFraction))
-                                            }
-                                            .navigationBarsPadding()
-                                            .padding(horizontal = 20.dp, vertical = 14.dp)
-                                    )
-                                }
-                            }
                             // Transient feedback, the one place it is drawn for every
                             // screen. Kept off the player, which owns the whole screen.
                             if (nav.current !is Route.Play) {
@@ -367,13 +317,7 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .navigationBarsPadding()
-                                        .padding(
-                                            bottom = when {
-                                                nav.hasOverlay -> 28.dp
-                                                showMiniPlayer -> 176.dp
-                                                else -> 96.dp
-                                            }
-                                        )
+                                        .padding(bottom = if (nav.hasOverlay) 28.dp else 96.dp)
                                 )
                             }
                         }

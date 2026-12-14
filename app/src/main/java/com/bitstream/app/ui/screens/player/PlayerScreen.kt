@@ -185,7 +185,6 @@ import com.bitstream.app.ui.i18n.BitStringsExtra
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.i18n.flagForLanguage
 import com.bitstream.app.ui.i18n.languageCodeLabel
-import com.bitstream.app.ui.navigation.Route
 import com.bitstream.app.ui.glass.GlassTint
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.theme.BitCyan
@@ -505,14 +504,6 @@ fun PlayerScreen(
     // Position to restore after the player is recreated (source switch), if any.
     var pendingSeekMs by remember { mutableStateOf<Long?>(null) }
 
-    // True when this screen is resuming the stream that is already in
-    // PlaybackController (the mini player reopening it) rather than starting a
-    // new one. Then the position is kept as is and the resume seek from
-    // WatchStore is skipped. Resolved once on mount.
-    val resumingSession = remember {
-        PlaybackController.hasSession && PlaybackController.currentRoute?.url == variant.url
-    }
-
     // Self-heal subtitles: when a stream was resumed without any attached
     // subtitles (e.g. Continue watching), resolve them from the provider and
     // attach them so the subtitle picker is populated.
@@ -692,90 +683,53 @@ fun PlayerScreen(
             .build()
     }
 
-    // The player is owned by PlaybackController, not by this screen, so leaving
-    // the player keeps playback running in the mini player. The first screen to
-    // need a player builds it; every later one reuses it and swaps the media item
-    // in the effect below.
     val exo = remember {
-        PlaybackController.obtain(context) {
-            ExoPlayer.Builder(context)
-                .setRenderersFactory(BoostRenderersFactory(context))
-                .setMediaSourceFactory(
-                    DefaultMediaSourceFactory(liveDataSourceFactory)
-                        .setSubtitleParserFactory(subtitleParserFactory)
-                )
-                .setLoadControl(
-                    DefaultLoadControl.Builder()
-                        .setBufferDurationsMs(
-                            bufferProfile[0],
-                            bufferProfile[1],
-                            bufferProfile[2],
-                            bufferProfile[3]
-                        )
-                        .build()
-                )
-                .setHandleAudioBecomingNoisy(true)
-                // Keep decoding with the screen off and hold audio focus like a media
-                // app, so playback continues instead of pausing when the display sleeps
-                // or another app briefly takes over the audio output.
-                .setWakeMode(C.WAKE_MODE_NETWORK)
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                        .build(),
-                    true
-                )
-                .setSeekBackIncrementMs(10_000)
-                .setSeekForwardIncrementMs(10_000)
-                .build()
-                .apply {
-                    setMediaItem(mediaItem)
-                    setPlaybackSpeed(SettingsPrefs.playbackSpeed(context))
-                    prepare()
-                    playWhenReady = true
-                }
-        }
+        ExoPlayer.Builder(context)
+            .setRenderersFactory(BoostRenderersFactory(context))
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(liveDataSourceFactory)
+                    .setSubtitleParserFactory(subtitleParserFactory)
+            )
+            .setLoadControl(
+                DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(
+                        bufferProfile[0],
+                        bufferProfile[1],
+                        bufferProfile[2],
+                        bufferProfile[3]
+                    )
+                    .build()
+            )
+            .setHandleAudioBecomingNoisy(true)
+            // Keep decoding with the screen off and hold audio focus like a media
+            // app, so playback continues instead of pausing when the display sleeps
+            // or another app briefly takes over the audio output.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                true
+            )
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(10_000)
+            .build()
+            .apply {
+                setMediaItem(mediaItem)
+                setPlaybackSpeed(SettingsPrefs.playbackSpeed(context))
+                prepare()
+                playWhenReady = true
+            }
     }
 
-    // What the mini player shows once this screen is gone. The lock-screen
-    // notification and media session are owned by PlaybackController too, so it
-    // keeps showing the title.
-    LaunchedEffect(headerTitle, posterUrl, variant.source) {
-        PlaybackController.updateNowPlaying(
-            NowPlaying(
-                title = headerTitle,
-                subtitle = variant.source?.takeIf { it.isNotBlank() },
-                posterUrl = posterUrl
-            )
-        )
+    // Lock-screen / notification controls. The platform session is claimed here
+    // so the media template and headset buttons drive this player.
+    val playbackNotification = remember(exo) {
+        PlaybackNotification(context, exo) { playingTitle }
     }
-
-    // Publish the live route so the mini player reopens the stream that is
-    // actually playing (current source, quality and episode), not the one the
-    // session started from.
-    LaunchedEffect(variant, currentData, currentSubtitles, episodeIdx) {
-        PlaybackController.updateRoute(
-            Route.Play(
-                title = title,
-                url = variant.url,
-                referer = variant.referer,
-                headers = variant.headers,
-                subtitles = currentSubtitles,
-                key = key,
-                posterUrl = posterUrl,
-                apiName = apiName,
-                source = variant.source,
-                type = variant.type,
-                resolveData = currentData,
-                detailUrl = detailUrl,
-                episodes = episodes,
-                episodeIndex = episodeIdx,
-                season = currentSubSeason,
-                episode = currentSubEpisode,
-                year = year
-            )
-        )
+    DisposableEffect(playbackNotification) {
+        onDispose { playbackNotification.release() }
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -806,11 +760,7 @@ fun PlayerScreen(
             val target = if (sameSource) {
                 exo.currentPosition.coerceAtLeast(0L)
             } else {
-                // A new stream starts at 0 unless something seeded a position. On a
-                // resume the player is left where it is; on a genuinely new stream
-                // the old position must not carry over.
-                val seek = pendingSeekMs
-                    ?: if (resumingSession) exo.currentPosition.coerceAtLeast(0L) else 0L
+                val seek = pendingSeekMs ?: exo.currentPosition.coerceAtLeast(0L)
                 pendingSeekMs = null
                 seek
             }
@@ -1327,9 +1277,6 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(exo) {
-        // Resuming the mini player's stream: it is already at the right position,
-        // so neither the seeded seek nor the WatchStore restore applies.
-        if (resumingSession) return@LaunchedEffect
         val pending = pendingSeekMs
         if (pending != null) {
             pendingSeekMs = null
@@ -1363,6 +1310,7 @@ fun PlayerScreen(
         while (true) {
             val playing = exo.isPlaying
             isPlaying = playing
+            playbackNotification.sync(playing, exo.currentPosition.coerceAtLeast(0L))
             delay(400)
         }
     }
@@ -1905,9 +1853,7 @@ fun PlayerScreen(
     DisposableEffect(exo) {
         onDispose {
             persistProgressNow()
-            // The player is not released here: PlaybackController owns it so
-            // playback continues in the mini player. It is released from the mini
-            // player's close action (PlaybackController.stop()).
+            exo.release()
         }
     }
 
@@ -2064,10 +2010,6 @@ fun PlayerScreen(
                     view.resizeMode = ASPECT_MODES[aspectIndex]
                 }
             },
-            // Detach from the shared player when this screen goes away, so the
-            // disposed view stops holding a reference to it (the player lives on
-            // in PlaybackController for the mini player).
-            onRelease = { view -> view.player = null },
             modifier = Modifier.fillMaxSize()
         )
 
