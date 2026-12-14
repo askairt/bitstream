@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.InterfacePrefs
+import com.bitstream.app.ui.glass.GlassPolicy
 import com.bitstream.app.ui.components.BackPill
 import com.bitstream.app.ui.components.RowDivider
 import com.bitstream.app.ui.components.SettingsGroup
@@ -47,6 +48,7 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
 
     var posterSize by remember { mutableIntStateOf(InterfacePrefs.posterSize(context)) }
+    var glassEffects by remember { mutableStateOf(GlassPolicy.effectsEnabled(context)) }
     var showTitle by remember { mutableStateOf(InterfacePrefs.showPosterTitle(context)) }
     var showProvider by remember { mutableStateOf(InterfacePrefs.showPosterProvider(context)) }
     var heroRotate by remember { mutableStateOf(InterfacePrefs.heroAutoRotate(context)) }
@@ -83,6 +85,14 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
         Text(s.extra.interfaceDesc, style = MaterialTheme.typography.bodyMedium, color = CloudMuted)
 
         Spacer(Modifier.height(22.dp))
+        SettingsGroup(s.extra.sectionEffects) {
+            ToggleRow(s.extra.glassEffects, s.extra.glassEffectsDesc, glassEffects) { on ->
+                glassEffects = on
+                InterfacePrefs.setEffectsMode(context, if (on) 1 else 2)
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
         SettingsGroup(s.extra.sectionPosters) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(

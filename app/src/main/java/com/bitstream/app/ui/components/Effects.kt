@@ -31,8 +31,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.bitstream.app.data.InterfacePrefs
+import com.bitstream.app.ui.glass.GlassPolicy
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.SmoothCornerShape
@@ -87,12 +90,22 @@ fun Pressable(
     }
 }
 
-/** Animated shimmer placeholder. */
+/** Animated shimmer placeholder, or a flat block when effects are reduced. */
 @Composable
 fun ShimmerBox(
     modifier: Modifier = Modifier,
     corner: Dp = 12.dp
 ) {
+    val context = LocalContext.current
+    val animate = remember(InterfacePrefs.revision) { GlassPolicy.effectsEnabled(context) }
+    if (!animate) {
+        Box(
+            modifier = modifier
+                .clip(SmoothCornerShape(corner))
+                .background(InkSurfaceVariant)
+        )
+        return
+    }
     val transition = rememberInfiniteTransition(label = "shimmer")
     // The animated value is read inside drawBehind, so the box redraws instead of
     // recomposing on every frame. With dozens of placeholder boxes on screen that

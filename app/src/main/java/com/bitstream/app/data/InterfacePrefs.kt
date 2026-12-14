@@ -26,6 +26,7 @@ object InterfacePrefs {
     private const val KEY_PLAYER_TOOL_RAIL = "player_show_tool_rail"
     private const val KEY_PLAYER_PROGRESS = "player_show_progress"
     private const val KEY_PLAYER_CHIPS = "player_show_chips"
+    private const val KEY_EFFECTS = "effects_mode"
 
     /** Minimum poster width in dp, from compact to large. */
     val POSTER_SIZES_DP = listOf(84, 96, 112)
@@ -149,6 +150,17 @@ object InterfacePrefs {
 
     fun setPlayerShowChips(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_PLAYER_CHIPS, value).apply()
+        revisionState.intValue++
+    }
+
+    /**
+     * Liquid-glass effects: 0 auto (on unless the device is low-end), 1 forced on,
+     * 2 forced off. The default follows the device instead of the user.
+     */
+    fun effectsMode(ctx: Context): Int = prefs(ctx).getInt(KEY_EFFECTS, 0).coerceIn(0, 2)
+
+    fun setEffectsMode(ctx: Context, value: Int) {
+        prefs(ctx).edit().putInt(KEY_EFFECTS, value.coerceIn(0, 2)).apply()
         revisionState.intValue++
     }
 

@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.bitstream.app.data.InterfacePrefs
 import com.bitstream.app.ui.glass.effects.blur
 import com.bitstream.app.ui.glass.highlight.Highlight
 import com.bitstream.app.ui.glass.shadow.Shadow
@@ -71,7 +74,11 @@ fun GlassSurface(
     elevation: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val surface = if (backdrop != null && isRenderEffectSupported()) {
+    val context = LocalContext.current
+    val glassOn = remember(backdrop, InterfacePrefs.revision) {
+        backdrop != null && GlassPolicy.effectsEnabled(context)
+    }
+    val surface = if (backdrop != null && glassOn) {
         val density = LocalDensity.current
         // The layer is recorded downscaled, so the blur radius is scaled to match.
         val blurPx = with(density) { blurRadius.toPx() * backdropScale }

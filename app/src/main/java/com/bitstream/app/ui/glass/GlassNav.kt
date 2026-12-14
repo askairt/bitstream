@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.R
+import com.bitstream.app.data.InterfacePrefs
 import com.bitstream.app.ui.glass.Backdrop
 import com.bitstream.app.ui.components.BitTab
 import com.bitstream.app.ui.components.Haptic
@@ -132,6 +134,7 @@ fun BitGlassNavigationBar(
 ) {
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
+    val context = LocalContext.current
     val haptics = rememberHaptics()
     // The bar exports its glass here so the selection pill can sample and refract
     // it, instead of the pill being a flat translucent fill over the glass.
@@ -150,7 +153,9 @@ fun BitGlassNavigationBar(
     val tabCount = items.size
     val activeIndex = items.indexOfFirst { it.first == active }.coerceAtLeast(0)
 
-    val glassSupported = isRenderEffectSupported()
+    val glassSupported = remember(InterfacePrefs.revision) {
+        GlassPolicy.effectsEnabled(context)
+    }
     val glassModifier = if (glassSupported) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
