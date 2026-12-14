@@ -77,26 +77,41 @@ fun CategoryScreen(
     // Pull-to-refresh restarts pagination from page one.
     var reload by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
+    // Bumped on every reset so a cancelled in-flight page cannot clear the flag
+    // that the new load owns, or overwrite the fresh list.
+    var generation by remember { mutableIntStateOf(0) }
     val gridState = rememberLazyGridState()
+
+    suspend fun loadPage(gen: Int) {
+        try {
+            val nextPage = page + 1
+            val (more, hasMore) = loadSectionPage(apiName, requestIndex, sourceName, nextPage)
+            if (gen != generation) return
+            if (more.isNotEmpty()) {
+                items = (items + more).distinctBy { it.apiName + "|" + it.url }
+                page = nextPage
+            }
+            hasNext = hasMore && more.isNotEmpty()
+        } finally {
+            // A superseded load must not clear the new load's loading flag.
+            if (gen == generation) loading = false
+        }
+    }
 
     suspend fun loadNext() {
         if (loading || !hasNext) return
         loading = true
-        val nextPage = page + 1
-        val (more, hasMore) = loadSectionPage(apiName, requestIndex, sourceName, nextPage)
-        if (more.isNotEmpty()) {
-            items = (items + more).distinctBy { it.apiName + "|" + it.url }
-            page = nextPage
-        }
-        hasNext = hasMore && more.isNotEmpty()
-        loading = false
+        loadPage(generation)
     }
 
     LaunchedEffect(apiName, requestIndex, sourceName, reload) {
+        generation++
+        val gen = generation
         items = emptyList()
         page = 0
         hasNext = true
-        loadNext()
+        loading = true
+        loadPage(gen)
         refreshing = false
     }
 
