@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,9 +46,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitstream.app.R
+import com.bitstream.app.engine.AudioEnvelope
+import com.bitstream.app.engine.SubtitleAutoSync
 import com.bitstream.app.engine.SubtitleCue
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.i18n.BitStrings
 import com.bitstream.app.ui.i18n.LocalStrings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
@@ -96,6 +103,7 @@ fun SubtitleSyncDialog(
                 modifier = Modifier.weight(1f)
             )
             DelayPanel(
+                cues = cues,
                 offsetMs = offsetMs,
                 onOffsetChange = onOffsetChange,
                 onApply = onApply,
@@ -188,6 +196,7 @@ private fun CueList(
 
 @Composable
 private fun DelayPanel(
+    cues: List<SubtitleCue>,
     offsetMs: Long,
     onOffsetChange: (Long) -> Unit,
     onApply: () -> Unit,
@@ -237,6 +246,9 @@ private fun DelayPanel(
             SyncIconButton(R.drawable.ic_sync_right) { onOffsetChange(offsetMs + 1000) }
         }
 
+        Spacer(Modifier.height(14.dp))
+        AutoSyncButton(cues = cues, s = s, onOffsetChange = onOffsetChange)
+
         Spacer(Modifier.weight(1f))
 
         // Equal-width actions, primary first.
@@ -247,6 +259,86 @@ private fun DelayPanel(
             PrimaryButton(s.extra.applyBtn, Modifier.weight(1f), onClick = onApply)
             GhostButton(s.reset, Modifier.weight(1f), onClick = onReset)
             GhostButton(s.cancel, Modifier.weight(1f), onClick = onCancel)
+        }
+    }
+}
+
+/**
+ * Runs the audio-envelope auto sync for the current cues and, on a confident
+ * match, puts the suggested delay into the field. It never applies on its own;
+ * the user still presses Apply.
+ */
+@Composable
+private fun AutoSyncButton(
+    cues: List<SubtitleCue>,
+    s: BitStrings,
+    onOffsetChange: (Long) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var syncing by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Pressable(
+            onClick = {
+                if (syncing || cues.isEmpty()) return@Pressable
+                scope.launch {
+                    syncing = true
+                    note = null
+                    val snapshot = AudioEnvelope.snapshot()
+                    val result = withContext(Dispatchers.Default) {
+                        snapshot?.let {
+                            SubtitleAutoSync.estimate(it.levels, it.binMs, it.baseMediaMs, cues)
+                        }
+                    }
+                    syncing = false
+                    note = when {
+                        result == null -> s.extra.autoSyncNoData to false
+                        result.confidence >= SubtitleAutoSync.MIN_CONFIDENCE -> {
+                            onOffsetChange(result.offsetMs)
+                            s.extra.autoSyncApplied(result.offsetMs) to true
+                        }
+                        else -> s.extra.autoSyncWeak to false
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(SmoothCornerShape(12.dp))
+                    .background(InkSurfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (syncing) {
+                    CircularProgressIndicator(
+                        color = BitCyan,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp)
+                    )
+                } else {
+                    Text(
+                        text = s.extra.autoSync,
+                        color = BitCyan,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        note?.let { (text, ok) ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = text,
+                color = if (ok) BitCyan else CloudMuted,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
