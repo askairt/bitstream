@@ -113,13 +113,14 @@ fun SearchScreen(
     val hasProviders = engineState.providers > 0 || providerNames().isNotEmpty()
 
     LaunchedEffect(query, hasProviders) {
-        if (query.length >= 2 && hasProviders) {
+        val trimmed = query.trim()
+        if (trimmed.length >= 2 && hasProviders) {
             loading = true
             delay(350)
-            live = searchLive(query)
+            live = searchLive(trimmed)
             loading = false
             if (live.isNotEmpty()) {
-                RecentSearches.add(context, query)
+                RecentSearches.add(context, trimmed)
                 recentVersion++
             }
         } else {
