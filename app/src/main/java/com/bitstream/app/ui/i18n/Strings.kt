@@ -457,7 +457,11 @@ data class BitStringsExtra(
     val gestureHintHorizontal: String = "Swipe left or right to seek",
     val gestureHintLongPress: String = "Hold to play faster",
     val gestureHintsGotIt: String = "Got it",
-    val settingsSearch: String = "Search settings"
+    val settingsSearch: String = "Search settings",
+    val selectItems: String = "Select",
+    val selectAll: String = "Select all",
+    val removeSelected: (Int) -> String = { n -> "Remove $n" },
+    val removeSelectedConfirm: String = "Remove the selected titles from your list?"
 )
 
 val EnglishStrings = BitStrings(
@@ -906,7 +910,11 @@ val IndonesianStrings = BitStrings(
         gestureHintHorizontal = "Geser kiri atau kanan untuk mencari",
         gestureHintLongPress = "Tahan untuk memutar lebih cepat",
         gestureHintsGotIt = "Mengerti",
-        settingsSearch = "Cari pengaturan"
+        settingsSearch = "Cari pengaturan",
+        selectItems = "Pilih",
+        selectAll = "Pilih semua",
+        removeSelected = { n -> "Hapus $n" },
+        removeSelectedConfirm = "Hapus judul terpilih dari daftar?"
     )
 )
 

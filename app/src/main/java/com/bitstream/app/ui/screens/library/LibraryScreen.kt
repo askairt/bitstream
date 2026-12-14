@@ -136,6 +136,14 @@ fun LibraryScreen(
     // between samples gives the live download speed.
     var downloads by remember { mutableStateOf(OfflineStore.listDownloads(context)) }
     var confirmRemoveDownload by remember { mutableStateOf<OfflineStore.DownloadRow?>(null) }
+    // Multi-select for the saved list: tap cards to pick, then remove together.
+    var selecting by remember { mutableStateOf(false) }
+    var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmRemoveSelected by remember { mutableStateOf(false) }
+    LaunchedEffect(tab) {
+        selecting = false
+        selectedKeys = emptySet()
+    }
     var downloadSpeeds by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     // Poll on every tab: the header count and the Downloads badge read this list,
     // and refreshing only on tab 2 left them stale while a download finished.
@@ -248,7 +256,27 @@ fun LibraryScreen(
                     onQueryChange = { listQuery = it },
                     sort = listSort,
                     onSortChange = { listSort = it },
-                    extra = extra
+                    extra = extra,
+                    selecting = selecting,
+                    selectedCount = selectedKeys.size,
+                    allSelected = visibleList.isNotEmpty() &&
+                        visibleList.all { it.key in selectedKeys },
+                    onSelect = { selecting = true },
+                    onToggleSelectAll = {
+                        selectedKeys = if (visibleList.isNotEmpty() &&
+                            visibleList.all { it.key in selectedKeys }
+                        ) {
+                            emptySet()
+                        } else {
+                            visibleList.map { it.key }.toSet()
+                        }
+                    },
+                    onRemoveSelected = { confirmRemoveSelected = true },
+                    onDone = {
+                        selecting = false
+                        selectedKeys = emptySet()
+                    },
+                    doneLabel = s.done
                 )
                 Spacer(Modifier.height(12.dp))
                 if (visibleList.isEmpty()) {
@@ -266,7 +294,19 @@ fun LibraryScreen(
                                 entry = entry,
                                 index = i,
                                 extra = extra,
-                                onOpen = { entry.apiName?.let { onOpenLive(it, entry.url) } },
+                                selecting = selecting,
+                                selected = entry.key in selectedKeys,
+                                onOpen = {
+                                    if (selecting) {
+                                        selectedKeys = if (entry.key in selectedKeys) {
+                                            selectedKeys - entry.key
+                                        } else {
+                                            selectedKeys + entry.key
+                                        }
+                                    } else {
+                                        entry.apiName?.let { onOpenLive(it, entry.url) }
+                                    }
+                                },
                                 onRemove = {
                                     WatchlistStore.remove(context, entry.key)
                                     NoticeBus.show(extra.removedFromList, extra.undo) {
@@ -327,6 +367,26 @@ fun LibraryScreen(
             onCancel = { confirmRemoveDownload = null }
         )
     }
+
+    if (confirmRemoveSelected) {
+        val chosen = listEntries.filter { it.key in selectedKeys }
+        ConfirmDialog(
+            title = extra.removeSelected(chosen.size),
+            message = extra.removeSelectedConfirm,
+            confirmLabel = extra.downloadsRemove,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                chosen.forEach { WatchlistStore.remove(context, it.key) }
+                selecting = false
+                selectedKeys = emptySet()
+                confirmRemoveSelected = false
+                NoticeBus.show(extra.removedFromList, extra.undo) {
+                    chosen.forEach { WatchlistStore.add(context, it) }
+                }
+            },
+            onCancel = { confirmRemoveSelected = false }
+        )
+    }
 }
 
 private fun downloadStateLabel(extra: BitStringsExtra, state: Int): String = when (state) {
@@ -381,7 +441,15 @@ private fun LibraryToolbar(
     onQueryChange: (String) -> Unit,
     sort: Int,
     onSortChange: (Int) -> Unit,
-    extra: BitStringsExtra
+    extra: BitStringsExtra,
+    selecting: Boolean,
+    selectedCount: Int,
+    allSelected: Boolean,
+    onSelect: () -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onRemoveSelected: () -> Unit,
+    onDone: () -> Unit,
+    doneLabel: String
 ) {
     val focusManager = LocalFocusManager.current
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
@@ -445,9 +513,18 @@ private fun LibraryToolbar(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SortChip(extra.librarySortRecent, sort == 0) { onSortChange(0) }
-            SortChip(extra.librarySortTitle, sort == 1) { onSortChange(1) }
-            SortChip(extra.librarySortWatched, sort == 2) { onSortChange(2) }
+            if (selecting) {
+                SortChip(extra.selectAll, allSelected) { onToggleSelectAll() }
+                SortChip(extra.removeSelected(selectedCount), selectedCount > 0) {
+                    if (selectedCount > 0) onRemoveSelected()
+                }
+                SortChip(doneLabel, false) { onDone() }
+            } else {
+                SortChip(extra.librarySortRecent, sort == 0) { onSortChange(0) }
+                SortChip(extra.librarySortTitle, sort == 1) { onSortChange(1) }
+                SortChip(extra.librarySortWatched, sort == 2) { onSortChange(2) }
+                SortChip(extra.selectItems, false) { onSelect() }
+            }
         }
     }
 }
@@ -757,6 +834,8 @@ private fun ListCard(
     entry: WatchlistEntry,
     index: Int,
     extra: BitStringsExtra,
+    selecting: Boolean,
+    selected: Boolean,
     onOpen: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -771,6 +850,14 @@ private fun ListCard(
                 posterUrl = entry.posterUrl,
                 index = index,
                 fillWidth = true
+            )
+        }
+        if (selecting && selected) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(SmoothCornerShape(18.dp))
+                    .background(BitCyan.copy(alpha = 0.18f))
             )
         }
         entry.type?.takeIf { it.isNotBlank() }?.let { type ->
@@ -789,7 +876,28 @@ private fun ListCard(
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
-        RemoveButton(onRemove, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+        if (selecting) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) BitCyan else Color(0x99000000)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selected) {
+                    Text(
+                        text = "✓",
+                        color = Ink,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        } else {
+            RemoveButton(onRemove, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+        }
     }
 }
 
