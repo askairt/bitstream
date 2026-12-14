@@ -161,7 +161,14 @@ fun LibraryScreen(
         var prevBytes = initial.associate { it.url to it.bytesDownloaded }
         var prevTime = System.currentTimeMillis()
         while (true) {
-            delay(1_000)
+            // Tick every second only while the Downloads tab is open or a transfer
+            // is live. Otherwise back off so an idle Library is not polled hard.
+            val busy = tab == 2 || downloads.any {
+                it.state == Download.STATE_DOWNLOADING ||
+                    it.state == Download.STATE_QUEUED ||
+                    it.state == Download.STATE_STOPPED
+            }
+            delay(if (busy) 1_000 else 5_000)
             val now = withContext(Dispatchers.IO) { OfflineStore.listDownloads(context) }
             val time = System.currentTimeMillis()
             if (tab == 2) {
