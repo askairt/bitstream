@@ -62,6 +62,7 @@ import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.SectionLabel
 import com.bitstream.app.ui.components.ShimmerProviderRows
 import com.bitstream.app.ui.components.BitToggle
+import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
@@ -113,18 +114,20 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     val enabledCount = apis.count { ProviderPrefs.isEnabled(it.name, context) }
 
     val filteredApis = remember(apis, query, providerVersion) {
-        if (query.isBlank()) apis
+        val q = foldForSearch(query)
+        if (q.isBlank()) apis
         else apis.filter {
-            it.name.contains(query, true) || it.mainUrl.contains(query, true)
+            foldForSearch(it.name).contains(q) || foldForSearch(it.mainUrl).contains(q)
         }
     }
     val filteredCatalog = remember(catalog, query) {
-        if (query.isBlank()) catalog
+        val q = foldForSearch(query)
+        if (q.isBlank()) catalog
         else catalog.filter {
-            it.name.contains(query, true) ||
-                it.internalName.contains(query, true) ||
-                (it.language ?: "").contains(query, true) ||
-                it.repoName.contains(query, true)
+            foldForSearch(it.name).contains(q) ||
+                foldForSearch(it.internalName).contains(q) ||
+                foldForSearch(it.language.orEmpty()).contains(q) ||
+                foldForSearch(it.repoName).contains(q)
         }
     }
 

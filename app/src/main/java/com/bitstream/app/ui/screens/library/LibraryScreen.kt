@@ -72,6 +72,7 @@ import com.bitstream.app.ui.components.timeAgo
 import com.bitstream.app.ui.components.ProgressTrack
 import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.SwipeToRemove
+import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.BitStringsExtra
@@ -114,12 +115,12 @@ fun LibraryScreen(
         WatchStore.all(context).associate { it.title.trim().lowercase() to it.updatedAt }
     }
     val visibleList = remember(listEntries, listQuery, listSort, watchUpdatedAt) {
-        val q = listQuery.trim()
+        val q = foldForSearch(listQuery)
         val filtered = if (q.isBlank()) {
             listEntries
         } else {
             listEntries.filter {
-                it.title.contains(q, true) || it.apiName.orEmpty().contains(q, true)
+                foldForSearch(it.title).contains(q) || foldForSearch(it.apiName.orEmpty()).contains(q)
             }
         }
         when (listSort) {
