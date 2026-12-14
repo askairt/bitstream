@@ -468,11 +468,7 @@ data class BitStringsExtra(
     val remove: String = "Remove",
     val downloadPause: String = "Pause",
     val downloadResume: String = "Resume",
-    val downloadRetry: String = "Retry",
-    val autoSync: String = "Auto sync",
-    val autoSyncNoData: String = "Not enough audio yet. Play a bit longer, then try again.",
-    val autoSyncWeak: String = "No clear match found. Adjust manually.",
-    val autoSyncApplied: (Long) -> String = { ms -> "Suggested offset $ms ms. Tap Apply." }
+    val downloadRetry: String = "Retry"
 )
 
 val EnglishStrings = BitStrings(
@@ -932,11 +928,7 @@ val IndonesianStrings = BitStrings(
         remove = "Hapus",
         downloadPause = "Jeda",
         downloadResume = "Lanjutkan",
-        downloadRetry = "Coba lagi",
-        autoSync = "Sinkron otomatis",
-        autoSyncNoData = "Audio belum cukup. Putar sebentar lagi, lalu coba.",
-        autoSyncWeak = "Tidak ada kecocokan yang jelas. Atur manual.",
-        autoSyncApplied = { ms -> "Saran offset $ms ms. Tekan Terapkan." }
+        downloadRetry = "Coba lagi"
     )
 )
 

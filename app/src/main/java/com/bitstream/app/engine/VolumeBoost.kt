@@ -157,12 +157,7 @@ class BoostRenderersFactory(context: Context) : DefaultRenderersFactory(context)
     ): AudioSink {
         return DefaultAudioSink.Builder(context)
             .setAudioProcessorChain(
-                DefaultAudioSink.DefaultAudioProcessorChain(
-                    // The envelope tap sits before the boost so it always reads the
-                    // source level, whatever the gain is set to.
-                    AudioEnvelope.audioProcessor,
-                    VolumeBoost.audioProcessor
-                )
+                DefaultAudioSink.DefaultAudioProcessorChain(VolumeBoost.audioProcessor)
             )
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

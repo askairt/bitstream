@@ -156,7 +156,6 @@ import com.bitstream.app.engine.SubtitleTitleState
 import com.bitstream.app.engine.SubtitleStyle
 import com.bitstream.app.engine.TmdbMeta
 import com.bitstream.app.engine.VolumeBoost
-import com.bitstream.app.engine.AudioEnvelope
 import com.bitstream.app.engine.WebSubtitles
 import com.bitstream.app.engine.SubtitleTrack
 import com.bitstream.app.engine.decodeHeaders
@@ -1258,27 +1257,9 @@ fun PlayerScreen(
             override fun onTracksChanged(tracks: Tracks) {
                 trackInfo = tracks
             }
-
-            // A fresh media item or a seek starts a new audio-envelope session, so
-            // the captured bins stay mapped to media time for auto subtitle sync.
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                AudioEnvelope.beginSession(exo.currentPosition)
-            }
-
-            override fun onPositionDiscontinuity(
-                oldPosition: Player.PositionInfo,
-                newPosition: Player.PositionInfo,
-                reason: Int
-            ) {
-                AudioEnvelope.beginSession(exo.currentPosition)
-            }
         }
         exo.addListener(listener)
-        AudioEnvelope.beginSession(exo.currentPosition)
-        onDispose {
-            exo.removeListener(listener)
-            AudioEnvelope.clear()
-        }
+        onDispose { exo.removeListener(listener) }
     }
 
     LaunchedEffect(exo) {
