@@ -32,6 +32,9 @@ class PlaybackNotification(
     private val player: Player,
     private val title: () -> CharSequence
 ) {
+    @Volatile
+    private var released = false
+
     private val session = MediaSession(context, CHANNEL_ID).apply {
         setCallback(object : MediaSession.Callback() {
             override fun onPlay() = player.play()
@@ -72,8 +75,9 @@ class PlaybackNotification(
             override fun onNotificationCancelled(notificationId: Int, dismissedByUser: Boolean) {
                 PlaybackService.stop(context)
                 // release() delivers this callback too, with dismissedByUser false.
-                // Pausing there hit the player while the screen was being torn down.
-                if (dismissedByUser) player.pause()
+                // Pausing there hit the player while the screen was being torn down;
+                // the released flag also covers a callback arriving after release.
+                if (!released && dismissedByUser) player.pause()
             }
         })
         .build()
@@ -107,6 +111,8 @@ class PlaybackNotification(
     }
 
     fun release() {
+        released = true
+        session.setCallback(null)
         manager.setPlayer(null)
         PlaybackService.stop(context)
         session.release()
