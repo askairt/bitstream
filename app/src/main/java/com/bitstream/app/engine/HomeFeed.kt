@@ -45,6 +45,10 @@ object HomeFeedCache {
 
     private val writeLock = Any()
 
+    // Memoized peek so returning to Home does not re-parse the whole feed blob.
+    @Volatile private var peekRaw: String? = null
+    @Volatile private var peekSections: List<HomeSection>? = null
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun readFeeds(ctx: Context): JSONObject? =
@@ -105,9 +109,14 @@ object HomeFeedCache {
 
     /** Any cached feed, for an instant first paint before the network responds. */
     fun peek(ctx: Context): List<HomeSection>? = synchronized(writeLock) {
-        val feeds = readFeeds(ctx) ?: return@synchronized null
+        val raw = prefs(ctx).getString(KEY_FEEDS, null) ?: return@synchronized null
+        if (raw == peekRaw) return@synchronized peekSections
+        val feeds = runCatching { JSONObject(raw) }.getOrNull() ?: return@synchronized null
         val obj = feeds.optJSONObject(ALL_PROVIDERS) ?: return@synchronized null
-        parseSections(obj.optJSONArray("sections")).ifEmpty { null }
+        val sections = parseSections(obj.optJSONArray("sections")).ifEmpty { null }
+        peekRaw = raw
+        peekSections = sections
+        sections
     }
 
     fun get(ctx: Context, key: String): Pair<List<HomeSection>, Long>? = synchronized(writeLock) {
@@ -141,6 +150,8 @@ object HomeFeedCache {
     fun clear(ctx: Context) {
         synchronized(writeLock) {
             prefs(ctx).edit().remove(KEY_FEEDS).apply()
+            peekRaw = null
+            peekSections = null
         }
     }
 }
