@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +39,7 @@ import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 @Composable
 fun InterfaceSettingsScreen(onBack: () -> Unit) {
@@ -240,7 +240,7 @@ private fun SizeChip(label: String, selected: Boolean, modifier: Modifier, onCli
             modifier = Modifier
                 .fillMaxWidth()
                 .glassSurface(
-                    RoundedCornerShape(14.dp),
+                    SmoothCornerShape(14.dp),
                     tint = if (selected) BitCyan.copy(alpha = 0.24f) else InkSurface
                 )
                 .padding(vertical = 12.dp),

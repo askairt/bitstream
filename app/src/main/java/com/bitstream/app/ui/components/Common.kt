@@ -51,6 +51,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 private val PosterGradients = listOf(
     listOf(Color(0xFF2B3A67), Color(0xFF5B8CFF)),
@@ -268,7 +269,7 @@ fun RemotePosterCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(
                     Brush.linearGradient(colors = colors, start = Offset.Zero, end = Offset.Infinite)
                 )

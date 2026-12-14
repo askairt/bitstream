@@ -51,6 +51,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.launch
 
 @Composable
@@ -217,7 +218,7 @@ private fun AppLogList(lines: List<AppLog.Line>, crash: String?) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(SmoothCornerShape(14.dp))
                         .background(Color(0x33FF5252))
                         .padding(12.dp)
                 ) {

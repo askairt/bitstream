@@ -41,6 +41,7 @@ import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkOutline
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /**
  * Shared building blocks for the settings-style screens.
@@ -170,7 +171,7 @@ fun SettingsGroup(title: String, content: @Composable () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(20.dp), tint = InkSurface)
+                .glassSurface(SmoothCornerShape(20.dp), tint = InkSurface)
         ) {
             content()
         }

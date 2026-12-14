@@ -189,6 +189,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.USER_AGENT
@@ -3248,7 +3249,7 @@ private fun SubtitleRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(SmoothCornerShape(14.dp))
                 .background(bg)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -3627,7 +3628,7 @@ private fun GestureHud(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(Color(0xB3000000))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -3927,7 +3928,7 @@ private fun SubtitleResultRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(14.dp), tint = InkSurfaceVariant.copy(alpha = 0.5f))
+                .glassSurface(SmoothCornerShape(14.dp), tint = InkSurfaceVariant.copy(alpha = 0.5f))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -3967,7 +3968,7 @@ private fun DownloadField(value: String, placeholder: String, onChange: (String)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(SmoothCornerShape(14.dp))
             .background(InkSurfaceVariant)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
@@ -4137,7 +4138,7 @@ private fun PlayerSubtitleOverlay(
         ) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(SmoothCornerShape(8.dp))
                     .background(
                         if (style.background) Color.Black.copy(alpha = 0.55f) else Color.Transparent
                     )

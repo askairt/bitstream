@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 private val DNS_LABELS = listOf(
     "Off", "Google", "Cloudflare", "AdGuard", "DNS.WATCH", "Quad9", "DNS.SB", "Canadian Shield"
@@ -109,7 +109,7 @@ fun NetworkSettingsScreen(onBack: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+                .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -168,7 +168,7 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(16.dp), tint = InkSurface)
+                .glassSurface(SmoothCornerShape(16.dp), tint = InkSurface)
                 .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -196,7 +196,7 @@ private fun TypeChip(label: String, selected: Boolean, modifier: Modifier, onCli
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(14.dp), tint = if (selected) BitCyan.copy(alpha = 0.24f) else InkSurface)
+                .glassSurface(SmoothCornerShape(14.dp), tint = if (selected) BitCyan.copy(alpha = 0.24f) else InkSurface)
                 .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -224,7 +224,7 @@ private fun LabeledField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(14.dp), tint = InkSurfaceVariant)
+                .glassSurface(SmoothCornerShape(14.dp), tint = InkSurfaceVariant)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             if (value.isEmpty()) {

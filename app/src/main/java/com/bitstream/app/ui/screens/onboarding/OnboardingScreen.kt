@@ -76,6 +76,7 @@ import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkOutline
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.plugins.PluginManager
 import kotlinx.coroutines.launch
@@ -480,7 +481,7 @@ private fun ProviderSetupRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(14.dp), tint = InkSurface)
+                .glassSurface(SmoothCornerShape(14.dp), tint = InkSurface)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -575,7 +576,7 @@ private fun LookStep() {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+                    .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
                     .padding(16.dp)
             ) {
                 Text(
@@ -615,7 +616,7 @@ private fun PosterSizePreview(selected: Int, onSelect: (Int) -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .glassSurface(
-                            RoundedCornerShape(16.dp),
+                            SmoothCornerShape(16.dp),
                             tint = if (isSelected) BitCyan.copy(alpha = 0.22f) else InkSurface
                         )
                         .padding(10.dp),
@@ -642,7 +643,7 @@ private fun PosterSizePreview(selected: Int, onSelect: (Int) -> Unit) {
                                             .background(
                                                 if (isSelected) BitCyan.copy(alpha = 0.5f)
                                                 else InkSurfaceVariant,
-                                                RoundedCornerShape(4.dp)
+                                                SmoothCornerShape(4.dp)
                                             )
                                             .height(34.dp)
                                     )
@@ -679,7 +680,7 @@ private fun SetupRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(14.dp), tint = InkSurface)
+                .glassSurface(SmoothCornerShape(14.dp), tint = InkSurface)
                 .padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

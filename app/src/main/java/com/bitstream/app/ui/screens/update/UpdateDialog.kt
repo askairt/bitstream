@@ -39,6 +39,7 @@ import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /**
  * In-app update prompt, styled to match the rest of Bitstream (Ink surfaces,
@@ -100,7 +101,7 @@ fun UpdateDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassSurface(RoundedCornerShape(18.dp), tint = Ink)
+                        .glassSurface(SmoothCornerShape(18.dp), tint = Ink)
                         .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

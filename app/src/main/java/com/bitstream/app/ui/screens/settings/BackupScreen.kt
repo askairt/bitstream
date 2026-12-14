@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
@@ -142,7 +142,7 @@ private fun BackupAction(title: String, subtitle: String, onClick: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurface)
                 .padding(16.dp)
         ) {

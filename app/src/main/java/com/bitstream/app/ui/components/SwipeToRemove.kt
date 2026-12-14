@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.ui.theme.BitMagenta
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -59,7 +59,7 @@ fun SwipeToRemove(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .onSizeChanged { widthPx = it.width }
     ) {
         // The action lives behind the content and is only uncovered by the slide.

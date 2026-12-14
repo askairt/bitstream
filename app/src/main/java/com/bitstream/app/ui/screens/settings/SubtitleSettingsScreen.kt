@@ -42,6 +42,7 @@ import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 @Composable
 fun SubtitleSettingsScreen(onBack: () -> Unit) {
@@ -123,7 +124,7 @@ private fun SubtitlePreview(style: SubtitleStyle) {
         modifier = Modifier
             .fillMaxWidth()
             .height(168.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(SmoothCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF232A40), Color(0xFF0B0D12)))),
         contentAlignment = Alignment.Center
     ) {
@@ -142,7 +143,7 @@ private fun SubtitlePreview(style: SubtitleStyle) {
             ),
             modifier = if (style.background) {
                 Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(SmoothCornerShape(6.dp))
                     .background(Color(0xB3000000))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             } else {

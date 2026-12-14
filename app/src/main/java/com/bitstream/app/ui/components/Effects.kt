@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /** Wraps content with a subtle press-scale micro-interaction. */
 @Composable
@@ -104,7 +104,7 @@ fun ShimmerBox(
     )
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(corner))
+            .clip(SmoothCornerShape(corner))
             .background(
                 Brush.linearGradient(
                     colors = listOf(InkSurface, InkSurfaceVariant, InkSurface),

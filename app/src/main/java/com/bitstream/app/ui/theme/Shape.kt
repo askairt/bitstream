@@ -1,13 +1,12 @@
 package com.bitstream.app.ui.theme
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 val BitShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(34.dp)
+    extraSmall = SmoothCornerShape(8.dp),
+    small = SmoothCornerShape(12.dp),
+    medium = SmoothCornerShape(18.dp),
+    large = SmoothCornerShape(26.dp),
+    extraLarge = SmoothCornerShape(34.dp)
 )

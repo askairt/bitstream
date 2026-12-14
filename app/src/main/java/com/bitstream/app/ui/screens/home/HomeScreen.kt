@@ -89,6 +89,7 @@ import com.bitstream.app.ui.theme.BitViolet
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -695,7 +696,7 @@ private fun HeroSlide(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(SmoothCornerShape(26.dp))
             .background(Ink)
     ) {
         if (!banner.isNullOrBlank()) {

@@ -42,6 +42,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 @Composable
 fun PlayerSettingsScreen(onBack: () -> Unit) {
@@ -206,7 +207,7 @@ private fun ToggleCard(title: String, desc: String?, checked: Boolean, onChange:
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(InkSurface)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -240,7 +241,7 @@ private fun SegmentedCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(InkSurface)
             .padding(16.dp)
     ) {

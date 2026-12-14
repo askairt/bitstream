@@ -53,6 +53,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.launch
 
 @Composable
@@ -189,7 +190,7 @@ fun OnlineSubtitlesScreen(onBack: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassSurface(RoundedCornerShape(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.16f))
+                        .glassSurface(SmoothCornerShape(14.dp), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.16f))
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(
@@ -223,7 +224,7 @@ private fun StatusCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+            .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -271,7 +272,7 @@ private fun LabeledField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(14.dp), tint = InkSurfaceVariant)
+                .glassSurface(SmoothCornerShape(14.dp), tint = InkSurfaceVariant)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             if (value.isEmpty()) {

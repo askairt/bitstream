@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -54,6 +53,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /**
  * CloudStream-style subtitle sync screen.
@@ -176,7 +176,7 @@ private fun CueList(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(5.dp)
-                                    .clip(RoundedCornerShape(2.dp))
+                                    .clip(SmoothCornerShape(2.dp))
                             )
                         }
                     }
@@ -262,7 +262,7 @@ private fun OffsetField(
     Box(
         modifier = modifier
             .height(44.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SmoothCornerShape(12.dp))
             .background(InkSurface),
         contentAlignment = Alignment.Center
     ) {
@@ -293,7 +293,7 @@ private fun SyncIconButton(icon: Int, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(SmoothCornerShape(12.dp))
                 .background(InkSurfaceVariant),
             contentAlignment = Alignment.Center
         ) {
@@ -314,7 +314,7 @@ private fun PrimaryButton(label: String, modifier: Modifier = Modifier, onClick:
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(SmoothCornerShape(12.dp))
                 .background(BitCyan),
             contentAlignment = Alignment.Center
         ) {
@@ -336,7 +336,7 @@ private fun GhostButton(label: String, modifier: Modifier = Modifier, onClick: (
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(SmoothCornerShape(12.dp))
                 .background(InkSurfaceVariant),
             contentAlignment = Alignment.Center
         ) {

@@ -51,6 +51,7 @@ import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /**
  * Fullscreen picker overlay (CloudStream style), shared by the player (source,
@@ -234,7 +235,7 @@ fun PickerRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(16.dp), tint = bg)
+                .glassSurface(SmoothCornerShape(16.dp), tint = bg)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -305,7 +306,7 @@ fun PickerBadge(text: String?, accent: Boolean) {
     Box(
         modifier = Modifier
             .width(52.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(SmoothCornerShape(11.dp))
             .background(bg)
             .padding(vertical = 9.dp),
         contentAlignment = Alignment.Center

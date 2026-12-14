@@ -71,6 +71,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.plugins.RepositoryManager
@@ -449,7 +450,7 @@ private fun ProviderCard(name: String, url: String, enabled: Boolean, onToggle: 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+            .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -479,7 +480,7 @@ private fun PluginCard(name: String, uninstallLabel: String, onUninstall: () -> 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+            .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -516,7 +517,7 @@ private fun AvailableCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+            .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -668,7 +669,7 @@ private fun EmptyNote(text: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(18.dp), tint = InkSurface)
+            .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -760,7 +761,7 @@ private fun SearchField(query: String, placeholder: String, onChange: (String) -
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(InkSurfaceVariant)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

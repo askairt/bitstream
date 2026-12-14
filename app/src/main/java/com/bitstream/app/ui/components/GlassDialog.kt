@@ -46,6 +46,7 @@ import com.bitstream.app.ui.theme.CloudFaint
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /**
  * A centered popup drawn on the app's liquid-glass surface (translucent tint,
@@ -95,7 +96,7 @@ fun GlassDialog(
             contentAlignment = Alignment.Center
         ) {
             GlassSurface(
-                shape = RoundedCornerShape(28.dp),
+                shape = SmoothCornerShape(28.dp),
                 elevation = 28.dp,
                 modifier = modifier
                     .padding(horizontal = 24.dp)
@@ -195,7 +196,7 @@ fun GlassDialogField(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(14.dp), tint = Ink)
+            .glassSurface(SmoothCornerShape(14.dp), tint = Ink)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         if (value.isEmpty()) {

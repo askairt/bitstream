@@ -66,6 +66,7 @@ import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.rememberPosterMinWidth
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.delay
 
 @Composable
@@ -337,7 +338,7 @@ private fun SearchBar(query: String, placeholder: String, onQueryChange: (String
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(InkSurfaceVariant)
             .padding(start = 16.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically

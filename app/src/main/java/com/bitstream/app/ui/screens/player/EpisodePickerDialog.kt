@@ -40,6 +40,7 @@ import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /**
  * Episode picker laid out left/right: the seasons sit in a fixed panel on the
@@ -139,7 +140,7 @@ private fun EpisodeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(16.dp), tint = bg)
+                .glassSurface(SmoothCornerShape(16.dp), tint = bg)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

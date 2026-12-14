@@ -87,6 +87,7 @@ import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.rememberPosterMinWidth
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.delay
 
 @Composable
@@ -387,7 +388,7 @@ private fun LibraryToolbar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurfaceVariant)
                 .padding(start = 16.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -556,7 +557,7 @@ private fun DownloadRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(InkSurface)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -662,7 +663,7 @@ private fun ContinueRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurface)
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -671,7 +672,7 @@ private fun ContinueRow(
                 modifier = Modifier
                     .width(72.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(SmoothCornerShape(14.dp))
                     .background(
                         Brush.linearGradient(
                             listOf(InkSurfaceVariant, BitBlue.copy(alpha = 0.35f))

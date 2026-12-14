@@ -92,6 +92,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.Actor
 import com.lagradost.cloudstream3.Episode
@@ -719,7 +720,7 @@ private fun EpisodeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurface)
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -728,7 +729,7 @@ private fun EpisodeRow(
                 modifier = Modifier
                     .width(120.dp)
                     .height(68.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(SmoothCornerShape(12.dp))
                     .background(InkSurfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -744,7 +745,7 @@ private fun EpisodeRow(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(SmoothCornerShape(6.dp))
                             .background(Color(0xCC000000))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
@@ -787,7 +788,7 @@ private fun EpisodeRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .clip(SmoothCornerShape(2.dp))
                             .background(Color(0x33FFFFFF))
                     ) {
                         Box(

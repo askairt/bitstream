@@ -45,6 +45,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.SmoothCornerShape
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onReplayOnboarding: () -> Unit) {
@@ -130,7 +131,7 @@ fun AboutScreen(onBack: () -> Unit, onReplayOnboarding: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurface)
                 .padding(16.dp)
         ) {
@@ -150,7 +151,7 @@ fun AboutScreen(onBack: () -> Unit, onReplayOnboarding: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurface)
                 .padding(16.dp)
         ) {
@@ -184,7 +185,7 @@ internal fun SupportCard(onSupport: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SmoothCornerShape(18.dp))
             .background(InkSurface)
             .padding(16.dp)
     ) {
@@ -226,7 +227,7 @@ internal fun DeveloperCard(onOpenProfile: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(SmoothCornerShape(18.dp))
                 .background(InkSurface)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
