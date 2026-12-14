@@ -46,8 +46,13 @@ class OffsetSubtitleParser(
         val text = runCatching { String(data, offset, length, Charsets.UTF_8) }.getOrNull() ?: return
         val parser = delegate ?: sniff(text).also { delegate = it } ?: return
 
-        // Uppercase rewriting can corrupt SSA header/style text.
-        val prepared = if (uppercase() && parser !is SsaParser) text.uppercase() else text
+        // Uppercase rewriting can corrupt SSA header/style text and the XML of a
+        // TTML document (tags and namespaces), so leave both untouched.
+        val prepared = if (uppercase() && parser !is SsaParser && parser !is TtmlParser) {
+            text.uppercase()
+        } else {
+            text
+        }
         val bytes = prepared.toByteArray(Charsets.UTF_8)
         val shiftUs = offsetMs() * 1000L
 
