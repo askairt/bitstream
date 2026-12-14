@@ -24,9 +24,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -100,6 +102,7 @@ private sealed interface FeedState {
     data class Ready(val sections: List<HomeSection>) : FeedState
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenLive: (String, String) -> Unit,
@@ -112,6 +115,9 @@ fun HomeScreen(
     val engineState by Engine.state.collectAsState()
     val context = LocalContext.current
     var reload by remember { mutableStateOf(0) }
+    // Drives the pull-to-refresh spinner. Set when a pull starts, cleared once
+    // the feed has been rebuilt.
+    var refreshing by remember { mutableStateOf(false) }
     var selectedProvider by remember { mutableStateOf(InterfacePrefs.homeProvider(context)) }
 
     val revision = WatchStore.revision
@@ -143,6 +149,7 @@ fun HomeScreen(
     ) {
         if (engineState.providers <= 0) {
             value = if (engineState.syncing) FeedState.Loading else FeedState.Empty
+            refreshing = false
             return@produceState
         }
         val sections = runCatching {
@@ -153,6 +160,7 @@ fun HomeScreen(
             loadHomeFeed(context, provider = selectedProvider, force = reload > 0)
         }.getOrDefault(emptyList())
         value = if (sections.isEmpty()) FeedState.Empty else FeedState.Ready(sections)
+        refreshing = false
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -177,7 +185,14 @@ fun HomeScreen(
             )
         }
 
-        Box(modifier = Modifier.weight(1f)) {
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = {
+                refreshing = true
+                reload++
+            },
+            modifier = Modifier.weight(1f)
+        ) {
             when (val state = feed) {
                 FeedState.Loading -> ShimmerHomeFeed()
                 FeedState.Empty -> if (continueEntries.isEmpty() || !showContinue) {
