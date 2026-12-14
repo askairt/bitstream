@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ backup/restore rules (D2D, cloud). Bitstream stores the
+<!-- Android 12+ backup/restore rules (D2D, cloud). BitStream stores the
      OpenSubtitles API key, password and bearer token in plain SharedPreferences
-     under bitstream_opensubtitles; that must never leave the device, so it is
-     excluded from cloud backup. Network prefs are excluded too: a proxy address
-     is a personal detail (and on some setups the host implies who the user is). -->
+     under bitstream_opensubtitles, and the other providers' keys and accounts
+     under bitstream_subtitle_providers; those must never leave the device, so
+     they are excluded from cloud backup. Network prefs are excluded too: a proxy
+     address is a personal detail (and on some setups the host implies who the
+     user is). -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <exclude domain="sharedpref" path="bitstream_opensubtitles.xml" />
+        <exclude domain="sharedpref" path="bitstream_subtitle_providers.xml" />
         <exclude domain="sharedpref" path="bitstream_network.xml" />
     </cloud-backup>
     <!-- Device-to-device transfer is allow-all by default, so the same secrets
          must be excluded here too, not only from cloud backup. -->
     <device-transfer>
         <exclude domain="sharedpref" path="bitstream_opensubtitles.xml" />
+        <exclude domain="sharedpref" path="bitstream_subtitle_providers.xml" />
         <exclude domain="sharedpref" path="bitstream_network.xml" />
     </device-transfer>
 </data-extraction-rules>

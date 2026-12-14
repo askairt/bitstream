@@ -10,9 +10,9 @@ import org.json.JSONObject
  *
  * Covers settings, subtitle style, language, recent searches, the watchlist,
  * watch history, per-episode progress, enabled providers, the interface layout
- * and the network/DNS-proxy choice. The OpenSubtitles account is deliberately
- * excluded: it holds a personal API key and should not travel inside a
- * shareable file.
+ * and the network/DNS-proxy choice. Subtitle provider credentials are
+ * deliberately excluded: they hold personal API keys and accounts and should not
+ * travel inside a shareable file.
  */
 object BackupManager {
     private const val FORMAT = 1
@@ -41,7 +41,7 @@ object BackupManager {
         }
         return JSONObject()
             .put("format", FORMAT)
-            .put("app", "Bitstream")
+            .put("app", "BitStream")
             .put("exportedAt", System.currentTimeMillis())
             .put("prefs", files)
             .toString(2)

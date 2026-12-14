@@ -133,7 +133,6 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.bitstream.app.R
 import com.bitstream.app.data.SettingsPrefs
-import com.bitstream.app.data.SubtitleAccountPrefs
 import com.bitstream.app.data.WatchEntry
 import com.bitstream.app.data.EpisodeProgressStore
 import com.bitstream.app.data.InterfacePrefs
@@ -142,8 +141,8 @@ import com.bitstream.app.data.decodeEpisodes
 import com.bitstream.app.engine.AppLog
 import com.bitstream.app.engine.BoostRenderersFactory
 import com.bitstream.app.engine.Engine
-import com.bitstream.app.engine.OpenSubtitles
 import com.bitstream.app.engine.OfflineStore
+import com.bitstream.app.engine.OpenSubtitlesSource
 import com.bitstream.app.engine.PlaybackEvent
 import com.bitstream.app.engine.PlaybackResolver
 import com.bitstream.app.engine.SkipStamps
@@ -155,9 +154,12 @@ import com.bitstream.app.engine.SubtitleFileRef
 import com.bitstream.app.engine.SubtitleFiles
 import com.bitstream.app.engine.SubtitleTitleState
 import com.bitstream.app.engine.SubtitleStyle
+import com.bitstream.app.engine.SubtitleAuthKind
+import com.bitstream.app.engine.SubtitleHit
+import com.bitstream.app.engine.SubtitleRequest
+import com.bitstream.app.engine.SubtitleSources
 import com.bitstream.app.engine.TmdbMeta
 import com.bitstream.app.engine.VolumeBoost
-import com.bitstream.app.engine.WebSubtitles
 import com.bitstream.app.engine.SubtitleTrack
 import com.bitstream.app.engine.decodeHeaders
 import com.bitstream.app.engine.decodeSubtitles
@@ -3826,19 +3828,29 @@ private fun SubtitleDownloadSheet(
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf(title) }
     var language by remember {
-        mutableStateOf(Locale.getDefault().language.let { if (it == "in") "id" else it })
+        // Default to the user's preferred subtitle language, then the device
+        // language, so the first search already targets the right track.
+        mutableStateOf(
+            SettingsPrefs.preferredSubtitleLang(context)
+                ?: Locale.getDefault().language.let { if (it == "in") "id" else it }
+        )
     }
     var busy by remember { mutableStateOf(false) }
-    var downloadingId by remember { mutableStateOf<Int?>(null) }
-    var results by remember { mutableStateOf<List<OpenSubtitles.Result>>(emptyList()) }
-    var webResults by remember { mutableStateOf<List<WebSubtitles.Result>>(emptyList()) }
+    var downloadingId by remember { mutableStateOf<String?>(null) }
+    var hits by remember { mutableStateOf<List<SubtitleHit>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Whether any account/key provider is ready; when none is, the panel nudges
+    // the user towards the settings page so OpenSubtitles and SubDL rows can join.
+    val anyAccount = remember {
+        SubtitleSources.all.any {
+            it.authKind != SubtitleAuthKind.FREE && it.isConfigured(context)
+        }
+    }
 
     // Search what is playing, so the sheet opens with results instead of asking
     // for a tap. The button below still re-runs it after the query is edited.
     fun runSearch() {
         if (busy) return
-        val key = SubtitleAccountPrefs.apiKey(context)
         busy = true
         error = null
         scope.launch {
@@ -3846,32 +3858,20 @@ private fun SubtitleDownloadSheet(
                 TmdbMeta.imdbId(query.trim(), year, isTv)
             }.getOrNull()
             val imdbId = imdb?.removePrefix("tt")?.toIntOrNull()
-            // Two independent sources: OpenSubtitles when the user provided an
-            // API key, and a keyless web provider so the feature still works on
-            // a fresh install.
-            results = if (key.isNotBlank()) {
-                OpenSubtitles.searchSmart(
-                    apiKey = key,
+            hits = SubtitleSources.searchAll(
+                context,
+                SubtitleRequest(
                     query = query.trim(),
                     language = language.trim().ifBlank { null },
                     imdbId = imdbId,
                     year = if (isTv) null else year,
                     season = season?.takeIf { it > 0 },
                     episode = episode?.takeIf { it > 0 },
-                    type = if (isTv) "episode" else "movie"
+                    isTv = isTv
                 )
-            } else {
-                emptyList()
-            }
-            webResults = WebSubtitles.search(
-                query = query.trim(),
-                language = language.trim().ifBlank { null },
-                imdbId = imdbId,
-                season = season?.takeIf { it > 0 },
-                episode = episode?.takeIf { it > 0 }
-            )
+            ).sortedWith(compareByDescending<SubtitleHit> { it.downloads }.thenBy { it.providerName })
             busy = false
-            if (results.isEmpty() && webResults.isEmpty()) {
+            if (hits.isEmpty()) {
                 error = s.noResults(query.trim())
             }
         }
@@ -3883,7 +3883,7 @@ private fun SubtitleDownloadSheet(
 
     PickerSplitOverlay(
         title = s.downloadSubtitles,
-        subtitle = s.osHint,
+        subtitle = s.extra.subtitleProvidersHint,
         onClose = onDismiss,
         panel = {
             item { PickerSectionLabel(s.search) }
@@ -3925,6 +3925,16 @@ private fun SubtitleDownloadSheet(
                     Text(it, color = CloudMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
+            if (!anyAccount) {
+                item {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = s.extra.subtitleAddAccountHint,
+                        color = CloudFaint,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
         },
         content = {
             if (isTv && (season ?: 0) > 0) {
@@ -3937,88 +3947,45 @@ private fun SubtitleDownloadSheet(
                     Spacer(Modifier.height(10.dp))
                 }
             }
-            // OpenSubtitles rows (only when an API key is set).
-            results.forEach { result ->
-                item {
+            // One merged list; each row shows which provider it came from.
+            hits.forEach { hit ->
+                item(key = "${hit.providerId}:${hit.token}") {
                     SubtitleResultRow(
-                        title = result.release?.takeIf { it.isNotBlank() }
-                            ?: result.name.ifBlank { "Subtitle" },
+                        title = hit.release?.takeIf { it.isNotBlank() }
+                            ?: hit.name.ifBlank { "Subtitle" },
                         meta = listOfNotNull(
-                            result.name.takeIf { it.isNotBlank() && it != result.release },
-                            result.language.takeIf { it.isNotBlank() }?.let { code ->
-                                flagForLanguage(code) ?: code
+                            hit.providerName,
+                            hit.language.takeIf { it.isNotBlank() }?.let { code ->
+                                flagForLanguage(code) ?: code.uppercase()
                             },
-                            result.downloads.takeIf { it > 0 }?.let { "⬇ $it" }
+                            if (hit.hearingImpaired) s.extra.subtitleHearingImpaired else null,
+                            hit.format?.takeIf { it.isNotBlank() }?.uppercase(),
+                            hit.downloads.takeIf { it > 0 }?.let { "⬇ $it" }
                         ).joinToString(" • "),
-                        downloading = downloadingId == result.fileId,
-                        onClick = {
-                            val token = SubtitleAccountPrefs.token(context)
-                            val key = SubtitleAccountPrefs.apiKey(context)
-                            when {
-                                key.isBlank() -> {
-                                    AppLog.w("Subtitles", "Download blocked: no OpenSubtitles API key")
-                                    error = s.osApiKeyHint
-                                }
-                                token == null -> {
-                                    AppLog.w("Subtitles", "Download blocked: not signed in to OpenSubtitles")
-                                    error = s.osHint
-                                }
-                                !busy -> {
-                                    busy = true
-                                    downloadingId = result.fileId
-                                    error = null
-                                    scope.launch {
-                                        val file = OpenSubtitles.download(
-                                            key,
-                                            context,
-                                            result.fileId,
-                                            token,
-                                            result.language
-                                        )
-                                        busy = false
-                                        downloadingId = null
-                                        if (file == null) {
-                                            AppLog.w(
-                                                "Subtitles",
-                                                "Download failed for fileId=${result.fileId} (${result.language})"
-                                            )
-                                            error = s.extra.subtitleDownloadFailed
-                                        } else {
-                                            onPicked(file, result.language)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-            // Keyless web rows; these work without any account or API key.
-            webResults.forEach { result ->
-                item {
-                    SubtitleResultRow(
-                        title = result.release?.takeIf { it.isNotBlank() }
-                            ?: result.name.ifBlank { "Subtitle" },
-                        meta = listOfNotNull(
-                            result.language.takeIf { it.isNotBlank() }?.let { code ->
-                                flagForLanguage(code) ?: code
-                            },
-                            result.format?.takeIf { it.isNotBlank() }?.uppercase()
-                        ).joinToString(" • "),
-                        downloading = busy,
+                        downloading = downloadingId == "${hit.providerId}:${hit.token}",
                         onClick = {
                             if (!busy) {
                                 busy = true
+                                downloadingId = "${hit.providerId}:${hit.token}"
                                 error = null
                                 scope.launch {
-                                    val file = WebSubtitles.download(context, result.url, result.language)
+                                    val file = SubtitleSources.byId(hit.providerId)
+                                        ?.download(context, hit)
                                     busy = false
+                                    downloadingId = null
                                     if (file == null) {
-                                        AppLog.w("Subtitles", "Web subtitle download failed (${result.language})")
-                                        error = s.extra.subtitleDownloadFailed
+                                        AppLog.w(
+                                            "Subtitles",
+                                            "Download failed from ${hit.providerName} (${hit.language})"
+                                        )
+                                        error = if (hit.providerId == OpenSubtitlesSource.id) {
+                                            // Most common cause: not signed in.
+                                            s.osHint
+                                        } else {
+                                            s.extra.subtitleDownloadFailed
+                                        }
                                     } else {
-                                        onPicked(file, result.language)
+                                        onPicked(file, hit.language)
                                     }
                                 }
                             }
@@ -4027,7 +3994,7 @@ private fun SubtitleDownloadSheet(
                     Spacer(Modifier.height(8.dp))
                 }
             }
-            if (busy && results.isEmpty() && webResults.isEmpty()) {
+            if (busy && hits.isEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.CircularProgressIndicator(
@@ -4044,7 +4011,7 @@ private fun SubtitleDownloadSheet(
                     }
                 }
             }
-            if (results.isEmpty() && webResults.isEmpty() && !busy && error == null) {
+            if (hits.isEmpty() && !busy && error == null) {
                 item {
                     Text(
                         text = s.extra.subtitleSearchHint,
