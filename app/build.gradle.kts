@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +11,24 @@ plugins {
 }
 
 val jvmTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
+
+// Sign-in credentials for external trackers are never committed. They are read
+// from local.properties (gitignored), a -P property, or the environment, and
+// baked into BuildConfig. An empty value makes the app report "not configured"
+// instead of hiding the feature or crashing.
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) runCatching { file.inputStream().use { load(it) } }
+}
+
+fun buildSecret(name: String): String {
+    val raw = listOf(
+        project.findProperty(name) as String?,
+        localProps.getProperty(name),
+        System.getenv(name)
+    ).firstOrNull { !it.isNullOrBlank() }?.trim().orEmpty()
+    return raw.replace("\\", "\\\\").replace("\"", "\\\"")
+}
 
 android {
     namespace = "com.bitstream.app"
@@ -23,6 +42,10 @@ android {
             ?: libs.versions.versionCode.get().toInt()
         versionName = (findProperty("bitstreamVersion") as String?)
             ?: libs.versions.versionName.get()
+
+        // Trakt OAuth credentials (register an app at https://trakt.tv/oauth/applications).
+        buildConfigField("String", "TRAKT_CLIENT_ID", "\"${buildSecret("traktClientId")}\"")
+        buildConfigField("String", "TRAKT_CLIENT_SECRET", "\"${buildSecret("traktClientSecret")}\"")
 
         // The tamper guard is native code, built only for the ABIs we ship.
         ndk {
