@@ -41,8 +41,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -50,8 +53,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.R
+import com.bitstream.app.ui.glass.Backdrop
 import com.bitstream.app.ui.components.BitTab
 import com.bitstream.app.ui.components.Haptic
 import com.bitstream.app.ui.components.Pressable
@@ -91,6 +97,13 @@ private val GlassNavTint = Color(0xFF121212).copy(alpha = 0.40f)
 private val BarHeight = 66.dp
 private val PillHeight = 42.dp
 
+/** The selection pill's contact shadow, a touch tighter than the bar's. */
+private val PillShadow = Shadow(
+    radius = 12.dp,
+    offset = DpOffset(0.dp, 2.dp),
+    color = Color.Black.copy(alpha = 0.28f)
+)
+
 /**
  * Floating liquid-glass navigation pill with a draggable selection.
  *
@@ -120,6 +133,12 @@ fun BitGlassNavigationBar(
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
     val haptics = rememberHaptics()
+    // The bar exports its glass here so the selection pill can sample and refract
+    // it, instead of the pill being a flat translucent fill over the glass.
+    val barGlass = rememberLayerBackdrop()
+    val pillBackdrop = remember(backdrop, barGlass) {
+        SelectionPillBackdrop(backdrop, barGlass) { GlassIndicator }
+    }
 
     val items = listOf(
         Triple(BitTab.Home, homeLabel, R.drawable.ic_nav_home),
@@ -131,7 +150,8 @@ fun BitGlassNavigationBar(
     val tabCount = items.size
     val activeIndex = items.indexOfFirst { it.first == active }.coerceAtLeast(0)
 
-    val glassModifier = if (isRenderEffectSupported()) {
+    val glassSupported = isRenderEffectSupported()
+    val glassModifier = if (glassSupported) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
@@ -147,6 +167,9 @@ fun BitGlassNavigationBar(
             },
             highlight = { Highlight.Default },
             shadow = { Shadow.Default },
+            // The bar's resulting glass is recorded into its own layer so the
+            // selection pill can refract it in turn (see SelectionPillBackdrop).
+            exportedBackdrop = barGlass,
             backdropScale = NavBackdropScale,
             onDrawSurface = {
                 drawRect(color = GlassNavTint, size = size)
@@ -264,10 +287,32 @@ fun BitGlassNavigationBar(
                     scaleX = 1f + 0.06f * lift
                     scaleY = 1f + 0.10f * lift
                 }
-                .shadow(6.dp, shape)
-                .clip(shape)
-                .background(GlassIndicator)
-                .border(1.dp, GlassPillRim, shape)
+                .then(
+                    if (glassSupported) {
+                        // A lens over a sample of the bar's own glass: the pill
+                        // bends what is behind it rather than covering it, which is
+                        // the look the flat fill could not reach.
+                        Modifier.drawBackdrop(
+                            backdrop = pillBackdrop,
+                            shape = { shape },
+                            effects = {
+                                lens(
+                                    refractionHeight = with(density) { 12.dp.toPx() },
+                                    refractionAmount = with(density) { 14.dp.toPx() },
+                                    chromaticAberration = true
+                                )
+                            },
+                            highlight = { Highlight.Default },
+                            shadow = { PillShadow }
+                        )
+                    } else {
+                        Modifier
+                            .shadow(6.dp, shape)
+                            .clip(shape)
+                            .background(GlassIndicator)
+                            .border(1.dp, GlassPillRim, shape)
+                    }
+                )
         )
 
         Row(
@@ -374,3 +419,38 @@ private fun Modifier.pillPlacement(center: () -> Offset, size: () -> Size): Modi
             placeable.place((c.x - w / 2f).roundToInt(), (c.y - h / 2f).roundToInt())
         }
     }
+
+/**
+ * What the pill refracts, bottom to top: the app backdrop and the bar's own
+ * exported glass, then the selection fill. The glass sample already carries the
+ * blur and tint the bar drew, so the pill's lens bends the finished bar rather
+ * than a flat colour, which is what makes the selection read as a moving lens.
+ *
+ * The fill is painted past every edge because the recorded area includes the
+ * lens padding, so the tint has to reach the padded corners too.
+ */
+private class SelectionPillBackdrop(
+    private val page: Backdrop,
+    private val bar: Backdrop,
+    private val fill: () -> Color
+) : Backdrop {
+
+    override val isCoordinatesDependent: Boolean = true
+
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?
+    ) {
+        with(page) { drawBackdrop(density, coordinates, layerBlock) }
+        with(bar) { drawBackdrop(density, coordinates, layerBlock) }
+        val color = fill()
+        if (color.alpha > 0f) {
+            drawRect(
+                color = color,
+                topLeft = Offset(-size.width, -size.height),
+                size = Size(size.width * 3, size.height * 3)
+            )
+        }
+    }
+}
