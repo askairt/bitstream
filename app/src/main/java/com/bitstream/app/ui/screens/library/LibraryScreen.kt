@@ -136,6 +136,7 @@ fun LibraryScreen(
     // between samples gives the live download speed.
     var downloads by remember { mutableStateOf(OfflineStore.listDownloads(context)) }
     var confirmRemoveDownload by remember { mutableStateOf<OfflineStore.DownloadRow?>(null) }
+    var confirmRemoveFinished by remember { mutableStateOf(false) }
     // Multi-select for the saved list: tap cards to pick, then remove together.
     var selecting by remember { mutableStateOf(false) }
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -331,11 +332,36 @@ fun LibraryScreen(
                         val used = downloads.sumOf {
                             (if (it.totalBytes > 0) it.totalBytes else it.bytesDownloaded)
                         }
-                        Text(
-                            text = extra.downloadsStorage(formatBytes(context, used)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = CloudMuted
-                        )
+                        val free = runCatching {
+                            android.os.StatFs(OfflineStore.cacheDir(context).path).availableBytes
+                        }.getOrDefault(0L)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = buildString {
+                                    append(extra.downloadsStorage(formatBytes(context, used)))
+                                    if (free > 0) {
+                                        append(" · ")
+                                        append(extra.storageFree(formatBytes(context, free)))
+                                    }
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = CloudMuted,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (downloads.any { it.state == Download.STATE_COMPLETED }) {
+                                Pressable(onClick = { confirmRemoveFinished = true }) {
+                                    Text(
+                                        text = extra.removeFinished,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = BitCyan,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
                     }
                     itemsIndexed(downloads, key = { _, d -> d.url }) { _, row ->
                         DownloadRow(
@@ -385,6 +411,22 @@ fun LibraryScreen(
                 }
             },
             onCancel = { confirmRemoveSelected = false }
+        )
+    }
+
+    if (confirmRemoveFinished) {
+        ConfirmDialog(
+            title = extra.removeFinished,
+            message = extra.removeFinishedConfirm,
+            confirmLabel = extra.downloadsRemove,
+            cancelLabel = s.cancel,
+            onConfirm = {
+                downloads.filter { it.state == Download.STATE_COMPLETED }
+                    .forEach { OfflineStore.remove(context, it.url) }
+                downloads = OfflineStore.listDownloads(context)
+                confirmRemoveFinished = false
+            },
+            onCancel = { confirmRemoveFinished = false }
         )
     }
 }
