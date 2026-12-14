@@ -568,23 +568,30 @@ fun PlayerScreen(
 
     val hasNextEpisode = episodeList.size > 1 && episodeIdx < episodeList.size - 1
 
-    // Header info: for a series show the season/episode number next to the title
-    // and the episode name on the meta line, so it is obvious what is playing.
+    // Header info: for a series the season/episode and episode name are folded
+    // into the title below, CloudStream style, so it is obvious what is playing.
     val currentEpisodeRef = episodeList.getOrNull(episodeIdx)
-    val episodeLabel = if (currentSubSeason != null && currentSubEpisode != null) {
-        s.extra.episodeLabel(currentSubSeason, currentSubEpisode)
-    } else null
     val episodeName = currentEpisodeRef?.title
         ?.takeIf { it.isNotBlank() && it != title }
 
-    // Header title on one line: series, season/episode, then the episode name.
-    // The episode name is optional (Settings > Interface); the source, when
-    // shown, goes on the line below.
-    val headerTitle = listOfNotNull(
-        title,
-        episodeLabel,
-        episodeName?.takeIf { showPlayerEpisode }
-    ).joinToString(" · ")
+    // Header title, formatted like CloudStream: the series, then the season and
+    // episode in quotes, then the episode name after a dash
+    // (The Body "S1:E3" - Unholy Thought). For a film it is just the title. The
+    // episode name is optional (Settings > Interface); the source, when shown,
+    // goes on the line below.
+    val episodeTag = when {
+        currentSubSeason != null && currentSubEpisode != null ->
+            "\"S$currentSubSeason:E$currentSubEpisode\""
+        currentSubEpisode != null -> "${s.episodes} $currentSubEpisode"
+        else -> null
+    }
+    val headerTitle = buildString {
+        append(title)
+        episodeTag?.let { append(' ').append(it) }
+        if (showPlayerEpisode) {
+            episodeName?.let { append(" - ").append(it) }
+        }
+    }
     val headerSource = source?.takeIf { it.isNotBlank() && showPlayerSource }
 
     // Mirror CloudStream: app OkHttp client (+provider interceptor), real UA.
@@ -734,10 +741,10 @@ fun PlayerScreen(
     // What the mini player shows once this screen is gone. The lock-screen
     // notification and media session are owned by PlaybackController too, so it
     // keeps showing the title.
-    LaunchedEffect(playingTitle, posterUrl, variant.source) {
+    LaunchedEffect(headerTitle, posterUrl, variant.source) {
         PlaybackController.updateNowPlaying(
             NowPlaying(
-                title = playingTitle,
+                title = headerTitle,
                 subtitle = variant.source?.takeIf { it.isNotBlank() },
                 posterUrl = posterUrl
             )
