@@ -51,6 +51,7 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     var glassEffects by remember { mutableStateOf(GlassPolicy.effectsEnabled(context)) }
     var showTitle by remember { mutableStateOf(InterfacePrefs.showPosterTitle(context)) }
     var showProvider by remember { mutableStateOf(InterfacePrefs.showPosterProvider(context)) }
+    var showRating by remember { mutableStateOf(InterfacePrefs.showPosterRating(context)) }
     var heroRotate by remember { mutableStateOf(InterfacePrefs.heroAutoRotate(context)) }
     var showContinue by remember { mutableStateOf(InterfacePrefs.showContinueWatching(context)) }
     var showMyList by remember { mutableStateOf(InterfacePrefs.showMyList(context)) }
@@ -128,6 +129,11 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
             ToggleRow(s.extra.showPosterProvider, s.extra.showPosterProviderDesc, showProvider) {
                 showProvider = it
                 InterfacePrefs.setShowPosterProvider(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra.showPosterRating, s.extra.showPosterRatingDesc, showRating) {
+                showRating = it
+                InterfacePrefs.setShowPosterRating(context, it)
             }
         }
 

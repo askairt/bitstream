@@ -194,7 +194,8 @@ fun CategoryScreen(
                             subtitle = item.apiName,
                             posterUrl = item.posterUrl,
                             index = index,
-                            fillWidth = true
+                            fillWidth = true,
+                            rating = item.rating
                         )
                     }
                 }

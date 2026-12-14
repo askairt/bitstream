@@ -306,6 +306,8 @@ data class BitStringsExtra(
     val showPosterTitleDesc: String = "Title text under the poster.",
     val showPosterProvider: String = "Show providers",
     val showPosterProviderDesc: String = "Provider name under the poster.",
+    val showPosterRating: String = "Show the rating",
+    val showPosterRatingDesc: String = "The score, out of 10, in the corner of the poster when the provider supplies one.",
     val sectionHome: String = "Home",
     val heroAutoRotate: String = "Auto-rotate the featured banner",
     val showContinueWatching: String = "Show Continue watching",

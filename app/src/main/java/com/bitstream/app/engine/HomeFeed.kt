@@ -66,7 +66,8 @@ object HomeFeedCache {
                     url = io.optString("url"),
                     apiName = io.optString("apiName"),
                     posterUrl = io.optString("posterUrl").ifBlank { null },
-                    type = io.optString("type").ifBlank { null }
+                    type = io.optString("type").ifBlank { null },
+                    rating = io.optDouble("rating", -1.0).takeIf { it >= 0.1 }
                 )
             }
             if (items.isEmpty()) null else HomeSection(
@@ -92,6 +93,7 @@ object HomeFeedCache {
                     put("apiName", item.apiName)
                     put("posterUrl", item.posterUrl ?: "")
                     put("type", item.type ?: "")
+                    if (item.rating != null) put("rating", item.rating)
                 }
             )
         }
@@ -176,7 +178,8 @@ private fun toLive(r: SearchResponse): LiveResult? {
         url = r.url,
         apiName = r.apiName,
         posterUrl = r.posterUrl,
-        type = r.type?.name
+        type = r.type?.name,
+        rating = r.rating10()
     )
 }
 

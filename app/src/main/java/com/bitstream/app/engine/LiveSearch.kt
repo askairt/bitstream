@@ -20,8 +20,14 @@ data class LiveResult(
     val url: String,
     val apiName: String,
     val posterUrl: String?,
-    val type: String?
+    val type: String?,
+    /** 0..10, or null when the provider gives no score. */
+    val rating: Double? = null
 )
+
+/** Normalises CloudStream's score field into a 0..10 rating. */
+internal fun SearchResponse.rating10(): Double? =
+    score?.toDouble(10)?.takeIf { it >= 0.1 }
 
 /**
  * Runs a provider search. CloudStream uses the paginated `search(query, page)`
@@ -54,7 +60,8 @@ suspend fun searchLive(query: String): List<LiveResult> = withContext(Dispatcher
                         url = r.url,
                         apiName = r.apiName,
                         posterUrl = r.posterUrl,
-                        type = r.type?.name
+                        type = r.type?.name,
+                        rating = r.rating10()
                     )
                 }
             }

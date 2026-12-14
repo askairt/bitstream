@@ -43,6 +43,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
+import java.util.Locale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -289,12 +290,15 @@ fun RemotePosterCard(
     width: Dp = 132.dp,
     fillWidth: Boolean = false,
     progress: Float? = null,
+    /** Score out of 10, shown as a small pill on the poster, or null. */
+    rating: Double? = null,
     footer: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     val interfaceRevision = InterfacePrefs.revision
     val showTitle = remember(interfaceRevision) { InterfacePrefs.showPosterTitle(context) }
     val showProvider = remember(interfaceRevision) { InterfacePrefs.showPosterProvider(context) }
+    val showRating = remember(interfaceRevision) { InterfacePrefs.showPosterRating(context) }
     val colors = PosterGradients[index % PosterGradients.size]
     Column(
         modifier = modifier
@@ -326,6 +330,31 @@ fun RemotePosterCard(
                         )
                     )
             )
+            if (rating != null && showRating) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xCC000000))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = String.format(Locale.US, "%.1f", rating),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_star),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
             if (progress != null) {
                 // Floating play badge: this card is a resume point, not a browse row.
                 Box(

@@ -531,7 +531,8 @@ private fun FeedContent(
                                 subtitle = item.apiName,
                                 posterUrl = item.posterUrl,
                                 index = i,
-                                width = if (section.horizontal) 200.dp else 132.dp
+                                width = if (section.horizontal) 200.dp else 132.dp,
+                                rating = item.rating
                             )
                         }
                     }

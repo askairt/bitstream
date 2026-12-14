@@ -71,6 +71,7 @@ import com.bitstream.app.engine.encodeSubtitles
 import com.bitstream.app.engine.declaredQualityLabel
 import com.bitstream.app.engine.linkHeight
 import com.bitstream.app.engine.loadLive
+import com.bitstream.app.engine.rating10
 import com.bitstream.app.engine.watchKey
 import com.bitstream.app.ui.components.Chip
 import com.bitstream.app.ui.components.GhostButton
@@ -600,7 +601,8 @@ fun LiveDetailScreen(
                                 subtitle = item.apiName,
                                 posterUrl = item.posterUrl,
                                 index = i,
-                                width = 132.dp
+                                width = 132.dp,
+                                rating = item.rating10()
                             )
                         }
                     }

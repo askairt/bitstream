@@ -13,6 +13,7 @@ object InterfacePrefs {
     private const val KEY_POSTER_SIZE = "poster_size"
     private const val KEY_POSTER_TITLE = "poster_title"
     private const val KEY_POSTER_PROVIDER = "poster_provider"
+    private const val KEY_POSTER_RATING = "poster_rating"
     private const val KEY_HERO_ROTATE = "hero_rotate"
     private const val KEY_CONTINUE = "show_continue"
     private const val KEY_MY_LIST = "show_my_list"
@@ -56,6 +57,13 @@ object InterfacePrefs {
 
     fun setShowPosterProvider(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_POSTER_PROVIDER, value).apply()
+        revisionState.intValue++
+    }
+
+    fun showPosterRating(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_POSTER_RATING, true)
+
+    fun setShowPosterRating(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_POSTER_RATING, value).apply()
         revisionState.intValue++
     }
 

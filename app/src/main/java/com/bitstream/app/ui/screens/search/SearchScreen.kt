@@ -322,7 +322,8 @@ private fun ResultGrid(items: List<LiveResult>, onOpenLive: (String, String) -> 
                     subtitle = item.apiName,
                     posterUrl = item.posterUrl,
                     index = i,
-                    fillWidth = true
+                    fillWidth = true,
+                    rating = item.rating
                 )
             }
         }
