@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,15 +71,19 @@ fun NoticeHost(modifier: Modifier = Modifier) {
     val notice by NoticeBus.current.collectAsState()
 
     // Keep the last message around while it animates out, so the exit does not
-    // collapse to an empty pill for a frame.
+    // collapse to an empty pill for a frame. Updated in an effect rather than
+    // written during composition.
     var shown by remember { mutableStateOf<Notice?>(null) }
-    if (notice != null) shown = notice
-    val current = shown
-    if (current != null) {
-        LaunchedEffect(current.id) {
-            delay(4_000)
-            if (NoticeBus.current.value?.id == current.id) NoticeBus.dismiss()
-        }
+    LaunchedEffect(notice) { if (notice != null) shown = notice }
+
+    // The auto-dismiss timer lives here, so leaving composition (entering the
+    // player) must not strand a live notice or its action lambda.
+    DisposableEffect(Unit) { onDispose { NoticeBus.dismiss() } }
+
+    LaunchedEffect(notice?.id) {
+        val id = notice?.id ?: return@LaunchedEffect
+        delay(4_000)
+        if (NoticeBus.current.value?.id == id) NoticeBus.dismiss()
     }
 
     AnimatedVisibility(
@@ -87,7 +92,7 @@ fun NoticeHost(modifier: Modifier = Modifier) {
         exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = modifier
     ) {
-        if (current == null) return@AnimatedVisibility
+        val current = shown ?: return@AnimatedVisibility
         Row(
             modifier = Modifier
                 .fillMaxWidth()
