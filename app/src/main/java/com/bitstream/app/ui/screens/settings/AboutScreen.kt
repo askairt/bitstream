@@ -36,6 +36,7 @@ import com.bitstream.app.BuildConfig
 import com.bitstream.app.data.AppInfo
 import com.bitstream.app.ui.components.BitstreamMark
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.glass.GlassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
 import com.bitstream.app.ui.theme.BitCyan
@@ -203,17 +204,17 @@ internal fun SupportCard(onSupport: () -> Unit) {
         )
         Spacer(Modifier.height(14.dp))
         Pressable(onClick = onSupport) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(BitBlue, BitViolet)))
-                    .padding(horizontal = 22.dp, vertical = 11.dp)
+            GlassSurface(
+                shape = RoundedCornerShape(50),
+                tint = Color.White.copy(alpha = 0.14f),
+                elevation = 6.dp
             ) {
                 Text(
                     text = "♥  ${s.extra.support}",
                     color = Color.White,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 11.dp)
                 )
             }
         }
