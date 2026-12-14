@@ -41,6 +41,7 @@ object SettingsPrefs {
     // Notifications
     private const val KEY_EPISODE_NOTIF = "episode_notifications"
     private const val KEY_HAPTICS = "haptics"
+    private const val KEY_PREFERRED_SUB_LANG = "preferred_subtitle_lang"
 
     /** Options offered in Settings → Player. */
     val SEEK_OPTIONS_MS = listOf(5_000, 10_000, 15_000, 30_000)
@@ -199,5 +200,19 @@ object SettingsPrefs {
 
     fun setHaptics(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_HAPTICS, value).apply()
+    }
+
+    /**
+     * Language an auto-picked subtitle should match, as an ISO 639-1 code. Empty
+     * means "follow the device language".
+     */
+    fun preferredSubtitleLang(ctx: Context): String? =
+        prefs(ctx).getString(KEY_PREFERRED_SUB_LANG, null)?.takeIf { it.isNotBlank() }
+
+    fun setPreferredSubtitleLang(ctx: Context, value: String?) {
+        prefs(ctx).edit().apply {
+            if (value.isNullOrBlank()) remove(KEY_PREFERRED_SUB_LANG)
+            else putString(KEY_PREFERRED_SUB_LANG, value)
+        }.apply()
     }
 }

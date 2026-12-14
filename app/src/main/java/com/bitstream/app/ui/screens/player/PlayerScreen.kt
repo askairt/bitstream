@@ -1641,10 +1641,13 @@ fun PlayerScreen(
         if (!autoSubtitle || subtitlesOff || selectedSubtitleKey != null) return@LaunchedEffect
         val mediaId = exo.currentMediaItem?.mediaId ?: return@LaunchedEffect
         if (autoSubtitleAppliedFor == mediaId) return@LaunchedEffect
-        val deviceLang = Locale.getDefault().language
+        val wantLang = SettingsPrefs.preferredSubtitleLang(context)
+            ?: Locale.getDefault().language
+        val base = wantLang.substringBefore('-')
         val match = subtitleEntries.firstOrNull { entry ->
             val lang = entry.lang ?: return@firstOrNull false
-            lang.equals(deviceLang, true) || lang.startsWith("$deviceLang-", true)
+            lang.equals(wantLang, true) || lang.startsWith("$base-", true) ||
+                lang.substringBefore('-').equals(base, true)
         } ?: return@LaunchedEffect
         autoSubtitleAppliedFor = mediaId
         // Not persisted: an auto pick is derived from the device language, so it

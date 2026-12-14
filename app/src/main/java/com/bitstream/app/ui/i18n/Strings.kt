@@ -447,7 +447,10 @@ data class BitStringsExtra(
     val hapticsDesc: String = "A small vibration on taps, toggles and picker choices.",
     val removedFromContinue: String = "Removed from Continue watching",
     val removedFromList: String = "Removed from My list",
-    val undo: String = "Undo"
+    val undo: String = "Undo",
+    val preferredSubtitleLang: String = "Preferred subtitle language",
+    val preferredSubtitleLangDesc: String = "Auto subtitles choose this language first, then fall back to the device language.",
+    val deviceLanguage: String = "Device language"
 )
 
 val EnglishStrings = BitStrings(
@@ -886,7 +889,10 @@ val IndonesianStrings = BitStrings(
         hapticsDesc = "Getaran kecil saat menekan tombol, mengubah toggle, dan memilih opsi.",
         removedFromContinue = "Dihapus dari Lanjut tonton",
         removedFromList = "Dihapus dari Daftar saya",
-        undo = "Urungkan"
+        undo = "Urungkan",
+        preferredSubtitleLang = "Bahasa subtitle pilihan",
+        preferredSubtitleLangDesc = "Subtitle otomatis memilih bahasa ini lebih dulu, lalu bahasa perangkat.",
+        deviceLanguage = "Bahasa perangkat"
     )
 )
 
