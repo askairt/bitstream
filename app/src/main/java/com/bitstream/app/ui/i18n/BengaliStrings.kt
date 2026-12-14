@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val BengaliStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "ইনস্টল করুন। দেখুন। শেষ।",
     onboardSkip = "এড়িয়ে যান",
 
@@ -102,14 +102,14 @@ val BengaliStrings = BitStrings(
     player = "প্লেয়ার",
     playerDesc = "বাফার, সাবটাইটেল, গুণমান",
     back = "পিছনে",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "নির্মাতা",
     viewProfile = "GitHub প্রোফাইল দেখুন",
     credits = "কৃতজ্ঞতা",
     creditCloudstream = "CloudStream: এক্সটেনশন API এবং সামঞ্জস্যপূর্ণ এক্সটেনশন",
     creditBackdrop = "Kyant0/backdrop: লিকুইড গ্লাস ইঞ্জিন (Apache-2.0)",
     creditProviders = "কমিউনিটি রিপো: ভিডিও প্রোভাইডার",
-    disclaimer = "Bitstream কোনো মিডিয়া সোর্স সরবরাহ করে না। এটি CloudStream বা কোনো এক্সটেনশন লেখকের সাথে সম্পৃক্ত নয়।",
+    disclaimer = "BitStream কোনো মিডিয়া সোর্স সরবরাহ করে না। এটি CloudStream বা কোনো এক্সটেনশন লেখকের সাথে সম্পৃক্ত নয়।",
     openRepository = "রিপোজিটরি খুলুন",
     shareApp = "অ্যাপ শেয়ার করুন",
     sectionPlayback = "প্লেব্যাক",
@@ -137,7 +137,7 @@ val BengaliStrings = BitStrings(
     upToDate = "আপনি সর্বশেষ সংস্করণে আছেন।",
     downloadingUpdate = "আপডেট ডাউনলোড হচ্ছে…",
     updateFailed = "আপডেট খোঁজা যায়নি।",
-    installPermission = "Bitstream থেকে অ্যাপ ইনস্টল করার অনুমতি দিন, তারপর আবার আপডেট চাপুন।",
+    installPermission = "BitStream থেকে অ্যাপ ইনস্টল করার অনুমতি দিন, তারপর আবার আপডেট চাপুন।",
     whatsNew = "নতুন কী আছে",
     errorLoading = "এই পৃষ্ঠাটি লোড করা যায়নি",
 

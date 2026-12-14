@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val RomanianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Instalează. Vizionează. Gata.",
     onboardSkip = "Sari peste",
 
@@ -102,14 +102,14 @@ val RomanianStrings = BitStrings(
     player = "Player",
     playerDesc = "Buffer, subtitrări, calitate",
     back = "Înapoi",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Dezvoltat de",
     viewProfile = "Vezi profilul GitHub",
     credits = "Credite",
     creditCloudstream = "CloudStream: API pentru extensii și extensii compatibile",
     creditBackdrop = "Kyant0/backdrop: motor liquid glass (Apache-2.0)",
     creditProviders = "Repo-uri ale comunității: provideri video",
-    disclaimer = "Bitstream nu include surse media. Nu este afiliat cu CloudStream sau cu vreun autor de extensii.",
+    disclaimer = "BitStream nu include surse media. Nu este afiliat cu CloudStream sau cu vreun autor de extensii.",
     openRepository = "Deschide repo-ul",
     shareApp = "Partajează aplicația",
     sectionPlayback = "Redare",
@@ -137,7 +137,7 @@ val RomanianStrings = BitStrings(
     upToDate = "Ai cea mai recentă versiune.",
     downloadingUpdate = "Se descarcă actualizarea…",
     updateFailed = "Nu s-au putut verifica actualizările.",
-    installPermission = "Permite instalarea aplicațiilor din Bitstream, apoi atingi Actualizează din nou.",
+    installPermission = "Permite instalarea aplicațiilor din BitStream, apoi atingi Actualizează din nou.",
     whatsNew = "Ce este nou",
     errorLoading = "Pagina nu s-a putut încărca",
 

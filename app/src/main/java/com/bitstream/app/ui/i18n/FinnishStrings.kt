@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val FinnishStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Asenna. Katso. Valmis.",
     onboardSkip = "Ohita",
 
@@ -102,14 +102,14 @@ val FinnishStrings = BitStrings(
     player = "Soitin",
     playerDesc = "Puskurointi, tekstitykset, laatu",
     back = "Takaisin",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Kehittäjä",
     viewProfile = "Avaa GitHub-profiili",
     credits = "Tekijät",
     creditCloudstream = "CloudStream: laajennus-API ja yhteensopivat laajennukset",
     creditBackdrop = "Kyant0/backdrop: liquid glass -moottori (Apache-2.0)",
     creditProviders = "Yhteisön repot: videopalveluntarjoajat",
-    disclaimer = "Bitstream ei sisällä mediasisältöjä. Se ei ole sidoksissa CloudStreamiin tai mihinkään laajennuksen tekijään.",
+    disclaimer = "BitStream ei sisällä mediasisältöjä. Se ei ole sidoksissa CloudStreamiin tai mihinkään laajennuksen tekijään.",
     openRepository = "Avaa repo",
     shareApp = "Jaa sovellus",
     sectionPlayback = "Toisto",
@@ -137,7 +137,7 @@ val FinnishStrings = BitStrings(
     upToDate = "Käytössäsi on uusin versio.",
     downloadingUpdate = "Ladataan päivitystä…",
     updateFailed = "Päivitysten tarkistus epäonnistui.",
-    installPermission = "Salli sovellusten asennus Bitstreamista ja napauta sitten Päivitä uudelleen.",
+    installPermission = "Salli sovellusten asennus BitStreamista ja napauta sitten Päivitä uudelleen.",
     whatsNew = "Mitä uutta",
     errorLoading = "Sivua ei voitu ladata",
 

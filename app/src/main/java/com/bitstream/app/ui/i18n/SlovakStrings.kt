@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val SlovakStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Nainštaluj. Sleduj. Hotovo.",
     onboardSkip = "Preskočiť",
 
@@ -102,14 +102,14 @@ val SlovakStrings = BitStrings(
     player = "Prehrávač",
     playerDesc = "Vyrovnávacia pamäť, titulky, kvalita",
     back = "Späť",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Vyvinul",
     viewProfile = "Zobraziť profil na GitHub",
     credits = "Kredity",
     creditCloudstream = "CloudStream: API rozšírení a kompatibilné rozšírenia",
     creditBackdrop = "Kyant0/backdrop: engine liquid glass (Apache-2.0)",
     creditProviders = "Komunitné repozitáre: poskytovatelia videa",
-    disclaimer = "Bitstream neobsahuje žiadne mediálne zdroje. Nie je spojený s CloudStream ani so žiadnym autorom rozšírení.",
+    disclaimer = "BitStream neobsahuje žiadne mediálne zdroje. Nie je spojený s CloudStream ani so žiadnym autorom rozšírení.",
     openRepository = "Otvoriť repozitár",
     shareApp = "Zdieľať aplikáciu",
     sectionPlayback = "Prehrávanie",
@@ -137,7 +137,7 @@ val SlovakStrings = BitStrings(
     upToDate = "Máš najnovšiu verziu.",
     downloadingUpdate = "Sťahuje sa aktualizácia…",
     updateFailed = "Nepodarilo sa skontrolovať aktualizácie.",
-    installPermission = "Povoľ inštaláciu aplikácií z Bitstream a potom znova ťukni na Aktualizovať.",
+    installPermission = "Povoľ inštaláciu aplikácií z BitStream a potom znova ťukni na Aktualizovať.",
     whatsNew = "Čo je nové",
     errorLoading = "Túto stránku sa nepodarilo načítať",
 

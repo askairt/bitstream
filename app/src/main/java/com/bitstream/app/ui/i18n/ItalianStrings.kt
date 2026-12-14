@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val ItalianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Installa. Guarda. Fatto.",
     onboardSkip = "Salta",
 
@@ -102,14 +102,14 @@ val ItalianStrings = BitStrings(
     player = "Player",
     playerDesc = "Buffer, sottotitoli, qualità",
     back = "Indietro",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Sviluppato da",
     viewProfile = "Apri il profilo GitHub",
     credits = "Crediti",
     creditCloudstream = "CloudStream: API delle estensioni ed estensioni compatibili",
     creditBackdrop = "Kyant0/backdrop: motore liquid glass (Apache-2.0)",
     creditProviders = "Repository della community: provider video",
-    disclaimer = "Bitstream non fornisce sorgenti multimediali. Non è affiliato a CloudStream né ad alcun autore di estensioni.",
+    disclaimer = "BitStream non fornisce sorgenti multimediali. Non è affiliato a CloudStream né ad alcun autore di estensioni.",
     openRepository = "Apri repository",
     shareApp = "Condividi l'app",
     sectionPlayback = "Riproduzione",
@@ -137,7 +137,7 @@ val ItalianStrings = BitStrings(
     upToDate = "Hai già l'ultima versione.",
     downloadingUpdate = "Download dell'aggiornamento…",
     updateFailed = "Impossibile controllare gli aggiornamenti.",
-    installPermission = "Consenti l'installazione di app da Bitstream, poi tocca di nuovo Aggiorna.",
+    installPermission = "Consenti l'installazione di app da BitStream, poi tocca di nuovo Aggiorna.",
     whatsNew = "Novità",
     errorLoading = "Impossibile caricare questa pagina",
 

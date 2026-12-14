@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val VietnameseStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Cài. Xem. Xong.",
     onboardSkip = "Bỏ qua",
 
@@ -102,14 +102,14 @@ val VietnameseStrings = BitStrings(
     player = "Trình phát",
     playerDesc = "Bộ đệm, phụ đề, chất lượng",
     back = "Quay lại",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Phát triển bởi",
     viewProfile = "Xem hồ sơ GitHub",
     credits = "Ghi công",
     creditCloudstream = "CloudStream: API tiện ích mở rộng và các tiện ích tương thích",
     creditBackdrop = "Kyant0/backdrop: engine liquid glass (Apache-2.0)",
     creditProviders = "Repo cộng đồng: nhà cung cấp video",
-    disclaimer = "Bitstream không cung cấp nguồn media nào. Không liên kết với CloudStream hay bất kỳ tác giả tiện ích mở rộng nào.",
+    disclaimer = "BitStream không cung cấp nguồn media nào. Không liên kết với CloudStream hay bất kỳ tác giả tiện ích mở rộng nào.",
     openRepository = "Mở repo",
     shareApp = "Chia sẻ ứng dụng",
     sectionPlayback = "Phát lại",
@@ -137,7 +137,7 @@ val VietnameseStrings = BitStrings(
     upToDate = "Bạn đang dùng phiên bản mới nhất.",
     downloadingUpdate = "Đang tải cập nhật…",
     updateFailed = "Không thể kiểm tra cập nhật.",
-    installPermission = "Cho phép cài đặt ứng dụng từ Bitstream, rồi nhấn Cập nhật lại.",
+    installPermission = "Cho phép cài đặt ứng dụng từ BitStream, rồi nhấn Cập nhật lại.",
     whatsNew = "Có gì mới",
     errorLoading = "Không thể tải trang này",
 

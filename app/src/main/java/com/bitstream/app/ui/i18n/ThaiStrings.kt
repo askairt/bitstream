@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val ThaiStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "ติดตั้ง ดู จบ",
     onboardSkip = "ข้าม",
 
@@ -102,14 +102,14 @@ val ThaiStrings = BitStrings(
     player = "ตัวเล่น",
     playerDesc = "บัฟเฟอร์ คำบรรยาย ความละเอียด",
     back = "ย้อนกลับ",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "พัฒนาโดย",
     viewProfile = "ดูโปรไฟล์ GitHub",
     credits = "เครดิต",
     creditCloudstream = "CloudStream: API ส่วนขยายและส่วนขยายที่เข้ากันได้",
     creditBackdrop = "Kyant0/backdrop: เอนจิน liquid glass (Apache-2.0)",
     creditProviders = "ที่เก็บของชุมชน: ผู้ให้บริการวิดีโอ",
-    disclaimer = "Bitstream ไม่ได้ให้แหล่งสื่อใด ๆ และไม่มีความเกี่ยวข้องกับ CloudStream หรือผู้พัฒนาส่วนขยายใด ๆ",
+    disclaimer = "BitStream ไม่ได้ให้แหล่งสื่อใด ๆ และไม่มีความเกี่ยวข้องกับ CloudStream หรือผู้พัฒนาส่วนขยายใด ๆ",
     openRepository = "เปิดที่เก็บ",
     shareApp = "แชร์แอป",
     sectionPlayback = "การเล่น",
@@ -137,7 +137,7 @@ val ThaiStrings = BitStrings(
     upToDate = "คุณใช้เวอร์ชันล่าสุดอยู่แล้ว",
     downloadingUpdate = "กำลังดาวน์โหลดการอัปเดต…",
     updateFailed = "ตรวจหาการอัปเดตไม่สำเร็จ",
-    installPermission = "อนุญาตให้ติดตั้งแอปจาก Bitstream แล้วแตะอัปเดตอีกครั้ง",
+    installPermission = "อนุญาตให้ติดตั้งแอปจาก BitStream แล้วแตะอัปเดตอีกครั้ง",
     whatsNew = "มีอะไรใหม่",
     errorLoading = "โหลดหน้านี้ไม่ได้",
 

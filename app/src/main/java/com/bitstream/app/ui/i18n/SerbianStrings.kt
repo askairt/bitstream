@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val SerbianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Инсталирај. Гледај. Готово.",
     onboardSkip = "Прескочи",
 
@@ -102,14 +102,14 @@ val SerbianStrings = BitStrings(
     player = "Плејер",
     playerDesc = "Бафер, титлови, квалитет",
     back = "Назад",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Развио",
     viewProfile = "Погледај GitHub профил",
     credits = "Заслуге",
     creditCloudstream = "CloudStream: API екстензија и компатибилне екстензије",
     creditBackdrop = "Kyant0/backdrop: покретач течног стакла (Apache-2.0)",
     creditProviders = "Репозиторијуми заједнице: видео провајдери",
-    disclaimer = "Bitstream не испоручује медијске изворе. Није повезан са CloudStream-ом нити било којим аутором екстензија.",
+    disclaimer = "BitStream не испоручује медијске изворе. Није повезан са CloudStream-ом нити било којим аутором екстензија.",
     openRepository = "Отвори репозиторијум",
     shareApp = "Подели апликацију",
     sectionPlayback = "Репродукција",
@@ -137,7 +137,7 @@ val SerbianStrings = BitStrings(
     upToDate = "Имате најновију верзију.",
     downloadingUpdate = "Преузимање ажурирања…",
     updateFailed = "Није могуће проверити ажурирања.",
-    installPermission = "Дозволите инсталирање апликација из Bitstream-а, затим поново додирните Ажурирај.",
+    installPermission = "Дозволите инсталирање апликација из BitStream-а, затим поново додирните Ажурирај.",
     whatsNew = "Шта је ново",
     errorLoading = "Није могуће учитати ову страницу",
 

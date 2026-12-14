@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val HungarianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Telepítés. Nézés. Kész.",
     onboardSkip = "Kihagyás",
 
@@ -102,14 +102,14 @@ val HungarianStrings = BitStrings(
     player = "Lejátszó",
     playerDesc = "Puffer, feliratok, minőség",
     back = "Vissza",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Fejlesztő",
     viewProfile = "GitHub profil megtekintése",
     credits = "Közreműködők",
     creditCloudstream = "CloudStream: kiterjesztés API és kompatibilis kiterjesztések",
     creditBackdrop = "Kyant0/backdrop: liquid glass motor (Apache-2.0)",
     creditProviders = "Közösségi repók: videó providerek",
-    disclaimer = "A Bitstream nem szállít médiatartalmat. Nem áll kapcsolatban a CloudStreammel vagy bármely kiterjesztés szerzőjével.",
+    disclaimer = "A BitStream nem szállít médiatartalmat. Nem áll kapcsolatban a CloudStreammel vagy bármely kiterjesztés szerzőjével.",
     openRepository = "Repó megnyitása",
     shareApp = "App megosztása",
     sectionPlayback = "Lejátszás",
@@ -137,7 +137,7 @@ val HungarianStrings = BitStrings(
     upToDate = "A legújabb verziót használod.",
     downloadingUpdate = "Frissítés letöltése…",
     updateFailed = "Nem sikerült a frissítések keresése.",
-    installPermission = "Engedélyezd az appok telepítését a Bitstreamből, majd koppints újra a Frissítésre.",
+    installPermission = "Engedélyezd az appok telepítését a BitStreamből, majd koppints újra a Frissítésre.",
     whatsNew = "Újdonságok",
     errorLoading = "Nem sikerült betölteni az oldalt",
 

@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val NorwegianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Installer. Se. Ferdig.",
     onboardSkip = "Hopp over",
 
@@ -102,14 +102,14 @@ val NorwegianStrings = BitStrings(
     player = "Avspiller",
     playerDesc = "Buffer, undertekster, kvalitet",
     back = "Tilbake",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Utviklet av",
     viewProfile = "Se GitHub-profil",
     credits = "Krediteringer",
     creditCloudstream = "CloudStream: utvidelses-API og kompatible utvidelser",
     creditBackdrop = "Kyant0/backdrop: liquid glass-motor (Apache-2.0)",
     creditProviders = "Fellesskapsrepoer: videoleverandører",
-    disclaimer = "Bitstream inneholder ingen mediekilder. Appen er ikke tilknyttet CloudStream eller noen utvidelsesutvikler.",
+    disclaimer = "BitStream inneholder ingen mediekilder. Appen er ikke tilknyttet CloudStream eller noen utvidelsesutvikler.",
     openRepository = "Åpne repo",
     shareApp = "Del appen",
     sectionPlayback = "Avspilling",
@@ -137,7 +137,7 @@ val NorwegianStrings = BitStrings(
     upToDate = "Du har den nyeste versjonen.",
     downloadingUpdate = "Laster ned oppdatering…",
     updateFailed = "Kunne ikke se etter oppdateringer.",
-    installPermission = "Tillat installasjon av apper fra Bitstream, og trykk Oppdater igjen.",
+    installPermission = "Tillat installasjon av apper fra BitStream, og trykk Oppdater igjen.",
     whatsNew = "Hva er nytt",
     errorLoading = "Kunne ikke laste denne siden",
 

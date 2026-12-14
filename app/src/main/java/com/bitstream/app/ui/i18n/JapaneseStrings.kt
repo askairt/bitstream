@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val JapaneseStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "インストールして、視聴、完了。",
     onboardSkip = "スキップ",
 
@@ -102,14 +102,14 @@ val JapaneseStrings = BitStrings(
     player = "プレイヤー",
     playerDesc = "バッファ、字幕、画質",
     back = "戻る",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "開発者",
     viewProfile = "GitHubプロフィールを表示",
     credits = "クレジット",
     creditCloudstream = "CloudStream: 拡張APIと互換拡張",
     creditBackdrop = "Kyant0/backdrop: リキッドグラスエンジン (Apache-2.0)",
     creditProviders = "コミュニティリポジトリ: 動画プロバイダー",
-    disclaimer = "Bitstreamはメディアソースを提供しません。CloudStreamや拡張作者とは無関係です。",
+    disclaimer = "BitStreamはメディアソースを提供しません。CloudStreamや拡張作者とは無関係です。",
     openRepository = "リポジトリを開く",
     shareApp = "アプリを共有",
     sectionPlayback = "再生",
@@ -137,7 +137,7 @@ val JapaneseStrings = BitStrings(
     upToDate = "最新バージョンです。",
     downloadingUpdate = "アップデートをダウンロード中…",
     updateFailed = "アップデートを確認できませんでした。",
-    installPermission = "Bitstreamからのアプリインストールを許可し、もう一度「更新」をタップしてください。",
+    installPermission = "BitStreamからのアプリインストールを許可し、もう一度「更新」をタップしてください。",
     whatsNew = "新着情報",
     errorLoading = "ページを読み込めませんでした",
 

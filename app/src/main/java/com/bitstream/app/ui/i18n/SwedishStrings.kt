@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val SwedishStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Installera. Titta. Klart.",
     onboardSkip = "Hoppa över",
 
@@ -102,14 +102,14 @@ val SwedishStrings = BitStrings(
     player = "Spelare",
     playerDesc = "Buffert, undertexter, kvalitet",
     back = "Tillbaka",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Utvecklad av",
     viewProfile = "Visa GitHub-profil",
     credits = "Medverkande",
     creditCloudstream = "CloudStream: tilläggs-API och kompatibla tillägg",
     creditBackdrop = "Kyant0/backdrop: liquid glass-motor (Apache-2.0)",
     creditProviders = "Community-repon: videoleverantörer",
-    disclaimer = "Bitstream innehåller inga mediekällor. Det är inte kopplat till CloudStream eller någon tilläggsutvecklare.",
+    disclaimer = "BitStream innehåller inga mediekällor. Det är inte kopplat till CloudStream eller någon tilläggsutvecklare.",
     openRepository = "Öppna repo",
     shareApp = "Dela appen",
     sectionPlayback = "Uppspelning",
@@ -137,7 +137,7 @@ val SwedishStrings = BitStrings(
     upToDate = "Du har den senaste versionen.",
     downloadingUpdate = "Laddar ner uppdatering…",
     updateFailed = "Kunde inte söka efter uppdateringar.",
-    installPermission = "Tillåt installation av appar från Bitstream och tryck på Uppdatera igen.",
+    installPermission = "Tillåt installation av appar från BitStream och tryck på Uppdatera igen.",
     whatsNew = "Nyheter",
     errorLoading = "Kunde inte ladda sidan",
 

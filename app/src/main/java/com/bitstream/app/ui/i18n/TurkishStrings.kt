@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val TurkishStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Kur. İzle. Bitti.",
     onboardSkip = "Atla",
 
@@ -102,14 +102,14 @@ val TurkishStrings = BitStrings(
     player = "Oynatıcı",
     playerDesc = "Tampon, altyazı, kalite",
     back = "Geri",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Geliştiren",
     viewProfile = "GitHub profilini görüntüle",
     credits = "Emeği geçenler",
     creditCloudstream = "CloudStream: eklenti API'si ve uyumlu eklentiler",
     creditBackdrop = "Kyant0/backdrop: liquid glass motoru (Apache-2.0)",
     creditProviders = "Topluluk repoları: video sağlayıcıları",
-    disclaimer = "Bitstream medya kaynağı içermez. CloudStream veya herhangi bir eklenti yazarıyla bağlantılı değildir.",
+    disclaimer = "BitStream medya kaynağı içermez. CloudStream veya herhangi bir eklenti yazarıyla bağlantılı değildir.",
     openRepository = "Repoyu aç",
     shareApp = "Uygulamayı paylaş",
     sectionPlayback = "Oynatma",
@@ -137,7 +137,7 @@ val TurkishStrings = BitStrings(
     upToDate = "En son sürümdesin.",
     downloadingUpdate = "Güncelleme indiriliyor…",
     updateFailed = "Güncellemeler kontrol edilemedi.",
-    installPermission = "Bitstream'den uygulama yüklemeye izin ver, ardından Güncelle'ye tekrar dokun.",
+    installPermission = "BitStream'den uygulama yüklemeye izin ver, ardından Güncelle'ye tekrar dokun.",
     whatsNew = "Yenilikler",
     errorLoading = "Bu sayfa yüklenemedi",
 

@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val ArabicStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "ثبّت. شاهد. انتهى.",
     onboardSkip = "تخطٍ",
 
@@ -102,14 +102,14 @@ val ArabicStrings = BitStrings(
     player = "المشغّل",
     playerDesc = "المخزن المؤقت، الترجمات، الجودة",
     back = "رجوع",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "طُوِّر بواسطة",
     viewProfile = "عرض ملف GitHub",
     credits = "الشكر والتقدير",
     creditCloudstream = "CloudStream: واجهة برمجة الإضافات والإضافات المتوافقة",
     creditBackdrop = "Kyant0/backdrop: محرك liquid glass (Apache-2.0)",
     creditProviders = "مستودعات المجتمع: مزوّدو الفيديو",
-    disclaimer = "لا يوفّر Bitstream أي مصادر وسائط. وهو غير تابع لـ CloudStream أو أي مؤلف إضافات.",
+    disclaimer = "لا يوفّر BitStream أي مصادر وسائط. وهو غير تابع لـ CloudStream أو أي مؤلف إضافات.",
     openRepository = "افتح المستودع",
     shareApp = "شارك التطبيق",
     sectionPlayback = "التشغيل",
@@ -137,7 +137,7 @@ val ArabicStrings = BitStrings(
     upToDate = "لديك أحدث إصدار.",
     downloadingUpdate = "جارٍ تنزيل التحديث…",
     updateFailed = "تعذّر التحقق من التحديثات.",
-    installPermission = "اسمح بتثبيت التطبيقات من Bitstream، ثم اضغط تحديث مرة أخرى.",
+    installPermission = "اسمح بتثبيت التطبيقات من BitStream، ثم اضغط تحديث مرة أخرى.",
     whatsNew = "الجديد",
     errorLoading = "تعذّر تحميل هذه الصفحة",
 

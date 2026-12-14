@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val CroatianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Instaliraj. Gledaj. Gotovo.",
     onboardSkip = "Preskoči",
 
@@ -102,14 +102,14 @@ val CroatianStrings = BitStrings(
     player = "Player",
     playerDesc = "Međuspremnik, titlovi, kvaliteta",
     back = "Natrag",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Razvijao",
     viewProfile = "Prikaži GitHub profil",
     credits = "Zasluge",
     creditCloudstream = "CloudStream: API proširenja i kompatibilna proširenja",
     creditBackdrop = "Kyant0/backdrop: motor liquid glass (Apache-2.0)",
     creditProviders = "Repozitoriji zajednice: video provideri",
-    disclaimer = "Bitstream ne isporučuje medijske izvore. Nije povezan s CloudStreamom ni s bilo kojim autorom proširenja.",
+    disclaimer = "BitStream ne isporučuje medijske izvore. Nije povezan s CloudStreamom ni s bilo kojim autorom proširenja.",
     openRepository = "Otvori repozitorij",
     shareApp = "Podijeli aplikaciju",
     sectionPlayback = "Reprodukcija",
@@ -137,7 +137,7 @@ val CroatianStrings = BitStrings(
     upToDate = "Imate najnoviju verziju.",
     downloadingUpdate = "Preuzimanje ažuriranja…",
     updateFailed = "Nije moguće provjeriti ažuriranja.",
-    installPermission = "Dopustite instaliranje aplikacija iz Bitstreama, zatim ponovno dodirnite Ažuriraj.",
+    installPermission = "Dopustite instaliranje aplikacija iz BitStreama, zatim ponovno dodirnite Ažuriraj.",
     whatsNew = "Što je novo",
     errorLoading = "Nije moguće učitati ovu stranicu",
 

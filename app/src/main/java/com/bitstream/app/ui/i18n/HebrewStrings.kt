@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val HebrewStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "התקן. צפה. סיים.",
     onboardSkip = "דלג",
 
@@ -102,14 +102,14 @@ val HebrewStrings = BitStrings(
     player = "נגן",
     playerDesc = "מאגר, כתוביות, איכות",
     back = "חזרה",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "פותח על ידי",
     viewProfile = "הצג פרופיל GitHub",
     credits = "קרדיטים",
     creditCloudstream = "CloudStream: API להרחבות והרחבות תואמות",
     creditBackdrop = "Kyant0/backdrop: מנוע liquid glass (Apache-2.0)",
     creditProviders = "מאגרי קהילה: ספקי וידאו",
-    disclaimer = "Bitstream אינה מספקת מקורות מדיה. אין לה קשר ל-CloudStream או לכל מחבר הרחבה.",
+    disclaimer = "BitStream אינה מספקת מקורות מדיה. אין לה קשר ל-CloudStream או לכל מחבר הרחבה.",
     openRepository = "פתח מאגר",
     shareApp = "שתף אפליקציה",
     sectionPlayback = "נגינה",
@@ -137,7 +137,7 @@ val HebrewStrings = BitStrings(
     upToDate = "אתה מעודכן לגרסה האחרונה.",
     downloadingUpdate = "מוריד עדכון…",
     updateFailed = "לא ניתן לבדוק עדכונים.",
-    installPermission = "אפשר התקנת אפליקציות מ-Bitstream, ואז הקש שוב על עדכן.",
+    installPermission = "אפשר התקנת אפליקציות מ-BitStream, ואז הקש שוב על עדכן.",
     whatsNew = "מה חדש",
     errorLoading = "לא ניתן לטעון עמוד זה",
 

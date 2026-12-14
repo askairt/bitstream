@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val HindiStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "इंस्टॉल करें। देखें। बस।",
     onboardSkip = "छोड़ें",
 
@@ -102,14 +102,14 @@ val HindiStrings = BitStrings(
     player = "प्लेयर",
     playerDesc = "बफ़र, सबटाइटल, गुणवत्ता",
     back = "वापस",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "द्वारा विकसित",
     viewProfile = "GitHub प्रोफ़ाइल देखें",
     credits = "श्रेय",
     creditCloudstream = "CloudStream: एक्सटेंशन API और संगत एक्सटेंशन",
     creditBackdrop = "Kyant0/backdrop: लिक्विड ग्लास इंजन (Apache-2.0)",
     creditProviders = "कम्युनिटी रेपो: वीडियो प्रोवाइडर",
-    disclaimer = "Bitstream कोई मीडिया स्रोत प्रदान नहीं करता। इसका CloudStream या किसी एक्सटेंशन लेखक से कोई संबंध नहीं है।",
+    disclaimer = "BitStream कोई मीडिया स्रोत प्रदान नहीं करता। इसका CloudStream या किसी एक्सटेंशन लेखक से कोई संबंध नहीं है।",
     openRepository = "रेपो खोलें",
     shareApp = "ऐप साझा करें",
     sectionPlayback = "प्लेबैक",
@@ -137,7 +137,7 @@ val HindiStrings = BitStrings(
     upToDate = "आप नवीनतम संस्करण पर हैं।",
     downloadingUpdate = "अपडेट डाउनलोड हो रहा है…",
     updateFailed = "अपडेट जाँचा नहीं जा सका।",
-    installPermission = "Bitstream से ऐप इंस्टॉल करने की अनुमति दें, फिर अपडेट फिर दबाएँ।",
+    installPermission = "BitStream से ऐप इंस्टॉल करने की अनुमति दें, फिर अपडेट फिर दबाएँ।",
     whatsNew = "नया क्या है",
     errorLoading = "यह पृष्ठ लोड नहीं हो सका",
 

@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val PersianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "نصب کن. تماشا کن. تمام.",
     onboardSkip = "رد کردن",
 
@@ -102,14 +102,14 @@ val PersianStrings = BitStrings(
     player = "پخش‌کننده",
     playerDesc = "بافر، زیرنویس، کیفیت",
     back = "بازگشت",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "توسعه‌یافته توسط",
     viewProfile = "مشاهده نمایه GitHub",
     credits = "اعتبارها",
     creditCloudstream = "CloudStream: API افزونه و افزونه‌های سازگار",
     creditBackdrop = "Kyant0/backdrop: موتور شیشه مایع (Apache-2.0)",
     creditProviders = "مخزن‌های انجمن: ارائه‌دهنده‌های ویدیو",
-    disclaimer = "Bitstream هیچ منبع رسانه‌ای ارائه نمی‌دهد. وابسته به CloudStream یا هیچ نویسنده افزونه‌ای نیست.",
+    disclaimer = "BitStream هیچ منبع رسانه‌ای ارائه نمی‌دهد. وابسته به CloudStream یا هیچ نویسنده افزونه‌ای نیست.",
     openRepository = "باز کردن مخزن",
     shareApp = "اشتراک‌گذاری برنامه",
     sectionPlayback = "پخش",
@@ -137,7 +137,7 @@ val PersianStrings = BitStrings(
     upToDate = "شما از آخرین نسخه استفاده می‌کنید.",
     downloadingUpdate = "در حال دانلود به‌روزرسانی…",
     updateFailed = "بررسی به‌روزرسانی ممکن نشد.",
-    installPermission = "اجازه نصب برنامه از Bitstream را بده، سپس دوباره روی به‌روزرسانی بزن.",
+    installPermission = "اجازه نصب برنامه از BitStream را بده، سپس دوباره روی به‌روزرسانی بزن.",
     whatsNew = "موارد جدید",
     errorLoading = "بارگذاری این صفحه ممکن نشد",
 

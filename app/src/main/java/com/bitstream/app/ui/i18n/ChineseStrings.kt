@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val ChineseStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "安装。观看。搞定。",
     onboardSkip = "跳过",
 
@@ -102,14 +102,14 @@ val ChineseStrings = BitStrings(
     player = "播放器",
     playerDesc = "缓冲、字幕、画质",
     back = "返回",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "开发者",
     viewProfile = "查看 GitHub 主页",
     credits = "致谢",
     creditCloudstream = "CloudStream：扩展 API 及兼容扩展",
     creditBackdrop = "Kyant0/backdrop：液态玻璃引擎（Apache-2.0）",
     creditProviders = "社区仓库：视频源",
-    disclaimer = "Bitstream 不提供任何媒体源。与 CloudStream 或任何扩展作者均无关联。",
+    disclaimer = "BitStream 不提供任何媒体源。与 CloudStream 或任何扩展作者均无关联。",
     openRepository = "打开仓库",
     shareApp = "分享应用",
     sectionPlayback = "播放",
@@ -137,7 +137,7 @@ val ChineseStrings = BitStrings(
     upToDate = "你已是最新版本。",
     downloadingUpdate = "正在下载更新…",
     updateFailed = "无法检查更新。",
-    installPermission = "允许从 Bitstream 安装应用，然后再次点击更新。",
+    installPermission = "允许从 BitStream 安装应用，然后再次点击更新。",
     whatsNew = "更新内容",
     errorLoading = "无法加载此页面",
 

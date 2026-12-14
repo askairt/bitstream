@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val MalayStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Pasang. Tonton. Siap.",
     onboardSkip = "Langkau",
 
@@ -102,14 +102,14 @@ val MalayStrings = BitStrings(
     player = "Pemain",
     playerDesc = "Penimbal, sari kata, kualiti",
     back = "Kembali",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Dibangunkan oleh",
     viewProfile = "Lihat profil GitHub",
     credits = "Kredit",
     creditCloudstream = "CloudStream: API sambungan dan sambungan yang serasi",
     creditBackdrop = "Kyant0/backdrop: enjin liquid glass (Apache-2.0)",
     creditProviders = "Repositori komuniti: penyedia video",
-    disclaimer = "Bitstream tidak menyediakan sumber media. Ia tidak berkaitan dengan CloudStream atau mana-mana penulis sambungan.",
+    disclaimer = "BitStream tidak menyediakan sumber media. Ia tidak berkaitan dengan CloudStream atau mana-mana penulis sambungan.",
     openRepository = "Buka repositori",
     shareApp = "Kongsi aplikasi",
     sectionPlayback = "Main balik",
@@ -137,7 +137,7 @@ val MalayStrings = BitStrings(
     upToDate = "Anda menggunakan versi terkini.",
     downloadingUpdate = "Memuat turun kemas kini…",
     updateFailed = "Tidak dapat menyemak kemas kini.",
-    installPermission = "Benarkan pemasangan aplikasi dari Bitstream, kemudian ketik Kemas kini sekali lagi.",
+    installPermission = "Benarkan pemasangan aplikasi dari BitStream, kemudian ketik Kemas kini sekali lagi.",
     whatsNew = "Apa yang baharu",
     errorLoading = "Tidak dapat memuatkan halaman ini",
 

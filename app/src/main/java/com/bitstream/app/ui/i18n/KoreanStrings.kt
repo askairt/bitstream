@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val KoreanStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "설치. 시청. 끝.",
     onboardSkip = "건너뛰기",
 
@@ -102,14 +102,14 @@ val KoreanStrings = BitStrings(
     player = "플레이어",
     playerDesc = "버퍼, 자막, 화질",
     back = "뒤로",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "개발자",
     viewProfile = "GitHub 프로필 보기",
     credits = "크레딧",
     creditCloudstream = "CloudStream: 확장 API 및 호환 확장",
     creditBackdrop = "Kyant0/backdrop: 리퀴드 글래스 엔진 (Apache-2.0)",
     creditProviders = "커뮤니티 저장소: 영상 제공자",
-    disclaimer = "Bitstream에는 미디어 소스가 포함되어 있지 않습니다. CloudStream이나 확장 제작자와 제휴 관계가 없습니다.",
+    disclaimer = "BitStream에는 미디어 소스가 포함되어 있지 않습니다. CloudStream이나 확장 제작자와 제휴 관계가 없습니다.",
     openRepository = "저장소 열기",
     shareApp = "앱 공유",
     sectionPlayback = "재생",
@@ -137,7 +137,7 @@ val KoreanStrings = BitStrings(
     upToDate = "최신 버전을 사용 중입니다.",
     downloadingUpdate = "업데이트 다운로드 중…",
     updateFailed = "업데이트를 확인할 수 없습니다.",
-    installPermission = "Bitstream의 앱 설치를 허용한 후 업데이트를 다시 누르세요.",
+    installPermission = "BitStream의 앱 설치를 허용한 후 업데이트를 다시 누르세요.",
     whatsNew = "새로운 기능",
     errorLoading = "이 페이지를 불러올 수 없습니다",
 

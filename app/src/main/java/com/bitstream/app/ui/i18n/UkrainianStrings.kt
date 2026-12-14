@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val UkrainianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Встанови. Дивись. Готово.",
     onboardSkip = "Пропустити",
 
@@ -102,14 +102,14 @@ val UkrainianStrings = BitStrings(
     player = "Плеєр",
     playerDesc = "Буфер, субтитри, якість",
     back = "Назад",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Розроблено",
     viewProfile = "Відкрити профіль GitHub",
     credits = "Подяки",
     creditCloudstream = "CloudStream: API розширень і сумісні розширення",
     creditBackdrop = "Kyant0/backdrop: рушій liquid glass (Apache-2.0)",
     creditProviders = "Спільнотні репозиторії: відеопровайдери",
-    disclaimer = "Bitstream не містить медіаджерел. Він не пов'язаний із CloudStream чи будь-яким автором розширень.",
+    disclaimer = "BitStream не містить медіаджерел. Він не пов'язаний із CloudStream чи будь-яким автором розширень.",
     openRepository = "Відкрити репозиторій",
     shareApp = "Поділитися застосунком",
     sectionPlayback = "Відтворення",
@@ -137,7 +137,7 @@ val UkrainianStrings = BitStrings(
     upToDate = "У вас остання версія.",
     downloadingUpdate = "Завантаження оновлення…",
     updateFailed = "Не вдалося перевірити оновлення.",
-    installPermission = "Дозвольте встановлення застосунків із Bitstream, а тоді натисніть Оновити ще раз.",
+    installPermission = "Дозвольте встановлення застосунків із BitStream, а тоді натисніть Оновити ще раз.",
     whatsNew = "Що нового",
     errorLoading = "Не вдалося завантажити цю сторінку",
 

@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val RussianStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Установи. Смотри. Готово.",
     onboardSkip = "Пропустить",
 
@@ -102,14 +102,14 @@ val RussianStrings = BitStrings(
     player = "Плеер",
     playerDesc = "Буфер, субтитры, качество",
     back = "Назад",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Разработчик",
     viewProfile = "Открыть профиль GitHub",
     credits = "Благодарности",
     creditCloudstream = "CloudStream: API расширений и совместимые расширения",
     creditBackdrop = "Kyant0/backdrop: движок liquid glass (Apache-2.0)",
     creditProviders = "Репозитории сообщества: видеопровайдеры",
-    disclaimer = "Bitstream не содержит медиаисточников и не связан с CloudStream или авторами расширений.",
+    disclaimer = "BitStream не содержит медиаисточников и не связан с CloudStream или авторами расширений.",
     openRepository = "Открыть репозиторий",
     shareApp = "Поделиться приложением",
     sectionPlayback = "Воспроизведение",
@@ -137,7 +137,7 @@ val RussianStrings = BitStrings(
     upToDate = "У вас последняя версия.",
     downloadingUpdate = "Загрузка обновления…",
     updateFailed = "Не удалось проверить обновления.",
-    installPermission = "Разреши установку приложений из Bitstream и нажми «Обновить» снова.",
+    installPermission = "Разреши установку приложений из BitStream и нажми «Обновить» снова.",
     whatsNew = "Что нового",
     errorLoading = "Не удалось загрузить страницу",
 

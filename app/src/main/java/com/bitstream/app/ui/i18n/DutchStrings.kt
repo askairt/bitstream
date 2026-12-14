@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val DutchStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Installeren. Kijken. Klaar.",
     onboardSkip = "Overslaan",
 
@@ -102,14 +102,14 @@ val DutchStrings = BitStrings(
     player = "Speler",
     playerDesc = "Buffer, ondertitels, kwaliteit",
     back = "Terug",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Ontwikkeld door",
     viewProfile = "GitHub-profiel bekijken",
     credits = "Credits",
     creditCloudstream = "CloudStream: extensie-API en compatibele extensies",
     creditBackdrop = "Kyant0/backdrop: liquid-glass-engine (Apache-2.0)",
     creditProviders = "Community-repositories: videoproviders",
-    disclaimer = "Bitstream levert geen mediabronnen. Het is niet verbonden aan CloudStream of een extensie-auteur.",
+    disclaimer = "BitStream levert geen mediabronnen. Het is niet verbonden aan CloudStream of een extensie-auteur.",
     openRepository = "Repository openen",
     shareApp = "App delen",
     sectionPlayback = "Afspelen",
@@ -137,7 +137,7 @@ val DutchStrings = BitStrings(
     upToDate = "Je hebt de nieuwste versie.",
     downloadingUpdate = "Update downloaden…",
     updateFailed = "Kon niet controleren op updates.",
-    installPermission = "Sta installatie van apps via Bitstream toe en tik dan opnieuw op Bijwerken.",
+    installPermission = "Sta installatie van apps via BitStream toe en tik dan opnieuw op Bijwerken.",
     whatsNew = "Wat is er nieuw",
     errorLoading = "Kon deze pagina niet laden",
 

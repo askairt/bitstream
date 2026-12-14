@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val GreekStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Εγκατάσταση. Παρακολούθηση. Τέλος.",
     onboardSkip = "Παράλειψη",
 
@@ -102,14 +102,14 @@ val GreekStrings = BitStrings(
     player = "Αναπαραγωγή",
     playerDesc = "Buffer, υπότιτλοι, ποιότητα",
     back = "Πίσω",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Αναπτύχθηκε από",
     viewProfile = "Προβολή προφίλ GitHub",
     credits = "Συντελεστές",
     creditCloudstream = "CloudStream: API επεκτάσεων και συμβατές επεκτάσεις",
     creditBackdrop = "Kyant0/backdrop: μηχανή liquid glass (Apache-2.0)",
     creditProviders = "Αποθετήρια κοινότητας: πάροχοι βίντεο",
-    disclaimer = "Το Bitstream δεν παρέχει πηγές πολυμέσων. Δεν σχετίζεται με το CloudStream ή οποιονδήποτε δημιουργό επεκτάσεων.",
+    disclaimer = "Το BitStream δεν παρέχει πηγές πολυμέσων. Δεν σχετίζεται με το CloudStream ή οποιονδήποτε δημιουργό επεκτάσεων.",
     openRepository = "Άνοιγμα αποθετηρίου",
     shareApp = "Κοινοποίηση εφαρμογής",
     sectionPlayback = "Αναπαραγωγή",
@@ -137,7 +137,7 @@ val GreekStrings = BitStrings(
     upToDate = "Έχεις την τελευταία έκδοση.",
     downloadingUpdate = "Λήψη ενημέρωσης…",
     updateFailed = "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις.",
-    installPermission = "Επίτρεψε την εγκατάσταση εφαρμογών από το Bitstream και πάτα ξανά Ενημέρωση.",
+    installPermission = "Επίτρεψε την εγκατάσταση εφαρμογών από το BitStream και πάτα ξανά Ενημέρωση.",
     whatsNew = "Τι νέο υπάρχει",
     errorLoading = "Δεν ήταν δυνατή η φόρτωση αυτής της σελίδας",
 

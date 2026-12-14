@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.i18n
 
 val CzechStrings = BitStrings(
-    appName = "Bitstream",
+    appName = "BitStream",
     tagline = "Nainstaluj. Sleduj. Hotovo.",
     onboardSkip = "Přeskočit",
 
@@ -102,14 +102,14 @@ val CzechStrings = BitStrings(
     player = "Přehrávač",
     playerDesc = "Vyrovnávací paměť, titulky, kvalita",
     back = "Zpět",
-    brand = "Bitstream",
+    brand = "BitStream",
     developedBy = "Vyvinul",
     viewProfile = "Zobrazit profil GitHub",
     credits = "Poděkování",
     creditCloudstream = "CloudStream: API rozšíření a kompatibilní rozšíření",
     creditBackdrop = "Kyant0/backdrop: engine liquid glass (Apache-2.0)",
     creditProviders = "Komunitní repozitáře: poskytovatelé videa",
-    disclaimer = "Bitstream neobsahuje žádné mediální zdroje. Není spojen s CloudStream ani s žádným autorem rozšíření.",
+    disclaimer = "BitStream neobsahuje žádné mediální zdroje. Není spojen s CloudStream ani s žádným autorem rozšíření.",
     openRepository = "Otevřít repozitář",
     shareApp = "Sdílet aplikaci",
     sectionPlayback = "Přehrávání",
@@ -137,7 +137,7 @@ val CzechStrings = BitStrings(
     upToDate = "Máš nejnovější verzi.",
     downloadingUpdate = "Stahování aktualizace…",
     updateFailed = "Nepodařilo se zkontrolovat aktualizace.",
-    installPermission = "Povol instalaci aplikací z Bitstreamu a klepni znovu na Aktualizovat.",
+    installPermission = "Povol instalaci aplikací z BitStreamu a klepni znovu na Aktualizovat.",
     whatsNew = "Co je nového",
     errorLoading = "Tuto stránku se nepodařilo načíst",
 
