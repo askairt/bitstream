@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -63,11 +62,13 @@ private val GlassIndicator = Color.White.copy(alpha = 0.16f)
 private val GlassSolidFallback = Color(0xF212141A)
 
 /**
- * The nav pill is a touch more transparent than the flat glass surfaces, so the
- * blurred page behind it stays visible (this is what makes it read as glass on
- * dark screens such as Home, where the content behind is mostly flat).
+ * The nav pill's glass, matched to BitChord's (and Echo's GlassEffectConfig,
+ * which itself matches Apple): an 8dp blur, a lens of 24dp height and amount,
+ * the backdrop sampled at a third, and a 0xFF121212 tint at 40%. The bar bends
+ * the page behind it much less than a large blur would, and reads as glass from
+ * the refraction and the rim rather than from the tint.
  */
-private val GlassNavTint = Color(0xFF101218).copy(alpha = 0.42f)
+private val GlassNavTint = Color(0xFF121212).copy(alpha = 0.40f)
 
 /**
  * Floating liquid-glass navigation pill.
@@ -91,14 +92,14 @@ fun BitGlassNavigationBar(
 ) {
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
-    // Process the sampled page at half resolution: the pipeline touches a quarter
-    // of the pixels, the upscale is hidden by the blur, and the result is a little
-    // softer. Pixel-sized effect params scale with it so the on-screen blur stays
-    // the same.
-    val backdropScale = 0.5f
-    val blurPx = with(density) { 28.dp.toPx() } * backdropScale
-    val lensHeightPx = with(density) { 12.dp.toPx() } * backdropScale
-    val lensAmountPx = with(density) { 4.dp.toPx() } * backdropScale
+    // Process the sampled page at a third, exactly like BitChord: nine times
+    // fewer pixels through the colour matrix, the blur and the lens shader, and
+    // the blur hides the upscale. Pixel-sized effect params scale with it so the
+    // on-screen blur and lens stay the same.
+    val backdropScale = 0.33f
+    val blurPx = with(density) { 8.dp.toPx() } * backdropScale
+    val lensHeightPx = with(density) { 24.dp.toPx() } * backdropScale
+    val lensAmountPx = with(density) { 24.dp.toPx() } * backdropScale
 
     val glassModifier = if (isRenderEffectSupported()) {
         Modifier.drawBackdrop(
@@ -109,8 +110,9 @@ fun BitGlassNavigationBar(
                 // which is what makes the surface read as glass over posters.
                 vibrancy()
                 blur(blurPx)
-                // Slight refraction so the bar bends the content behind it. Depth
-                // and chromatic aberration add the liquid edge (Android 13+).
+                // Refraction so the bar bends the content behind it. Depth and
+                // chromatic aberration add the liquid edge (Android 13+; the
+                // effect no-ops below that).
                 lens(
                     refractionHeight = lensHeightPx,
                     refractionAmount = lensAmountPx,
@@ -123,15 +125,6 @@ fun BitGlassNavigationBar(
             backdropScale = backdropScale,
             onDrawSurface = {
                 drawRect(color = GlassNavTint, size = size)
-                // A soft top sheen catches the "light" and makes the surface read
-                // as glass even when the blurred content is a flat dark backdrop.
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.12f),
-                        0.5f to Color.Transparent
-                    ),
-                    size = size
-                )
             }
         )
     } else {
