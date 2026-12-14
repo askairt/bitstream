@@ -618,16 +618,18 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
                 .height(500.dp)
         ) { page ->
             // Depth: the focused card is full size and opaque, the neighbours
-            // shrink and fade, so the row reads as layered.
-            val distance = (
-                (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                ).absoluteValue.coerceIn(0f, 1f)
-            val depth = 1f - distance
+            // shrink and fade, so the row reads as layered. The pager reads live
+            // inside graphicsLayer (draw phase), not in the page body, so swiping
+            // does not recompose the slide and its two images every frame.
             val item = items[Math.floorMod(page, count)]
             HeroSlide(
                 item = item,
                 details = details["${item.apiName}|${item.url}"],
                 modifier = Modifier.graphicsLayer {
+                    val distance = (
+                        (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                        ).absoluteValue.coerceIn(0f, 1f)
+                    val depth = 1f - distance
                     val scale = lerp(0.86f, 1f, depth)
                     scaleX = scale
                     scaleY = scale
