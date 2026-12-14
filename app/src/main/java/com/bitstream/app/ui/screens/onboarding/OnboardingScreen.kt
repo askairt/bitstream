@@ -61,9 +61,11 @@ import com.bitstream.app.engine.loadProviderCatalog
 import com.bitstream.app.ui.components.BitstreamMark
 import com.bitstream.app.ui.components.BitToggle
 import com.bitstream.app.ui.components.GhostButton
-import com.bitstream.app.ui.components.GradientButton
+import com.bitstream.app.ui.components.GlassButton
+import com.bitstream.app.ui.components.GlassSearchField
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.findActivity
+import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
@@ -130,7 +132,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF0B0D12), Color(0xFF101A2E), Color(0xFF0B0D12))
+                    listOf(Color(0xFF0B0D12), Color(0xFF14161C), Color(0xFF0B0D12))
                 )
             )
     ) {
@@ -333,7 +335,22 @@ private fun SourcesStep(
 
     var installing by remember { mutableStateOf<String?>(null) }
     var version by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
     val providerVersion = ProviderPrefs.version
+
+    // The megarepo can bring hundreds of extensions, so a search field keeps the
+    // step usable instead of one enormous scroll.
+    val foldedQuery = foldForSearch(query)
+    val visible = remember(providers, foldedQuery) {
+        if (foldedQuery.isBlank()) {
+            providers
+        } else {
+            providers.filter {
+                foldForSearch(it.name).contains(foldedQuery) ||
+                    foldForSearch(it.language.orEmpty()).contains(foldedQuery)
+            }
+        }
+    }
 
     // Installed set refreshes whenever something is installed or toggled.
     val installed = remember(version, providerVersion) {
@@ -341,9 +358,9 @@ private fun SourcesStep(
             context, it.internalName, it.repoUrl
         ).exists() }
     }
-    val grouped = remember(providers, installed) {
+    val grouped = remember(visible) {
         ProviderCategories.ORDER.mapNotNull { cat ->
-            val list = providers.filter { ProviderCategories.categoryFor(it.tvTypes, it.language) == cat }
+            val list = visible.filter { ProviderCategories.categoryFor(it.tvTypes, it.language) == cat }
             if (list.isEmpty()) null else cat to list
         }
     }
@@ -406,6 +423,15 @@ private fun SourcesStep(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                 )
             }
+        }
+
+        if (providers.size > 8) {
+            GlassSearchField(
+                value = query,
+                placeholder = s.extra.setupSearchProviders,
+                onChange = { query = it }
+            )
+            Spacer(Modifier.height(10.dp))
         }
 
         Column(
@@ -708,11 +734,13 @@ private fun SetupRow(
 @Composable
 private fun SetupFooter(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
     val s = LocalStrings.current
-    Column {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Spacer(Modifier.height(12.dp))
-        GradientButton(
+        GlassButton(
             text = if (step == STEP_COUNT - 1) s.extra.setupFinish else s.extra.setupNext,
-            modifier = Modifier.fillMaxWidth(),
             onClick = onNext
         )
         Spacer(Modifier.height(10.dp))
@@ -722,11 +750,7 @@ private fun SetupFooter(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
             label = "setupBack"
         ) { showBack ->
             if (showBack) {
-                GhostButton(
-                    text = s.back,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onBack
-                )
+                GhostButton(text = s.back, onClick = onBack)
             } else {
                 Box(Modifier.height(48.dp))
             }
