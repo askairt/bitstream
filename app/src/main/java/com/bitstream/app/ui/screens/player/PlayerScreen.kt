@@ -737,8 +737,19 @@ fun PlayerScreen(
         if (exo.currentMediaItem?.mediaId != mediaItem.mediaId) {
             AppLog.d("Subtitles", "media item swap, subtitles=${mediaItem.localConfiguration?.subtitleConfigurations?.size}")
             val wasPlaying = exo.playWhenReady
-            val target = pendingSeekMs ?: exo.currentPosition.coerceAtLeast(0L)
-            pendingSeekMs = null
+            // During an episode switch the subtitle list is cleared before the new
+            // source resolves, so the media id changes while the old source is still
+            // loaded. Only a real source change may consume `pendingSeekMs`; a
+            // same-source subtitle refresh must keep the current position.
+            val sameSource = exo.currentMediaItem?.localConfiguration?.uri ==
+                mediaItem.localConfiguration?.uri
+            val target = if (sameSource) {
+                exo.currentPosition.coerceAtLeast(0L)
+            } else {
+                val seek = pendingSeekMs ?: exo.currentPosition.coerceAtLeast(0L)
+                pendingSeekMs = null
+                seek
+            }
             exo.setMediaItem(mediaItem, target)
             exo.prepare()
             exo.playWhenReady = wasPlaying
@@ -1059,10 +1070,23 @@ fun PlayerScreen(
         currentSubtitles = null
         extraSubtitles = null
         downloadedSubs = emptyList()
+        // A new episode must not inherit the previous one's side-loaded track: the
+        // stale key would keep drawing the old file and block auto-select.
+        selectedSubtitleKey = null
+        selectedSubtitleLabel = null
+        selectedSubtitleLang = null
+        syncCues = emptyList()
         failedUrls = emptySet()
         appliedDefaultQuality = false
         pendingSeekMs = 0L
         maxHeight = 0
+        // The quality cap is player-level, so it has to be dropped explicitly or
+        // the new episode stays at the old height while the chip reads "Auto".
+        runCatching {
+            exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+                .setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE)
+                .build()
+        }
         playbackError = null
         buffering = true
         resumeAfterSheet = false
