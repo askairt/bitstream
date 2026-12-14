@@ -103,7 +103,8 @@ object EpisodeNotifier {
         watchlist
             .filter { isSeries(it) }
             .forEach { entry ->
-                val aired = runCatching { nextEpisode(context, entry) }.getOrNull() ?: return@forEach
+                val aired = catchingCancellation { nextEpisode(context, entry) }.getOrNull()
+                    ?: return@forEach
                 if (aired.season > 0 && aired.episode > 0) {
                     val position = "S${aired.season}E${aired.episode}"
                     if (position != lastNotified(context, entry.key)) {
@@ -177,7 +178,7 @@ object EpisodeNotifier {
         }
         val pending = PendingIntent.getActivity(
             context,
-            entry.key.hashCode(),
+            episodeNotificationId(entry.key),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -193,9 +194,17 @@ object EpisodeNotifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         // Best effort: a missing or unreachable poster still posts a text alert.
         loadPoster(entry.posterUrl)?.let { builder.setLargeIcon(it) }
-        manager.notify(entry.key.hashCode(), builder.build())
+        manager.notify(episodeNotificationId(entry.key), builder.build())
         true
     }.getOrDefault(false)
+
+    /**
+     * A stable notification id for a watchlist key, kept out of the ranges used
+     * by the playback (0x8B17) and download (0x1E9E) notifications so an episode
+     * alert can never replace them.
+     */
+    private fun episodeNotificationId(key: String): Int =
+        0x2000_0000 + (key.hashCode() and 0x0FFF_FFFF)
 
     /** Downloads a small bitmap for the notification; null on any failure. */
     private fun loadPoster(url: String?): Bitmap? {
