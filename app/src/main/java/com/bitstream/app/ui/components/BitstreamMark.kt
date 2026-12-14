@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.bitstream.app.ui.theme.BitBlue
-import com.bitstream.app.ui.theme.BitCyan
-import com.bitstream.app.ui.theme.BitViolet
+import com.bitstream.app.ui.theme.BrandBlue
+import com.bitstream.app.ui.theme.BrandCyan
+import com.bitstream.app.ui.theme.BrandViolet
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 
@@ -48,7 +48,7 @@ fun BitstreamMark(
         var x = (w - total) / 2f
 
         val heights = listOf(0.24f, 0.44f, 0.64f, 0.34f)
-        val colors = listOf(BitBlue, BitCyan, BitViolet, BitCyan)
+        val colors = listOf(BrandBlue, BrandCyan, BrandViolet, BrandCyan)
 
         heights.forEachIndexed { i, frac ->
             val bh = h * frac

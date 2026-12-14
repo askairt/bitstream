@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.bitstream.app.ui.theme.BitMagenta
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -76,7 +75,7 @@ fun SwipeToRemove(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(BitMagenta),
+                .background(Color(0xFF3A3A3A)),
             contentAlignment = Alignment.CenterEnd
         ) {
             Box(

@@ -2,12 +2,21 @@ package com.bitstream.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Brand */
-val BitBlue = Color(0xFF5B8CFF)
-val BitCyan = Color(0xFF22D3EE)
-val BitViolet = Color(0xFFA78BFA)
-val BitMagenta = Color(0xFFFF4D8D)
-val BitBlueDim = Color(0xFF22315E)
+/** Brand: the mark and the launcher keep their identity, so these stay colourful. */
+val BrandBlue = Color(0xFF5B8CFF)
+val BrandCyan = Color(0xFF22D3EE)
+val BrandViolet = Color(0xFFA78BFA)
+
+/**
+ * UI accents are black and white. The old names stay so call sites do not change,
+ * but each now resolves to white or a grey, which removes the neon blue from the
+ * interface while leaving the logo alone.
+ */
+val BitBlue = Color(0xFFE8E8E8)
+val BitCyan = Color(0xFFFFFFFF)
+val BitViolet = Color(0xFFBDBDBD)
+val BitMagenta = Color(0xFFF2F2F2)
+val BitBlueDim = Color(0xFF2A2A2A)
 
 /** Surfaces (dark-first) */
 val Ink = Color(0xFF0B0D12)
