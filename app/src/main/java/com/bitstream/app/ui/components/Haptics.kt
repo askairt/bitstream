@@ -10,7 +10,6 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.bitstream.app.data.SettingsPrefs
@@ -100,42 +99,56 @@ class Haptics internal constructor(
 @Composable
 fun rememberHaptics(): Haptics {
     val context = LocalContext.current
-    val resolver = context.contentResolver
-    val systemEnabled = remember(resolver) { AtomicBoolean(readSystemHaptics(resolver)) }
+    return remember(context) { HapticsProvider.get(context) }
+}
 
-    // The observer belongs to the composition that shows the control, so leaving
-    // a screen unregisters it. Registering without ever unregistering left one
-    // live observer (with its captured state) in the process-global resolver per
-    // control, growing across a session.
-    DisposableEffect(resolver) {
-        val observer = object : ContentObserver(null) {
-            override fun onChange(selfChange: Boolean) {
-                systemEnabled.set(readSystemHaptics(resolver))
+/**
+ * One [Haptics] for the whole app.
+ *
+ * It used to be created per control, so every picker row registered its own
+ * ContentObserver. Opening a list of sources meant a binder call and a live
+ * observer per row, which is what made long pickers stutter. The observer and the
+ * vibrator are made once for the process instead; the app switch and the system
+ * setting are still read live.
+ */
+private object HapticsProvider {
+    @Volatile
+    private var instance: Haptics? = null
+
+    fun get(context: Context): Haptics {
+        instance?.let { return it }
+        synchronized(this) {
+            instance?.let { return it }
+            val app = context.applicationContext
+            val resolver = app.contentResolver
+            val enabled = AtomicBoolean(readSystemHaptics(resolver))
+            val observer = object : ContentObserver(null) {
+                override fun onChange(selfChange: Boolean) {
+                    enabled.set(readSystemHaptics(resolver))
+                }
             }
-        }
-        runCatching {
-            resolver.registerContentObserver(
-                Settings.System.getUriFor(Settings.System.HAPTIC_FEEDBACK_ENABLED),
-                false,
-                observer
+            runCatching {
+                resolver.registerContentObserver(
+                    Settings.System.getUriFor(Settings.System.HAPTIC_FEEDBACK_ENABLED),
+                    false,
+                    observer
+                )
+            }
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (app.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
+                    ?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }?.takeIf { it.hasVibrator() }
+            val haptics = Haptics(
+                vibrator = vibrator,
+                systemEnabled = { enabled.get() },
+                appEnabled = { SettingsPrefs.haptics(app) }
             )
+            instance = haptics
+            return haptics
         }
-        onDispose { runCatching { resolver.unregisterContentObserver(observer) } }
-    }
-
-    return remember(context, resolver) {
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
-                ?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }?.takeIf { it.hasVibrator() }
-        Haptics(
-            vibrator = vibrator,
-            systemEnabled = { systemEnabled.get() },
-            appEnabled = { SettingsPrefs.haptics(context) }
-        )
     }
 }
 
