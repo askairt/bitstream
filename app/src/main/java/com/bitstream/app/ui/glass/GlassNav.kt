@@ -2,12 +2,9 @@ package com.bitstream.app.ui.glass
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,14 +26,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,8 +65,6 @@ import com.bitstream.app.ui.glass.effects.lens
 import com.bitstream.app.ui.glass.effects.vibrancy
 import com.bitstream.app.ui.glass.highlight.Highlight
 import com.bitstream.app.ui.glass.shadow.Shadow
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -127,7 +120,6 @@ fun BitGlassNavigationBar(
     val shape = remember { RoundedCornerShape(percent = 50) }
     val density = LocalDensity.current
     val haptics = rememberHaptics()
-    val scope = rememberCoroutineScope()
 
     val items = listOf(
         Triple(BitTab.Home, homeLabel, R.drawable.ic_nav_home),
@@ -182,45 +174,9 @@ fun BitGlassNavigationBar(
     // bar's own space, so shift by the bar's window position.
     fun localCenter(index: Int): Float = centers.getOrElse(index) { 0f } - barPos.x
 
-    var centerPx by remember { mutableFloatStateOf(0f) }
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var hovering by remember { mutableIntStateOf(activeIndex) }
-    var initialized by remember { mutableStateOf(false) }
-    var travelJob by remember { mutableStateOf<Job?>(null) }
-    val lift = remember { Animatable(0f) }
-
-    fun animateCenterTo(target: Float) {
-        travelJob?.cancel()
-        travelJob = scope.launch {
-            lift.animateTo(1f, spring(stiffness = Spring.StiffnessMedium))
-            animate(
-                centerPx,
-                target,
-                animationSpec = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) { value, _ -> centerPx = value }
-            lift.animateTo(0f, tween(180))
-        }
-    }
-
-    // Travel when the selection changes, or when a drag is released.
-    LaunchedEffect(activeIndex, measured, dragging, barPos) {
-        if (!measured || dragging) return@LaunchedEffect
-        val target = localCenter(activeIndex)
-        if (!initialized) {
-            centerPx = target
-            initialized = true
-            return@LaunchedEffect
-        }
-        if (abs(centerPx - target) < 0.5f) {
-            centerPx = target
-            return@LaunchedEffect
-        }
-        animateCenterTo(target)
-    }
 
     fun nearestIndex(x: Float): Int {
         var best = 0
@@ -237,10 +193,23 @@ fun BitGlassNavigationBar(
 
     val barHeightPx = with(density) { BarHeight.toPx() }
     val pillHeightPx = with(density) { PillHeight.toPx() }
-    val pillWidth by animateFloatAsState(
-        targetValue = widths.getOrElse(if (dragging) hovering else activeIndex) { 0f },
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "navPillWidth"
+    // The pill follows the measured centre every frame, so when the selected
+    // label expands and every tab shifts, it stays aligned. A one-off target left
+    // it at the old position. While dragging it tracks the finger on a stiff
+    // spring; once released it eases to the active tab.
+    val pillCenter by animateFloatAsState(
+        targetValue = if (dragging) dragX else localCenter(activeIndex),
+        animationSpec = if (dragging) {
+            spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessHigh)
+        } else {
+            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)
+        },
+        label = "navPillCenter"
+    )
+    val lift by animateFloatAsState(
+        targetValue = if (dragging) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+        label = "navPillLift"
     )
 
     Box(
@@ -251,34 +220,21 @@ fun BitGlassNavigationBar(
                 if (!measured) return@pointerInput
                 detectHorizontalDragGestures(
                     onDragStart = {
-                        travelJob?.cancel()
                         dragging = true
-                        dragX = centerPx
                         hovering = activeIndex
-                        scope.launch {
-                            lift.animateTo(1f, spring(stiffness = Spring.StiffnessMedium))
-                        }
+                        dragX = localCenter(activeIndex)
                     },
                     onDragEnd = {
                         dragging = false
-                        val nearest = nearestIndex(centerPx)
-                        if (nearest != activeIndex) {
-                            // The caller flips `active`, which drives the travel.
-                            onSelect(items[nearest].first)
-                        } else {
-                            animateCenterTo(localCenter(activeIndex))
-                        }
+                        val nearest = nearestIndex(dragX)
+                        if (nearest != activeIndex) onSelect(items[nearest].first)
                     },
-                    onDragCancel = {
-                        dragging = false
-                        animateCenterTo(localCenter(activeIndex))
-                    },
+                    onDragCancel = { dragging = false },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
                         val left = localCenter(0)
                         val right = localCenter(tabCount - 1)
                         dragX = change.position.x.coerceIn(left, right)
-                        centerPx = dragX
                         val nearest = nearestIndex(dragX)
                         if (nearest != hovering) {
                             hovering = nearest
@@ -292,13 +248,21 @@ fun BitGlassNavigationBar(
         Box(
             modifier = Modifier
                 .pillPlacement(
-                    center = { Offset(centerPx, barHeightPx / 2f) },
-                    size = { Size(pillWidth.coerceAtLeast(1f), pillHeightPx) }
+                    center = { Offset(pillCenter, barHeightPx / 2f) },
+                    // The width is read straight from the measured tab, on layout,
+                    // so the pill wraps the label exactly while it expands instead
+                    // of chasing it on a second animation.
+                    size = {
+                        Size(
+                            widths.getOrElse(if (dragging) hovering else activeIndex) { 1f }
+                                .coerceAtLeast(1f),
+                            pillHeightPx
+                        )
+                    }
                 )
                 .graphicsLayer {
-                    val lifted = lift.value
-                    scaleX = 1f + 0.06f * lifted
-                    scaleY = 1f + 0.10f * lifted
+                    scaleX = 1f + 0.06f * lift
+                    scaleY = 1f + 0.10f * lift
                 }
                 .shadow(6.dp, shape)
                 .clip(shape)
