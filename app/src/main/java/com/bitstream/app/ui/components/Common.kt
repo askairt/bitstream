@@ -21,15 +21,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -180,12 +188,11 @@ fun SectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
+        FadingText(
             text = title,
             color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
         if (action != null) {
@@ -209,10 +216,64 @@ fun SectionHeader(
 }
 
 /** Simple divider-ish spacer element kept here to avoid repetition. */
+
+/**
+ * Text whose trailing edge fades out when it overflows, instead of ending in a
+ * hard ellipsis. The fade only appears when the text actually runs past its
+ * bounds, so short titles are drawn untouched.
+ *
+ * The fade is painted with [BlendMode.DstOut] inside an offscreen layer: it
+ * erases the glyph pixels rather than covering them with a rectangle, so it sits
+ * correctly on any background (poster art, glass, plain black) with no colour
+ * guessing.
+ */
+@Composable
+fun FadingText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    fontWeight: FontWeight? = null,
+    maxLines: Int = 1,
+    minLines: Int = 1,
+    fadeWidth: Dp = 22.dp,
+    autoSize: TextAutoSize? = null
+) {
+    var overflow by remember { mutableStateOf(false) }
+    val fadePx = with(LocalDensity.current) { fadeWidth.toPx() }
+    Text(
+        text = text,
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (overflow && fadePx > 0f) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, Color.Black),
+                            startX = (size.width - fadePx).coerceAtLeast(0f),
+                            endX = size.width
+                        ),
+                        blendMode = BlendMode.DstOut
+                    )
+                }
+            },
+        color = color,
+        style = style,
+        fontWeight = fontWeight,
+        maxLines = maxLines,
+        minLines = minLines,
+        overflow = TextOverflow.Clip,
+        autoSize = autoSize,
+        onTextLayout = { overflow = it.hasVisualOverflow }
+    )
+}
+
 /**
  * A title that shows its full text when it fits and shrinks the font (down to
  * [minFontSize]) instead of truncating when it does not. It always reserves
- * [maxLines] lines, so cards in a row or grid stay aligned.
+ * [maxLines] lines, so cards in a row or grid stay aligned. Whatever still
+ * overflows at the smallest size fades out at the trailing edge.
  */
 @Composable
 fun FitTitle(
@@ -226,7 +287,7 @@ fun FitTitle(
     minFontSize: TextUnit = 11.sp
 ) {
     val maxSize = if (style.fontSize.isSpecified) style.fontSize else maxFontSize
-    Text(
+    FadingText(
         text = text,
         modifier = modifier,
         color = color,
@@ -234,7 +295,6 @@ fun FitTitle(
         fontWeight = fontWeight,
         maxLines = maxLines,
         minLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
         autoSize = TextAutoSize.StepBased(
             minFontSize = minFontSize,
             maxFontSize = maxSize,
