@@ -53,11 +53,6 @@ object Engine {
             internalName = "MegaProvider",
             asset = "MegaProvider.cs3",
             repoUrl = RepositoryManager.PREBUILT_REPOSITORIES.first().url
-        ),
-        Bundled(
-            internalName = "StreamPlay",
-            asset = "StreamPlay.cs3",
-            repoUrl = RepositoryManager.FALLBACK_REPOSITORIES.first().url
         )
     )
 
@@ -226,8 +221,7 @@ object Engine {
 
     /** Fetches every configured repo once, then installs the default provider set. */
 private suspend fun installDefaults(context: Context) {
-        val repos = (RepositoryManager.getRepositories().toList() + RepositoryManager.FALLBACK_REPOSITORIES)
-            .distinctBy { it.url }
+        val repos = RepositoryManager.getRepositories().toList().distinctBy { it.url }
 
         val allPlugins = repos.flatMap { repo ->
             runCatching { RepositoryManager.getRepoPlugins(repo) }.getOrDefault(emptyList())

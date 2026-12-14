@@ -41,12 +41,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.AppLanguage
+import com.bitstream.app.data.InterfacePrefs
 import com.bitstream.app.data.OnboardingPrefs
 import com.bitstream.app.data.PlayRequest
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.ui.components.BitTab
 import com.bitstream.app.ui.components.NoticeHost
 import com.bitstream.app.ui.glass.BitGlassNavigationBar
+import com.bitstream.app.ui.glass.GlassPolicy
 import com.bitstream.app.ui.glass.appBackdrop
 import com.bitstream.app.ui.glass.rememberAppBackdrop
 import com.bitstream.app.ui.i18n.LocalStrings
@@ -127,6 +129,12 @@ class MainActivity : ComponentActivity() {
                         val nav = rememberAppNavigator(BitTab.Home)
                         val appBackdrop = rememberAppBackdrop()
                         val navFold = rememberNavFoldState()
+                        // Effects can be turned off in Settings; the revision read
+                        // makes the nav and the backdrop react without a restart.
+                        val interfaceRevision = InterfacePrefs.revision
+                        val glassEnabled = remember(interfaceRevision) {
+                            GlassPolicy.effectsEnabled(context)
+                        }
                         // A folded bar always comes back on a tab change, so the
                         // new page never starts with the nav out of reach.
                         LaunchedEffect(nav.tab) { navFold.reset() }
@@ -184,7 +192,7 @@ class MainActivity : ComponentActivity() {
                                     // layer: the glass only tinted the sharp text
                                     // behind it instead of blurring it.
                                     .then(
-                                        if (nav.hasOverlay) Modifier
+                                        if (nav.hasOverlay || !glassEnabled) Modifier
                                         else Modifier.appBackdrop(appBackdrop)
                                     )
                                     .nestedScroll(navFold)
@@ -306,7 +314,7 @@ class MainActivity : ComponentActivity() {
                                     homeLabel = s.navHome,
                                     searchLabel = s.navSearch,
                                     libraryLabel = s.navLibrary,
-                                    sourcesLabel = s.navSources,
+                                    sourcesLabel = s.extra.navExtensions,
                                     settingsLabel = s.navSettings,
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)

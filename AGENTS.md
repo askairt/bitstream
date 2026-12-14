@@ -192,8 +192,8 @@ link to the release for the full notes.
 - A host-compatibility layer so real `.cs3` CloudStream extensions load and run
   unchanged. The extension loader/registry lives in
   `com.lagradost.cloudstream3.plugins`.
-- Two extensions are bundled as assets: `MegaProvider.cs3` (prebuilt repo) and
-  `StreamPlay.cs3` (fallback repo).
+- One extension is bundled as an asset: `MegaProvider.cs3`, the megarepo bootstrap
+  that adds every community repository. It is the only pre-installed repository.
 - The default provider set that is auto-installed then togglable is the
   `Engine.DEFAULT_PROVIDERS` list.
 

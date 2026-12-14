@@ -36,15 +36,6 @@ object RepositoryManager {
         )
     )
 
-    /** Always-available source, used as a fallback for the provider catalog. */
-    val FALLBACK_REPOSITORIES: List<RepositoryData> = listOf(
-        RepositoryData(
-            iconUrl = null,
-            name = "Phisher Repo",
-            url = "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json"
-        )
-    )
-
     fun init(ctx: Context) {
         context = ctx.applicationContext
     }
