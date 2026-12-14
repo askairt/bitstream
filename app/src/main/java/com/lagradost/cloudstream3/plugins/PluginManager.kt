@@ -133,7 +133,7 @@ object PluginManager {
         url: String?
     ): Boolean = withContext(Dispatchers.IO) {
         val path = file.absolutePath
-        if (plugins.containsKey(path)) return@withContext true
+        if (synchronized(plugins) { plugins.containsKey(path) }) return@withContext true
         if (!file.exists()) {
             lastError = "file not found: $path"
             return@withContext false
@@ -203,10 +203,24 @@ object PluginManager {
         root.walkTopDown()
             .filter { it.isFile && it.extension.equals("cs3", ignoreCase = true) }
             .forEach { file ->
-                if (!plugins.containsKey(file.absolutePath)) {
-                    loadPlugin(context, file, file.nameWithoutExtension, null)
-                }
+                val already = synchronized(plugins) { plugins.containsKey(file.absolutePath) }
+                if (!already) loadPlugin(context, file, internalNameOf(file), null)
             }
+    }
+
+    /**
+     * Recovers a plugin's internal name for a file installed by an earlier
+     * session. The manifest carries it; the file name only holds a sanitized
+     * copy plus a hash suffix, which must never be used as the key or removal
+     * prefs and the default-provider checks would disagree.
+     */
+    private fun internalNameOf(file: File): String {
+        val fromManifest = runCatching {
+            readManifest(file)?.let { JSONObject(it) }?.let { json ->
+                json.optString("internalName").ifBlank { json.optString("name") }
+            }?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+        return fromManifest ?: file.nameWithoutExtension.substringBeforeLast('.')
     }
 
     /** Unloads a plugin and deletes its file. */
@@ -217,7 +231,7 @@ fun uninstallByPath(absolutePath: String) {
 
     fun unloadPlugin(absolutePath: String) {
         synchronized(pluginData) { pluginData.remove(absolutePath) }
-        val plugin = plugins.remove(absolutePath) ?: return
+        val plugin = synchronized(plugins) { plugins.remove(absolutePath) } ?: return
         runCatching { plugin.beforeUnload() }
         runCatching { unregisterPluginProviders(plugin.filename) }
     }
