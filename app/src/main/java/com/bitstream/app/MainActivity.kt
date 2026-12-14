@@ -11,6 +11,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,8 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.AppLanguage
 import com.bitstream.app.data.OnboardingPrefs
@@ -47,6 +53,7 @@ import com.bitstream.app.ui.i18n.stringsFor
 import com.bitstream.app.ui.navigation.LibraryTabRequest
 import com.bitstream.app.ui.navigation.Route
 import com.bitstream.app.ui.navigation.rememberAppNavigator
+import com.bitstream.app.ui.navigation.rememberNavFoldState
 import com.bitstream.app.ui.screens.detail.LiveDetailScreen
 import com.bitstream.app.ui.screens.category.CategoryScreen
 import com.bitstream.app.ui.screens.home.HomeScreen
@@ -115,6 +122,19 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val nav = rememberAppNavigator(BitTab.Home)
                         val appBackdrop = rememberAppBackdrop()
+                        val navFold = rememberNavFoldState()
+                        // A folded bar always comes back on a tab change, so the
+                        // new page never starts with the nav out of reach.
+                        LaunchedEffect(nav.tab) { navFold.reset() }
+                        val foldFraction by animateFloatAsState(
+                            targetValue = if (navFold.isFolded) 1f else 0f,
+                            animationSpec = spring(
+                                dampingRatio = 0.85f,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            label = "navFold"
+                        )
+                        val foldDistancePx = with(LocalDensity.current) { 150.dp.toPx() }
                         BackHandler(enabled = nav.hasOverlay) { nav.back() }
 
                         val pendingDeepLink = deepLink.value
@@ -150,6 +170,7 @@ class MainActivity : ComponentActivity() {
                                         if (nav.hasOverlay) Modifier
                                         else Modifier.appBackdrop(appBackdrop)
                                     )
+                                    .nestedScroll(navFold)
                                     .background(Ink),
                                 transitionSpec = {
                                     (fadeIn(tween(220)) + slideInVertically { it / 14 }) togetherWith
@@ -272,6 +293,10 @@ class MainActivity : ComponentActivity() {
                                     settingsLabel = s.navSettings,
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
+                                        .graphicsLayer {
+                                            translationY = foldFraction * foldDistancePx
+                                            alpha = 1f - foldFraction
+                                        }
                                         .navigationBarsPadding()
                                         .padding(horizontal = 20.dp, vertical = 14.dp),
                                     onSelect = { nav.selectTab(it) }
