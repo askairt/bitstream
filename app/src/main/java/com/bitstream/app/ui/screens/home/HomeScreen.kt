@@ -95,6 +95,10 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
 
 private sealed interface FeedState {
@@ -541,7 +545,8 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
     }
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { Int.MAX_VALUE })
     val context = LocalContext.current
-    val autoRotate = remember { InterfacePrefs.heroAutoRotate(context) }
+    val heroRevision = InterfacePrefs.revision
+    val autoRotate = remember(heroRevision) { InterfacePrefs.heroAutoRotate(context) }
 
     // The banner looks best with the detail art: search results only carry a
     // poster, which a wide banner would crop badly. Loading the detail (like
@@ -581,7 +586,14 @@ private fun HomeHero(items: List<LiveResult>, onOpenLive: (String, String) -> Un
         if (autoRotate && count > 1) {
             while (true) {
                 delay(6_500)
-                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                if (pagerState.isScrollInProgress) continue
+                try {
+                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                } catch (c: CancellationException) {
+                    // A user drag cancels the animation. Only stop rotating when
+                    // this coroutine itself was cancelled, not on a drag.
+                    currentCoroutineContext().ensureActive()
+                }
             }
         }
     }
