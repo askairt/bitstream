@@ -21,8 +21,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +58,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * "See all" grid for a home section. Loads the next pages of the provider's main
  * page as the user scrolls (CloudStream-style pagination).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryScreen(
     apiName: String,
@@ -71,6 +74,9 @@ fun CategoryScreen(
     var page by remember { mutableIntStateOf(0) }
     var hasNext by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
+    // Pull-to-refresh restarts pagination from page one.
+    var reload by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
 
     suspend fun loadNext() {
@@ -86,11 +92,12 @@ fun CategoryScreen(
         loading = false
     }
 
-    LaunchedEffect(apiName, requestIndex, sourceName) {
+    LaunchedEffect(apiName, requestIndex, sourceName, reload) {
         items = emptyList()
         page = 0
         hasNext = true
         loadNext()
+        refreshing = false
     }
 
     // Load the next page when the last row comes into view.
@@ -146,55 +153,64 @@ fun CategoryScreen(
             )
         }
 
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = rememberPosterMinWidth()),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = {
+                refreshing = true
+                reload++
+            },
+            modifier = Modifier.weight(1f)
         ) {
-            itemsIndexed(
-                items = items,
-                key = { _, item -> item.apiName + "|" + item.url }
-            ) { index, item ->
-                Pressable(onClick = { onOpenLive(item.apiName, item.url) }) {
-                    RemotePosterCard(
-                        title = item.name,
-                        subtitle = item.apiName,
-                        posterUrl = item.posterUrl,
-                        index = index,
-                        fillWidth = true
-                    )
-                }
-            }
-            if (loading) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = BitCyan,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(22.dp)
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = rememberPosterMinWidth()),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                itemsIndexed(
+                    items = items,
+                    key = { _, item -> item.apiName + "|" + item.url }
+                ) { index, item ->
+                    Pressable(onClick = { onOpenLive(item.apiName, item.url) }) {
+                        RemotePosterCard(
+                            title = item.name,
+                            subtitle = item.apiName,
+                            posterUrl = item.posterUrl,
+                            index = index,
+                            fillWidth = true
                         )
                     }
                 }
-            } else if (!hasNext && items.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(40.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = s.noPlayableLink,
-                            color = CloudMuted,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                if (loading) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(20.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = BitCyan,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                } else if (!hasNext && items.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = s.noPlayableLink,
+                                color = CloudMuted,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }
