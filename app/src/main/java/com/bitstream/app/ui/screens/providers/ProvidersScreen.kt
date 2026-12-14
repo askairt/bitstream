@@ -379,7 +379,6 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(s.addRepository, Modifier.weight(1f)) { showAddRepo = true }
                 PillButton(s.extra.manageRepos, Modifier.weight(1f)) { showRepos = true }
                 PillButton(s.reloadPlugins, Modifier.weight(1f), loading = reloading) { reload() }
             }
@@ -674,13 +673,18 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                     }
                     availableItems.isEmpty() -> item(key = "available-empty") {
                         EmptyAction(
-                            text = if (catalog.isEmpty()) s.preparingProviders
+                            text = if (catalog.isEmpty()) s.extra2.noExtensionsHint
                             else s.extra2.noMatches,
-                            actionLabel = if (catalog.isNotEmpty()) s.extra2.clearFilter else null
+                            actionLabel = if (catalog.isEmpty()) s.addRepository
+                            else s.extra2.clearFilter
                         ) {
-                            query = ""
-                            extensionFilter = EXTENSION_FILTER_ALL
-                            SourcesPrefs.setExtensionFilter(context, EXTENSION_FILTER_ALL)
+                            if (catalog.isEmpty()) {
+                                showAddRepo = true
+                            } else {
+                                query = ""
+                                extensionFilter = EXTENSION_FILTER_ALL
+                                SourcesPrefs.setExtensionFilter(context, EXTENSION_FILTER_ALL)
+                            }
                         }
                     }
                     else -> items(availableItems, key = { "a:${it.internalName}" }) { provider ->
@@ -731,6 +735,10 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
     if (showRepos) {
         ManageRepositoriesDialog(
             onDismiss = { showRepos = false },
+            onAdd = {
+                showRepos = false
+                showAddRepo = true
+            },
             onChanged = {
                 version++
                 HomeFeedCache.clear(context)
@@ -1427,7 +1435,11 @@ private fun SortDialog(
 }
 
 @Composable
-private fun ManageRepositoriesDialog(onDismiss: () -> Unit, onChanged: () -> Unit) {
+private fun ManageRepositoriesDialog(
+    onDismiss: () -> Unit,
+    onAdd: () -> Unit,
+    onChanged: () -> Unit
+) {
     val s = LocalStrings.current
     var repos by remember { mutableStateOf(RepositoryManager.userRepositories()) }
     var pendingRemove by remember { mutableStateOf<RepositoryData?>(null) }
@@ -1508,6 +1520,11 @@ private fun ManageRepositoriesDialog(onDismiss: () -> Unit, onChanged: () -> Uni
             }
             Spacer(Modifier.height(18.dp))
             GlassDialogActions {
+                GlassDialogButton(
+                    label = s.addRepository,
+                    onClick = onAdd,
+                    modifier = Modifier.weight(1f)
+                )
                 GlassDialogButton(
                     label = s.close,
                     onClick = onDismiss,
