@@ -97,9 +97,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private sealed interface FeedState {
@@ -158,9 +160,12 @@ fun HomeScreen(
             return@produceState
         }
         // Paint this provider's cache right away, and never keep the previous
-        // provider's feed on screen after a switch.
+        // provider's feed on screen after a switch. The read parses the whole feed
+        // blob, so it goes off the main thread.
         val key = selectedProvider ?: ALL_PROVIDERS
-        val cached = HomeFeedCache.get(context, key)?.first.orEmpty()
+        val cached = withContext(Dispatchers.IO) {
+            HomeFeedCache.get(context, key)?.first
+        }.orEmpty()
         value = if (cached.isEmpty()) FeedState.Loading else FeedState.Ready(cached)
         val sections = runCatching {
             // Refresh when the cache is older than the TTL or the user asked to
