@@ -532,7 +532,47 @@ data class BitStringsExtra2(
     val traktDenied: String = "Sign in was denied.",
     val traktExpired: String = "The code expired. Try again.",
     val traktError: String = "Could not reach Trakt. Check your connection.",
-    val traktNotConfigured: String = "This build has no Trakt client id, so sync is off."
+    val traktNotConfigured: String = "This build has no Trakt client id, so sync is off.",
+    val sortTitle: String = "Sort",
+    val sortNameAsc: String = "Name A to Z",
+    val sortNameDesc: String = "Name Z to A",
+    val sortEnabledFirst: String = "Enabled first",
+    val sortDisabledFirst: String = "Disabled first",
+    val sortByExtension: String = "Group by extension",
+    val sortUpdatesFirst: String = "Updates first",
+    val sortInstalledFirst: String = "Installed first",
+    val sortByRepo: String = "By repository",
+    val filterAll: String = "All",
+    val filterNotInstalled: String = "Not installed",
+    val filterUpdates: String = "Updates",
+    val select: String = "Select",
+    val selectAll: String = "Select all",
+    val clearSelection: String = "Clear",
+    val selectedCount: (Int) -> String = { n -> "$n selected" },
+    val uninstallSelected: (Int) -> String = { n -> "Uninstall ($n)" },
+    val uninstallSelectedConfirm: (Int) -> String = { n ->
+        "Remove $n selected extensions? Their providers will stop being searched."
+    },
+    val enableSelected: (Int) -> String = { n -> "Enable ($n)" },
+    val disableSelected: (Int) -> String = { n -> "Disable ($n)" },
+    val updateAll: (Int) -> String = { n -> "Update all ($n)" },
+    val updatingAll: String = "Updating...",
+    val availableExtensions: String = "Available extensions",
+    val extensionVersion: (Int) -> String = { v -> "v$v" },
+    val extensionProviderCount: (Int) -> String = { n ->
+        if (n == 1) "1 provider" else "$n providers"
+    },
+    val extensionNoProviders: String = "No providers loaded",
+    val builtInProvider: String = "Built in",
+    val noMatches: String = "Nothing matches this filter.",
+    val noProvidersHint: String = "No providers yet. Install an extension in the Extensions tab.",
+    val noExtensionsHint: String =
+        "No extensions installed yet. Add a repository to browse them.",
+    val searchExtensions: String = "Search extensions",
+    val filterEnabled: String = "Enabled",
+    val filterDisabled: String = "Disabled",
+    val clearFilter: String = "Clear filter",
+    val noInstalledExtensions: String = "No extensions installed yet."
 )
 
 val EnglishStrings = BitStrings(

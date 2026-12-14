@@ -33,6 +33,17 @@ object ProviderPrefs {
         versionState.intValue++
     }
 
+    /** One write for a bulk enable/disable, so selecting 100 providers is cheap. */
+    fun setEnabledAll(names: Collection<String>, enabled: Boolean, ctx: Context? = null) {
+        val c = context(ctx) ?: return
+        if (names.isEmpty()) return
+        val current = disabled(c).toMutableSet()
+        if (enabled) current.removeAll(names.toSet()) else current.addAll(names)
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putStringSet(KEY_DISABLED, current).apply()
+        versionState.intValue++
+    }
+
     fun enabledApis(ctx: Context? = null): List<MainAPI> =
         APIHolder.apis.toList()
             .filter { isEnabled(it.name, ctx) }
