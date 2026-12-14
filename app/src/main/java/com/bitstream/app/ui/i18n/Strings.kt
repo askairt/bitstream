@@ -505,7 +505,16 @@ data class BitStringsExtra2(
     val subdlEmail: String = "SubDL email",
     val subdlHint: String = "Sign in with your subdl.com account to fetch a free API key, or paste a key you already have.",
     val subtitleHearingImpaired: String = "HI",
-    val subtitleAddAccountHint: String = "Add an OpenSubtitles or SubDL account in Settings > Online subtitles for more results."
+    val subtitleAddAccountHint: String = "Add an OpenSubtitles or SubDL account in Settings > Online subtitles for more results.",
+    val telegramTitle: String = "Community",
+    val telegramChannel: String = "Telegram channel",
+    val telegramChannelDesc: String = "Release notes, updates and announcements.",
+    val telegramSupport: String = "Support group",
+    val telegramSupportDesc: String = "Ask questions and talk to other users.",
+    val telegramPromptTitle: String = "Join the BitStream Telegram",
+    val telegramPromptDesc: String = "Release updates and help from the community, in one place.",
+    val telegramJoin: String = "Join",
+    val telegramLater: String = "Not now"
 )
 
 val EnglishStrings = BitStrings(

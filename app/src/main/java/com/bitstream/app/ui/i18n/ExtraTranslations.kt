@@ -71,7 +71,16 @@ private val EXTRA2_ID = BitStringsExtra2(
     subdlEmail = "Email SubDL",
     subdlHint = "Masuk pakai akun subdl.com untuk mengambil API key gratis, atau tempel key yang sudah kamu punya.",
     subtitleHearingImpaired = "HI",
-    subtitleAddAccountHint = "Tambah akun OpenSubtitles atau SubDL di Pengaturan > Subtitle online biar hasilnya lebih banyak."
+    subtitleAddAccountHint = "Tambah akun OpenSubtitles atau SubDL di Pengaturan > Subtitle online biar hasilnya lebih banyak.",
+    telegramTitle = "Komunitas",
+    telegramChannel = "Channel Telegram",
+    telegramChannelDesc = "Catatan rilis, update, dan pengumuman.",
+    telegramSupport = "Grup dukungan",
+    telegramSupportDesc = "Tanya jawab dan ngobrol dengan pengguna lain.",
+    telegramPromptTitle = "Gabung Telegram BitStream",
+    telegramPromptDesc = "Update rilis dan bantuan komunitas, semuanya di satu tempat.",
+    telegramJoin = "Gabung",
+    telegramLater = "Nanti saja"
 )
 
 private val EXTRA_ID = BitStringsExtra(

@@ -43,6 +43,7 @@ object SettingsPrefs {
     private const val KEY_HAPTICS = "haptics"
     private const val KEY_PREFERRED_SUB_LANG = "preferred_subtitle_lang"
     private const val KEY_GESTURE_HINTS = "gesture_hints_seen"
+    private const val KEY_TELEGRAM_PROMPT = "telegram_prompt_seen"
 
     /** Options offered in Settings → Player. */
     val SEEK_OPTIONS_MS = listOf(5_000, 10_000, 15_000, 30_000)
@@ -223,5 +224,13 @@ object SettingsPrefs {
 
     fun setGestureHintsSeen(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_GESTURE_HINTS, value).apply()
+    }
+
+    /** Whether the one-time Telegram community prompt has been dismissed. */
+    fun telegramPromptSeen(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(KEY_TELEGRAM_PROMPT, false)
+
+    fun setTelegramPromptSeen(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_TELEGRAM_PROMPT, value).apply()
     }
 }

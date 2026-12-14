@@ -51,6 +51,7 @@ import com.bitstream.app.engine.HomeFeedCache
 import com.bitstream.app.engine.PlaybackResolver
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.ui.components.GlassSearchField
+import com.bitstream.app.ui.components.CommunityCard
 import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.components.BitToggle
 import com.bitstream.app.ui.components.BitstreamMark
@@ -183,6 +184,12 @@ fun SettingsScreen(
         if (!searching) {
             Spacer(Modifier.height(16.dp))
             AboutCard(onOpenAbout)
+
+            Spacer(Modifier.height(12.dp))
+            CommunityCard(
+                onChannel = { openUrl(AppInfo.TELEGRAM_CHANNEL_URL) },
+                onSupport = { openUrl(AppInfo.TELEGRAM_SUPPORT_URL) }
+            )
 
             Spacer(Modifier.height(12.dp))
             Pressable(

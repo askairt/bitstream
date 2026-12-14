@@ -36,6 +36,7 @@ import com.bitstream.app.BuildConfig
 import com.bitstream.app.data.AppInfo
 import com.bitstream.app.ui.components.BitstreamMark
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.components.CommunityCard
 import com.bitstream.app.ui.glass.GlassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
@@ -116,6 +117,12 @@ fun AboutScreen(onBack: () -> Unit, onReplayOnboarding: () -> Unit) {
                 context.startActivity(Intent.createChooser(intent, s.shareApp))
             }
         }
+
+        Spacer(Modifier.height(18.dp))
+        CommunityCard(
+            onChannel = { openUrl(AppInfo.TELEGRAM_CHANNEL_URL) },
+            onSupport = { openUrl(AppInfo.TELEGRAM_SUPPORT_URL) }
+        )
 
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

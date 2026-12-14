@@ -1,5 +1,7 @@
 package com.bitstream.app.ui.screens.home
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +60,9 @@ import coil3.compose.AsyncImage
 import com.lagradost.cloudstream3.LoadResponse
 import com.bitstream.app.R
 import com.bitstream.app.data.InterfacePrefs
+import com.bitstream.app.data.AppInfo
 import com.bitstream.app.data.PlayRequest
+import com.bitstream.app.data.SettingsPrefs
 import com.bitstream.app.data.WatchEntry
 import com.bitstream.app.data.WatchStore
 import com.bitstream.app.data.WatchlistEntry
@@ -82,6 +86,7 @@ import com.bitstream.app.ui.components.RemotePosterCard
 import com.bitstream.app.ui.components.SearchGlyph
 import com.bitstream.app.ui.components.SectionHeader
 import com.bitstream.app.ui.components.ShimmerHomeFeed
+import com.bitstream.app.ui.components.TelegramPrompt
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
@@ -356,6 +361,14 @@ private fun FeedContent(
     val interfaceRevision = InterfacePrefs.revision
     val showContinue = remember(interfaceRevision) { InterfacePrefs.showContinueWatching(context) }
     val showMyList = remember(interfaceRevision) { InterfacePrefs.showMyList(context) }
+    // One-time invitation to the Telegram community. Dismissing it is persisted.
+    var showTelegram by remember { mutableStateOf(!SettingsPrefs.telegramPromptSeen(context)) }
+
+    fun openCommunity(url: String) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        SettingsPrefs.setTelegramPromptSeen(context, true)
+        showTelegram = false
+    }
     val listRevision = WatchlistStore.revision
     val savedEntries = remember(listRevision) { WatchlistStore.all(context).take(20) }
     val featured = remember(sections) {
@@ -373,6 +386,20 @@ private fun FeedContent(
     ) {
         if (featured.isNotEmpty()) {
             item { HomeHero(featured, onOpenLive) }
+        }
+
+        if (showTelegram) {
+            item {
+                TelegramPrompt(
+                    onChannel = { openCommunity(AppInfo.TELEGRAM_CHANNEL_URL) },
+                    onSupport = { openCommunity(AppInfo.TELEGRAM_SUPPORT_URL) },
+                    onDismiss = {
+                        SettingsPrefs.setTelegramPromptSeen(context, true)
+                        showTelegram = false
+                    },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                )
+            }
         }
 
         if (showContinue && continueEntries.isNotEmpty()) {
