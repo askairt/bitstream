@@ -205,6 +205,13 @@ fun LiveDetailScreen(
     val currentEpisodes = seasonGroups.firstOrNull { it.first == selectedSeason }?.second
         ?: seasonGroups.firstOrNull()?.second
         ?: emptyList()
+    // Stripping every episode's HTML runs a regex, and the whole list is composed
+    // eagerly, so do it once per season rather than on each recomposition.
+    val episodeDescriptions = remember(currentEpisodes) {
+        currentEpisodes.map { ep ->
+            ep.description?.let { stripHtml(it) }?.takeIf { it.isNotBlank() }
+        }
+    }
 
     fun playLink(link: ExtractorLink, title: String, subs: List<SubtitleFile>, data: String) {
         val epIndex = episodes.indexOfFirst { it.data == data }
@@ -539,7 +546,7 @@ fun LiveDetailScreen(
                         duration = formatRuntime(episode.runTime),
                         posterUrl = episode.posterUrl?.takeIf { it.isNotBlank() }
                             ?: enrichment.stills[(episode.season ?: 1) to (episode.episode ?: 0)],
-                        description = episode.description?.let { stripHtml(it) }?.takeIf { it.isNotBlank() },
+                        description = episodeDescriptions.getOrNull(i),
                         progress = progress,
                         watched = watched,
                         onClick = { resolve(episode.data, response.name) },
@@ -560,10 +567,12 @@ fun LiveDetailScreen(
                     )
                 }
             }
-            val similarItems = response.recommendations.orEmpty()
-                .filter { it.url.isNotBlank() && it.name.isNotBlank() }
-                .distinctBy { it.apiName + "|" + it.url }
-                .take(20)
+            val similarItems = remember(response) {
+                response.recommendations.orEmpty()
+                    .filter { it.url.isNotBlank() && it.name.isNotBlank() }
+                    .distinctBy { it.apiName + "|" + it.url }
+                    .take(20)
+            }
             if (showSimilar && similarItems.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
                 SectionHeader(title = s.similar)
@@ -654,9 +663,12 @@ private fun DetailError(onBack: () -> Unit, onRetry: () -> Unit) {
 }
 
 /** Episode descriptions are often HTML; show a readable single-line version. */
+private val EpisodeHtmlTag = Regex("<[^>]+>")
+private val EpisodeWhitespace = Regex("\\s+")
+
 private fun stripHtml(text: String): String =
-    text.replace(Regex("<[^>]+>"), " ")
-        .replace(Regex("\\s+"), " ")
+    text.replace(EpisodeHtmlTag, " ")
+        .replace(EpisodeWhitespace, " ")
         .trim()
 
 /** Episode runtime: providers give minutes (CloudStream multiplies by 60). */
