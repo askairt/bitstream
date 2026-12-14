@@ -172,7 +172,10 @@ object Updater {
             // Keep only the newest download.
             dir.listFiles()?.forEach { it.delete() }
 
-            val target = File(dir, "bitstream-${info.version}.apk")
+            // Sanitize the version from the asset name before it becomes a path:
+            // a crafted name with "../" would otherwise write outside updates/.
+            val safeVersion = info.version.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val target = File(dir, "bitstream-$safeVersion.apk")
             val body = app.get(info.apkUrl).okhttpResponse.body ?: return@runCatching null
             val total = body.contentLength().takeIf { it > 0 } ?: info.apkSize
 
