@@ -159,6 +159,7 @@ import com.bitstream.app.engine.SubtitleHit
 import com.bitstream.app.engine.SubtitleRequest
 import com.bitstream.app.engine.SubtitleSources
 import com.bitstream.app.engine.TmdbMeta
+import com.bitstream.app.engine.TraktScrobbler
 import com.bitstream.app.engine.VolumeBoost
 import com.bitstream.app.engine.SubtitleTrack
 import com.bitstream.app.engine.decodeHeaders
@@ -498,6 +499,12 @@ fun PlayerScreen(
     // Season/episode of the current stream, for accurate subtitle search.
     val currentSubSeason = episodeList.getOrNull(episodeIdx)?.season ?: season
     val currentSubEpisode = episodeList.getOrNull(episodeIdx)?.episode ?: episode
+    // Trakt scrobbling: one instance per session resolves the TMDB id once. The
+    // season/episode are passed per call, so auto-next closes one scrobble and
+    // opens the next without rebuilding the player.
+    val scrobbler = remember(title, year, episodeList.isNotEmpty()) {
+        TraktScrobbler(context, title, year, episodeList.isNotEmpty())
+    }
     // Links that already failed, so "next source" doesn't loop.
     var failedUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     var appliedDefaultQuality by remember { mutableStateOf(false) }
@@ -1249,6 +1256,10 @@ fun PlayerScreen(
 
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
+                if (state == Player.STATE_ENDED) {
+                    scrobbler.noteProgress(100f)
+                    scrobbler.stopAsync()
+                }
                 // "Sleep until the episode ends" wins over auto-next: the user asked
                 // the player to stop here, so advancing would defeat the timer.
                 if (state == Player.STATE_ENDED && sleepEndOfEpisode) {
@@ -1310,9 +1321,18 @@ fun PlayerScreen(
         while (true) {
             val playing = exo.isPlaying
             isPlaying = playing
-            playbackNotification.sync(playing, exo.currentPosition.coerceAtLeast(0L))
+            val position = exo.currentPosition.coerceAtLeast(0L)
+            playbackNotification.sync(playing, position)
+            val duration = exo.duration
+            if (duration > 0) scrobbler.noteProgress(position * 100f / duration)
             delay(400)
         }
+    }
+
+    // Trakt: mirror play/pause for the current episode. The effect re-runs when
+    // the episode changes, which is what closes the previous scrobble.
+    LaunchedEffect(scrobbler, isPlaying, currentSubSeason, currentSubEpisode) {
+        scrobbler.onPlayState(isPlaying, currentSubSeason, currentSubEpisode)
     }
 
     // Warm the next episode's links once the current one is nearly over, so
@@ -1853,6 +1873,7 @@ fun PlayerScreen(
     DisposableEffect(exo) {
         onDispose {
             persistProgressNow()
+            scrobbler.stopAsync()
             exo.release()
         }
     }
