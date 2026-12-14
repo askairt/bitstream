@@ -23,8 +23,11 @@ import androidx.graphics.shapes.toPath
  * per-corner sizes are ignored in favour of one [radius] because a continuous
  * corner is only well defined when all four match.
  *
- * The outline comes from [RoundedPolygon], and Compose caches the outline per
- * size, so it is built on layout, not on every frame.
+ * The outline comes from [RoundedPolygon]. That is heavier than a plain rounded
+ * rect, so this type implements [equals]/[hashCode]: without them every
+ * recomposition looked like a brand new shape, and Compose recomputed the outline
+ * for every row, which made pickers and lists stutter. With them the outline is
+ * cached per size and only rebuilt when the size actually changes.
  */
 class SmoothCornerShape(
     private val radius: Dp,
@@ -64,4 +67,14 @@ class SmoothCornerShape(
         bottomEnd: CornerSize,
         bottomStart: CornerSize
     ): CornerBasedShape = SmoothCornerShape(radius, smoothing)
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is SmoothCornerShape) return false
+        return radius == other.radius && smoothing == other.smoothing
+    }
+
+    override fun hashCode(): Int = 31 * radius.hashCode() + smoothing.hashCode()
+
+    override fun toString(): String = "SmoothCornerShape(radius=$radius, smoothing=$smoothing)"
 }
