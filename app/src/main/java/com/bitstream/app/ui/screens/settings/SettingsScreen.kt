@@ -50,6 +50,8 @@ import com.bitstream.app.engine.EpisodeCheckScheduler
 import com.bitstream.app.engine.HomeFeedCache
 import com.bitstream.app.engine.PlaybackResolver
 import com.bitstream.app.engine.UpdateBus
+import com.bitstream.app.ui.components.GlassSearchField
+import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.components.BitToggle
 import com.bitstream.app.ui.components.BitstreamMark
 import com.bitstream.app.ui.components.GlassDialog
@@ -101,6 +103,8 @@ fun SettingsScreen(
     // Shown when the user turns on episode alerts but the runtime permission is
     // denied: without it, Android drops every notification silently.
     var showNotifHelp by remember { mutableStateOf(false) }
+    // Settings search: hides the groups and the banner that do not match.
+    var query by remember { mutableStateOf("") }
     // Android 13+ requires an explicit grant, and the toggle used to schedule the
     // worker without ever asking. Requesting here keeps the promise the toggle makes.
     val notifPermission = rememberLauncherForActivityResult(
@@ -142,170 +146,229 @@ fun SettingsScreen(
         )
 
         Spacer(Modifier.height(16.dp))
-        AboutCard(onOpenAbout)
+        val searching = query.isNotBlank()
+        fun hit(vararg texts: String) =
+            !searching || texts.any { foldForSearch(it).contains(foldForSearch(query)) }
+        val playbackVisible = hit(
+            s.sectionPlayback, s.sourceProvider, s.sourceProviderDesc,
+            s.player, s.playerDesc, s.subtitleSettings, s.subtitleSettingsDesc,
+            s.onlineSubtitles, s.onlineSubtitlesDesc
+        )
+        val appVisible = hit(
+            s.sectionApp, s.extra.appLanguage, s.extra.appLanguageDesc,
+            s.extra.network, s.extra.networkDesc,
+            s.extra.interfaceSettings, s.extra.interfaceDesc,
+            s.extra.haptics, s.extra.hapticsDesc,
+            s.extra.episodeNotifications, s.extra.episodeNotificationsDesc,
+            s.extra.batteryTitle, s.extra.batteryDesc,
+            s.checkUpdates, s.checkUpdatesDesc
+        )
+        val dataVisible = hit(
+            s.dataStorage, s.extra.backupTitle, s.extra.backupDesc,
+            s.clearWatchHistory, s.clearWatchHistoryDesc,
+            s.clearSearches, s.clearSearchesDesc,
+            s.clearCache, s.clearCacheDesc,
+            s.clearMyList, s.clearMyListDesc
+        )
+        val debugVisible = hit(
+            s.sectionDebug, s.settingsLogs, s.settingsLogsDesc,
+            s.reportBug, s.reportBugDesc
+        )
+        GlassSearchField(
+            value = query,
+            placeholder = s.extra.settingsSearch,
+            onChange = { query = it }
+        )
 
-        Spacer(Modifier.height(12.dp))
-        Pressable(
-            onClick = { openUrl(AppInfo.SOCIALBUZZ_URL) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+        if (!searching) {
+            Spacer(Modifier.height(16.dp))
+            AboutCard(onOpenAbout)
+
+            Spacer(Modifier.height(12.dp))
+            Pressable(
+                onClick = { openUrl(AppInfo.SOCIALBUZZ_URL) },
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = s.extra.support,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = BitCyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = s.extra.supportDesc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CloudMuted,
+                            maxLines = 2
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
                     Text(
-                        text = s.extra.support,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BitCyan,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = s.extra.supportDesc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = CloudMuted,
-                        maxLines = 2
+                        text = "›",
+                        color = Color(0xFF5F6675),
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }
-                Spacer(Modifier.width(10.dp))
-                Text(text = "›", color = Color(0xFF5F6675), style = MaterialTheme.typography.titleLarge)
             }
         }
 
-        Spacer(Modifier.height(24.dp))
-        SettingsGroup(s.sectionPlayback) {
-            SettingsRow(s.sourceProvider, s.sourceProviderDesc, onOpenProviders)
-            RowDivider()
-            SettingsRow(s.player, s.playerDesc, onOpenPlayerSettings)
-            RowDivider()
-            SettingsRow(s.subtitleSettings, s.subtitleSettingsDesc, onOpenSubtitleSettings)
-            RowDivider()
-            SettingsRow(s.onlineSubtitles, s.onlineSubtitlesDesc, onOpenOnlineSubtitles)
-        }
-
-        Spacer(Modifier.height(18.dp))
-        SettingsGroup(s.sectionApp) {
-            SettingsRow(s.extra.appLanguage, s.extra.appLanguageDesc, onOpenLanguage)
-            RowDivider()
-            SettingsRow(s.extra.network, s.extra.networkDesc, onOpenNetwork)
-            RowDivider()
-            SettingsRow(s.extra.interfaceSettings, s.extra.interfaceDesc, onOpenInterface)
-            RowDivider()
-            NotificationToggle(
-                title = s.extra.haptics,
-                desc = s.extra.hapticsDesc,
-                checked = hapticsOn,
-                onChange = {
-                    hapticsOn = it
-                    SettingsPrefs.setHaptics(context, it)
-                }
-            )
-            RowDivider()
-            NotificationToggle(
-                title = s.extra.episodeNotifications,
-                desc = s.extra.episodeNotificationsDesc,
-                checked = episodeNotif,
-                onChange = {
-                    episodeNotif = it
-                    SettingsPrefs.setEpisodeNotifications(context, it)
-                    if (it) {
-                        EpisodeCheckScheduler.schedule(context)
-                        if (needsNotificationPermission(context)) {
-                            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    } else {
-                        EpisodeCheckScheduler.cancel(context)
-                    }
-                }
-            )
-            if (!batteryExempt) {
+        if (playbackVisible) {
+            Spacer(Modifier.height(24.dp))
+            SettingsGroup(s.sectionPlayback) {
+                SettingsRow(s.sourceProvider, s.sourceProviderDesc, onOpenProviders)
                 RowDivider()
-                SettingsRow(s.extra.batteryTitle, s.extra.batteryDesc) {
-                    // Some TV/OEM builds do not expose the direct request screen.
-                    // Fall back to the battery optimization list instead of crashing.
-                    val ok = runCatching {
-                        batteryLauncher.launch(batteryOptimizationIntent(context))
-                    }.isSuccess
-                    if (!ok) {
-                        runCatching {
-                            batteryLauncher.launch(
-                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                            )
+                SettingsRow(s.player, s.playerDesc, onOpenPlayerSettings)
+                RowDivider()
+                SettingsRow(s.subtitleSettings, s.subtitleSettingsDesc, onOpenSubtitleSettings)
+                RowDivider()
+                SettingsRow(s.onlineSubtitles, s.onlineSubtitlesDesc, onOpenOnlineSubtitles)
+            }
+        }
+
+        if (appVisible) {
+            Spacer(Modifier.height(18.dp))
+            SettingsGroup(s.sectionApp) {
+                SettingsRow(s.extra.appLanguage, s.extra.appLanguageDesc, onOpenLanguage)
+                RowDivider()
+                SettingsRow(s.extra.network, s.extra.networkDesc, onOpenNetwork)
+                RowDivider()
+                SettingsRow(s.extra.interfaceSettings, s.extra.interfaceDesc, onOpenInterface)
+                RowDivider()
+                NotificationToggle(
+                    title = s.extra.haptics,
+                    desc = s.extra.hapticsDesc,
+                    checked = hapticsOn,
+                    onChange = {
+                        hapticsOn = it
+                        SettingsPrefs.setHaptics(context, it)
+                    }
+                )
+                RowDivider()
+                NotificationToggle(
+                    title = s.extra.episodeNotifications,
+                    desc = s.extra.episodeNotificationsDesc,
+                    checked = episodeNotif,
+                    onChange = {
+                        episodeNotif = it
+                        SettingsPrefs.setEpisodeNotifications(context, it)
+                        if (it) {
+                            EpisodeCheckScheduler.schedule(context)
+                            if (needsNotificationPermission(context)) {
+                                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            EpisodeCheckScheduler.cancel(context)
+                        }
+                    }
+                )
+                if (!batteryExempt) {
+                    RowDivider()
+                    SettingsRow(s.extra.batteryTitle, s.extra.batteryDesc) {
+                        // Some TV/OEM builds do not expose the direct request screen.
+                        // Fall back to the battery optimization list instead of crashing.
+                        val ok = runCatching {
+                            batteryLauncher.launch(batteryOptimizationIntent(context))
+                        }.isSuccess
+                        if (!ok) {
+                            runCatching {
+                                batteryLauncher.launch(
+                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                )
+                            }
                         }
                     }
                 }
+                RowDivider()
+                SettingsRow(s.checkUpdates, s.checkUpdatesDesc) { UpdateBus.requestCheck() }
             }
-            RowDivider()
-            SettingsRow(s.checkUpdates, s.checkUpdatesDesc) { UpdateBus.requestCheck() }
         }
 
-        Spacer(Modifier.height(18.dp))
-        SettingsGroup(s.dataStorage) {
-            SettingsRow(s.extra.backupTitle, s.extra.backupDesc, onOpenBackup)
-            RowDivider()
-            SettingsRow(s.clearWatchHistory, s.clearWatchHistoryDesc) {
-                confirmTitle = s.clearWatchHistory
-                confirmAction = {
-                    WatchStore.clear(context)
-                    EpisodeProgressStore.clear(context)
-                    toast(s.done)
-                }
-            }
-            RowDivider()
-            SettingsRow(s.clearSearches, s.clearSearchesDesc) {
-                confirmTitle = s.clearSearches
-                confirmAction = {
-                    RecentSearches.clear(context)
-                    toast(s.done)
-                }
-            }
-            RowDivider()
-            SettingsRow(
-                s.clearCache,
-                if (cacheLabel.isBlank()) s.clearCacheDesc else "${s.clearCacheDesc} · ${s.cacheUsage(cacheLabel)}"
-            ) {
-                confirmTitle = s.clearCache
-                confirmAction = {
-                    HomeFeedCache.clear(context)
-                    PlaybackResolver.clear()
-                    // The size shown above covers the whole cache dir, so clear the
-                    // image cache and side-loaded subtitles too or it barely drops.
-                    // Clearing touches disk, so keep it off the main thread.
-                    scope.launch {
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                val loader = coil3.SingletonImageLoader.get(context)
-                                loader.memoryCache?.clear()
-                                loader.diskCache?.clear()
-                            }
-                            runCatching {
-                                com.bitstream.app.engine.SubtitleFiles.dir(context)
-                                    .listFiles()?.forEach { it.delete() }
-                            }
-                        }
+        if (dataVisible) {
+            Spacer(Modifier.height(18.dp))
+            SettingsGroup(s.dataStorage) {
+                SettingsRow(s.extra.backupTitle, s.extra.backupDesc, onOpenBackup)
+                RowDivider()
+                SettingsRow(s.clearWatchHistory, s.clearWatchHistoryDesc) {
+                    confirmTitle = s.clearWatchHistory
+                    confirmAction = {
+                        WatchStore.clear(context)
+                        EpisodeProgressStore.clear(context)
                         toast(s.done)
-                        cacheRev++
                     }
                 }
-            }
-            RowDivider()
-            SettingsRow(s.clearMyList, s.clearMyListDesc) {
-                confirmTitle = s.clearMyList
-                confirmAction = {
-                    WatchlistStore.all(context).forEach { WatchlistStore.remove(context, it.key) }
-                    toast(s.done)
+                RowDivider()
+                SettingsRow(s.clearSearches, s.clearSearchesDesc) {
+                    confirmTitle = s.clearSearches
+                    confirmAction = {
+                        RecentSearches.clear(context)
+                        toast(s.done)
+                    }
+                }
+                RowDivider()
+                SettingsRow(
+                    s.clearCache,
+                    if (cacheLabel.isBlank()) s.clearCacheDesc
+                    else "${s.clearCacheDesc} · ${s.cacheUsage(cacheLabel)}"
+                ) {
+                    confirmTitle = s.clearCache
+                    confirmAction = {
+                        HomeFeedCache.clear(context)
+                        PlaybackResolver.clear()
+                        // The size shown above covers the whole cache dir, so clear the
+                        // image cache and side-loaded subtitles too or it barely drops.
+                        // Clearing touches disk, so keep it off the main thread.
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val loader = coil3.SingletonImageLoader.get(context)
+                                    loader.memoryCache?.clear()
+                                    loader.diskCache?.clear()
+                                }
+                                runCatching {
+                                    com.bitstream.app.engine.SubtitleFiles.dir(context)
+                                        .listFiles()?.forEach { it.delete() }
+                                }
+                            }
+                            toast(s.done)
+                            cacheRev++
+                        }
+                    }
+                }
+                RowDivider()
+                SettingsRow(s.clearMyList, s.clearMyListDesc) {
+                    confirmTitle = s.clearMyList
+                    confirmAction = {
+                        WatchlistStore.all(context).forEach { WatchlistStore.remove(context, it.key) }
+                        toast(s.done)
+                    }
                 }
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        SettingsGroup(s.sectionDebug) {
-            SettingsRow(s.settingsLogs, s.settingsLogsDesc, onOpenLogs)
-            RowDivider()
-            SettingsRow(s.reportBug, s.reportBugDesc, onOpenBugReport)
+        if (debugVisible) {
+            Spacer(Modifier.height(18.dp))
+            SettingsGroup(s.sectionDebug) {
+                SettingsRow(s.settingsLogs, s.settingsLogsDesc, onOpenLogs)
+                RowDivider()
+                SettingsRow(s.reportBug, s.reportBugDesc, onOpenBugReport)
+            }
+        }
+
+        if (searching && !playbackVisible && !appVisible && !dataVisible && !debugVisible) {
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = s.noResults(query),
+                color = CloudMuted,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
 
         Spacer(Modifier.height(120.dp))

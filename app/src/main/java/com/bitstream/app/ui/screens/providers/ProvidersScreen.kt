@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,11 +62,12 @@ import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.SectionLabel
 import com.bitstream.app.ui.components.ShimmerProviderRows
 import com.bitstream.app.ui.components.BitToggle
+import com.bitstream.app.ui.components.GlassSearchField
 import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
-import com.bitstream.app.ui.theme.CloudFaint
+
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
@@ -186,7 +187,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
 
         if (tab == TAB_AVAILABLE) {
             item {
-                SearchField(query, s.searchProviders) { query = it }
+                GlassSearchField(value = query, placeholder = s.searchProviders, onChange = { query = it })
                 Spacer(Modifier.height(12.dp))
             }
             when {
@@ -234,7 +235,11 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                 )
                 Spacer(Modifier.height(10.dp))
                 if (apis.size > 6) {
-                    SearchField(query, s.extra.filterProviders) { query = it }
+                    GlassSearchField(
+                        value = query,
+                        placeholder = s.extra.filterProviders,
+                        onChange = { query = it }
+                    )
                     Spacer(Modifier.height(12.dp))
                 }
             }
@@ -756,31 +761,4 @@ private fun AddRepositoryDialog(onDismiss: () -> Unit, onAdded: () -> Unit) {
     }
 }
 
-@Composable
-private fun SearchField(query: String, placeholder: String, onChange: (String) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(SmoothCornerShape(18.dp))
-            .background(InkSurfaceVariant)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(placeholder, color = CloudFaint, style = MaterialTheme.typography.bodyLarge)
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onChange,
-                singleLine = true,
-                textStyle = TextStyle(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = MaterialTheme.typography.bodyLarge.fontSize
-                ),
-                cursorBrush = SolidColor(BitCyan),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
+

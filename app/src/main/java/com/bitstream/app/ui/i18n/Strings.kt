@@ -456,7 +456,8 @@ data class BitStringsExtra(
     val gestureHintVertical: String = "Swipe up or down: brightness on the left, volume on the right",
     val gestureHintHorizontal: String = "Swipe left or right to seek",
     val gestureHintLongPress: String = "Hold to play faster",
-    val gestureHintsGotIt: String = "Got it"
+    val gestureHintsGotIt: String = "Got it",
+    val settingsSearch: String = "Search settings"
 )
 
 val EnglishStrings = BitStrings(
@@ -904,7 +905,8 @@ val IndonesianStrings = BitStrings(
         gestureHintVertical = "Geser atas atau bawah: kecerahan di kiri, volume di kanan",
         gestureHintHorizontal = "Geser kiri atau kanan untuk mencari",
         gestureHintLongPress = "Tahan untuk memutar lebih cepat",
-        gestureHintsGotIt = "Mengerti"
+        gestureHintsGotIt = "Mengerti",
+        settingsSearch = "Cari pengaturan"
     )
 )
 
