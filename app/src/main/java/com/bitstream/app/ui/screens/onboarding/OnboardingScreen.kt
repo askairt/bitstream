@@ -428,7 +428,7 @@ private fun SourcesStep(
         if (providers.size > 8) {
             GlassSearchField(
                 value = query,
-                placeholder = s.extra.setupSearchProviders,
+                placeholder = s.extra2.setupSearchProviders,
                 onChange = { query = it }
             )
             Spacer(Modifier.height(10.dp))

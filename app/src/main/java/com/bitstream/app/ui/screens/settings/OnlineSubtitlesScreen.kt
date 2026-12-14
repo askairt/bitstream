@@ -103,7 +103,7 @@ fun OnlineSubtitlesScreen(onBack: () -> Unit) {
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
-        Text(s.extra.subtitleProvidersHint, style = MaterialTheme.typography.bodyMedium, color = CloudMuted)
+        Text(s.extra2.subtitleProvidersHint, style = MaterialTheme.typography.bodyMedium, color = CloudMuted)
 
         Spacer(Modifier.height(20.dp))
         SubtitleSources.all.forEach { provider ->
@@ -139,11 +139,11 @@ private fun ProviderCard(provider: SubtitleSource, version: Int, onChange: () ->
                 )
                 Text(
                     text = when (provider.authKind) {
-                        SubtitleAuthKind.FREE -> s.extra.providerKeyless
-                        SubtitleAuthKind.API_KEY -> s.extra.providerNeedsKey
-                        SubtitleAuthKind.ACCOUNT -> s.extra.providerNeedsAccount
+                        SubtitleAuthKind.FREE -> s.extra2.providerKeyless
+                        SubtitleAuthKind.API_KEY -> s.extra2.providerNeedsKey
+                        SubtitleAuthKind.ACCOUNT -> s.extra2.providerNeedsAccount
                     } + if (configured && provider.authKind != SubtitleAuthKind.FREE) {
-                        " · ${s.extra.providerConnected}"
+                        " · ${s.extra2.providerConnected}"
                     } else {
                         ""
                     },
@@ -235,7 +235,7 @@ private fun OpenSubtitlesBody(version: Int, onChange: () -> Unit) {
             }
         )
         Spacer(Modifier.height(6.dp))
-        TextLink("${s.extra.providerGetKey} ›", onClick = ::openKeyPage)
+        TextLink("${s.extra2.providerGetKey} ›", onClick = ::openKeyPage)
 
         Spacer(Modifier.height(18.dp))
         Text(
@@ -306,14 +306,14 @@ private fun SubdlBody(version: Int, onChange: () -> Unit) {
         }
     }
 
-    Text(s.extra.subdlHint, style = MaterialTheme.typography.bodySmall, color = CloudMuted)
+    Text(s.extra2.subdlHint, style = MaterialTheme.typography.bodySmall, color = CloudMuted)
 
     if (connected) {
         Spacer(Modifier.height(14.dp))
         StatusCard(
             signedIn = true,
-            signedInLabel = s.extra.providerConnected,
-            signedOutLabel = s.extra.providerNotConnected,
+            signedInLabel = s.extra2.providerConnected,
+            signedOutLabel = s.extra2.providerNotConnected,
             account = email.trim().takeIf { it.isNotBlank() },
             accountLabel = s.extra.osSignedInAs
         )
@@ -327,9 +327,9 @@ private fun SubdlBody(version: Int, onChange: () -> Unit) {
     } else {
         Spacer(Modifier.height(16.dp))
         LabeledField(
-            label = s.extra.subdlEmail,
+            label = s.extra2.subdlEmail,
             value = email,
-            placeholder = s.extra.subdlEmail,
+            placeholder = s.extra2.subdlEmail,
             onValueChange = { email = it }
         )
         Spacer(Modifier.height(12.dp))
@@ -358,7 +358,7 @@ private fun SubdlBody(version: Int, onChange: () -> Unit) {
             }
         )
         Spacer(Modifier.height(6.dp))
-        TextLink("${s.extra.providerGetKey} ›", onClick = ::openKeyPage)
+        TextLink("${s.extra2.providerGetKey} ›", onClick = ::openKeyPage)
     }
 }
 

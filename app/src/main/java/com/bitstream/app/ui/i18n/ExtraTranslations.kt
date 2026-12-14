@@ -43,6 +43,37 @@ internal fun extraFor(lang: String): BitStringsExtra = when (lang) {
     else -> BitStringsExtra()
 }
 
+/** Overrides for the second extras bucket; only Indonesian is translated for now. */
+internal fun extra2For(lang: String): BitStringsExtra2 = when (lang) {
+    "in", "id" -> EXTRA2_ID
+    else -> BitStringsExtra2()
+}
+
+private val EXTRA2_ID = BitStringsExtra2(
+    navExtensions = "Ekstensi",
+    extensionsTitle = "Ekstensi",
+    extensionsHint = "Tambah repo dan pasang extension di sini, lalu pilih provider yang mau dicari.",
+    tabProviders = "Provider",
+    tabExtensions = "Ekstensi",
+    installedExtensions = "Extension terpasang",
+    sectionEffects = "Efek",
+    glassEffects = "Efek kaca cair",
+    glassEffectsDesc = "Blur dan refraksi di nav bar, dialog, dan kartu. Matikan buat hemat baterai di ponsel yang lambat.",
+    setupSearchProviders = "Cari provider",
+    subtitleProvidersHint = "Semua provider yang aktif dicari sekaligus. Yang tanpa akun langsung jalan; sisanya butuh key atau akun.",
+    providerSearchThis = "Cari dari provider ini",
+    providerKeyless = "Tanpa akun",
+    providerNeedsAccount = "Butuh akun",
+    providerNeedsKey = "Butuh API key",
+    providerGetKey = "Ambil key",
+    providerConnected = "Terhubung",
+    providerNotConnected = "Belum terhubung",
+    subdlEmail = "Email SubDL",
+    subdlHint = "Masuk pakai akun subdl.com untuk mengambil API key gratis, atau tempel key yang sudah kamu punya.",
+    subtitleHearingImpaired = "HI",
+    subtitleAddAccountHint = "Tambah akun OpenSubtitles atau SubDL di Pengaturan > Subtitle online biar hasilnya lebih banyak."
+)
+
 private val EXTRA_ID = BitStringsExtra(
     download = "Unduh",
     downloaded = "Terunduh",
@@ -64,7 +95,6 @@ private val EXTRA_ID = BitStringsExtra(
     setupSourcesTitle = "Pilih provider",
     setupSourcesDesc = "Nyalakan provider yang mau kamu pakai. Semuanya datang dari extension komunitas yang sudah dipasang megarepo. Makin sedikit, makin cepat pencarian.",
     setupSourcesNone = "Belum ada provider. Sambung ke internet sekali, lalu tambah extension dari tab Ekstensi.",
-    setupSearchProviders = "Cari provider",
     setupLookTitle = "Jadikan milikmu",
     setupLookDesc = "Pilih bagaimana grid poster ditata.",
     setupChangeLater = "Semua di sini tetap bisa diubah di Pengaturan.",
@@ -154,18 +184,6 @@ private val EXTRA_ID = BitStringsExtra(
     osAccountSection = "Akun",
     osGetApiKey = "Dapatkan API key",
     osSignedInAs = { user -> "Masuk sebagai $user" },
-    subtitleProvidersHint = "Semua provider yang aktif dicari sekaligus. Yang tanpa akun langsung jalan; sisanya butuh key atau akun.",
-    providerSearchThis = "Cari dari provider ini",
-    providerKeyless = "Tanpa akun",
-    providerNeedsAccount = "Butuh akun",
-    providerNeedsKey = "Butuh API key",
-    providerGetKey = "Ambil key",
-    providerConnected = "Terhubung",
-    providerNotConnected = "Belum terhubung",
-    subdlEmail = "Email SubDL",
-    subdlHint = "Masuk pakai akun subdl.com untuk mengambil API key gratis, atau tempel key yang sudah kamu punya.",
-    subtitleHearingImpaired = "HI",
-    subtitleAddAccountHint = "Tambah akun OpenSubtitles atau SubDL di Pengaturan > Subtitle online biar hasilnya lebih banyak.",
     network = "Jaringan",
     networkDesc = "DNS dan proxy untuk setiap request. Berguna buat menembus blokir ISP.",
     dnsOverHttps = "DNS over HTTPS",
@@ -184,15 +202,6 @@ private val EXTRA_ID = BitStringsExtra(
     interfaceSettings = "Tampilan",
     interfaceDesc = "Kerapatan poster dan apa yang ditampilkan di Home dan halaman detail.",
     sectionPosters = "Poster",
-    navExtensions = "Ekstensi",
-    extensionsTitle = "Ekstensi",
-    extensionsHint = "Tambah repo dan pasang extension di sini, lalu pilih provider yang mau dicari.",
-    tabProviders = "Provider",
-    tabExtensions = "Ekstensi",
-    installedExtensions = "Extension terpasang",
-    sectionEffects = "Efek",
-    glassEffects = "Efek kaca cair",
-    glassEffectsDesc = "Blur dan refraksi di nav bar, dialog, dan kartu. Matikan buat hemat baterai di ponsel yang lambat.",
     posterSize = "Ukuran poster",
     posterSizeCompact = "Ringkas",
     posterSizeNormal = "Normal",

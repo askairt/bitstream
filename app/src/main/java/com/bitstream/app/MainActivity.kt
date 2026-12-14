@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
                                     homeLabel = s.navHome,
                                     searchLabel = s.navSearch,
                                     libraryLabel = s.navLibrary,
-                                    sourcesLabel = s.extra.navExtensions,
+                                    sourcesLabel = s.extra2.navExtensions,
                                     settingsLabel = s.navSettings,
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)

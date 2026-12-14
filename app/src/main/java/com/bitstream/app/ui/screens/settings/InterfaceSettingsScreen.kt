@@ -85,8 +85,8 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
         Text(s.extra.interfaceDesc, style = MaterialTheme.typography.bodyMedium, color = CloudMuted)
 
         Spacer(Modifier.height(22.dp))
-        SettingsGroup(s.extra.sectionEffects) {
-            ToggleRow(s.extra.glassEffects, s.extra.glassEffectsDesc, glassEffects) { on ->
+        SettingsGroup(s.extra2.sectionEffects) {
+            ToggleRow(s.extra2.glassEffects, s.extra2.glassEffectsDesc, glassEffects) { on ->
                 glassEffects = on
                 InterfacePrefs.setEffectsMode(context, if (on) 1 else 2)
             }

@@ -201,9 +201,10 @@ data class BitStrings(
     val autoSubtitle: String,
     val autoSubtitleDesc: String,
 
-    // Optional / newer strings live in [extra] so the main constructor stays well
-    // under the Dex 255 argument limit (see BitStringsExtra).
-    val extra: BitStringsExtra = BitStringsExtra()
+    // Optional / newer strings live in [extra] and [extra2] so no single
+    // constructor gets near the Dex 255 argument limit (see BitStringsExtra).
+    val extra: BitStringsExtra = BitStringsExtra(),
+    val extra2: BitStringsExtra2 = BitStringsExtra2()
 )
 
 /**
@@ -297,15 +298,6 @@ data class BitStringsExtra(
     val interfaceSettings: String = "Interface",
     val interfaceDesc: String = "Poster density and what the home and detail pages show.",
     val sectionPosters: String = "Posters",
-    val navExtensions: String = "Extensions",
-    val extensionsTitle: String = "Extensions",
-    val extensionsHint: String = "Add repositories and install extensions here, then choose which providers to search.",
-    val tabProviders: String = "Providers",
-    val tabExtensions: String = "Extensions",
-    val installedExtensions: String = "Installed extensions",
-    val sectionEffects: String = "Effects",
-    val glassEffects: String = "Liquid glass effects",
-    val glassEffectsDesc: String = "Blur and refraction on the nav bar, dialogs and cards. Turn it off to save battery on slower phones.",
     val posterSize: String = "Poster size",
     val posterSizeCompact: String = "Compact",
     val posterSizeNormal: String = "Normal",
@@ -328,7 +320,6 @@ data class BitStringsExtra(
     val setupSourcesTitle: String = "Choose providers",
     val setupSourcesDesc: String = "Turn on the providers you want to search. They come from the community extensions the megarepo installed. Fewer providers means faster searches.",
     val setupSourcesNone: String = "No provider is available yet. Connect to the internet once, then add extensions from the Extensions tab.",
-    val setupSearchProviders: String = "Search providers",
     val setupLookTitle: String = "Make it yours",
     val setupLookDesc: String = "Choose how the poster grids are laid out.",
     val setupChangeLater: String = "Everything here stays adjustable in Settings.",
@@ -388,18 +379,6 @@ data class BitStringsExtra(
     val startOver: String = "Start over",
     val nextIn: (Int) -> String = { seconds -> "Next episode in ${seconds}s" },
     val subtitleSearchHint: String = "Search to find subtitles",
-    val subtitleProvidersHint: String = "Every enabled provider is searched at once. The keyless ones work out of the box; the others need a key or an account.",
-    val providerSearchThis: String = "Search this provider",
-    val providerKeyless: String = "No account needed",
-    val providerNeedsAccount: String = "Account required",
-    val providerNeedsKey: String = "API key required",
-    val providerGetKey: String = "Get a key",
-    val providerConnected: String = "Connected",
-    val providerNotConnected: String = "Not connected",
-    val subdlEmail: String = "SubDL email",
-    val subdlHint: String = "Sign in with your subdl.com account to fetch a free API key, or paste a key you already have.",
-    val subtitleHearingImpaired: String = "HI",
-    val subtitleAddAccountHint: String = "Add an OpenSubtitles or SubDL account in Settings > Online subtitles for more results.",
     val sectionPlayer: String = "Player",
     val playerShowSource: String = "Show the source name",
     val playerShowSourceDesc: String = "The provider or link the stream came from, next to the title.",
@@ -491,6 +470,40 @@ data class BitStringsExtra(
     val downloadPause: String = "Pause",
     val downloadResume: String = "Resume",
     val downloadRetry: String = "Retry"
+)
+
+/**
+ * The second bucket of optional strings.
+ *
+ * [BitStringsExtra] grew past roughly 250 parameters, at which point its Kotlin
+ * generated `$default` constructor (every parameter plus the default-value mask
+ * and marker, plus the receiver) needed more than the 255 argument registers the
+ * Dex format allows, and ART's verifier rejected the whole class on startup.
+ * Newer strings live here to keep each constructor clear of that limit.
+ */
+data class BitStringsExtra2(
+    val navExtensions: String = "Extensions",
+    val extensionsTitle: String = "Extensions",
+    val extensionsHint: String = "Add repositories and install extensions here, then choose which providers to search.",
+    val tabProviders: String = "Providers",
+    val tabExtensions: String = "Extensions",
+    val installedExtensions: String = "Installed extensions",
+    val sectionEffects: String = "Effects",
+    val glassEffects: String = "Liquid glass effects",
+    val glassEffectsDesc: String = "Blur and refraction on the nav bar, dialogs and cards. Turn it off to save battery on slower phones.",
+    val setupSearchProviders: String = "Search providers",
+    val subtitleProvidersHint: String = "Every enabled provider is searched at once. The keyless ones work out of the box; the others need a key or an account.",
+    val providerSearchThis: String = "Search this provider",
+    val providerKeyless: String = "No account needed",
+    val providerNeedsAccount: String = "Account required",
+    val providerNeedsKey: String = "API key required",
+    val providerGetKey: String = "Get a key",
+    val providerConnected: String = "Connected",
+    val providerNotConnected: String = "Not connected",
+    val subdlEmail: String = "SubDL email",
+    val subdlHint: String = "Sign in with your subdl.com account to fetch a free API key, or paste a key you already have.",
+    val subtitleHearingImpaired: String = "HI",
+    val subtitleAddAccountHint: String = "Add an OpenSubtitles or SubDL account in Settings > Online subtitles for more results."
 )
 
 val EnglishStrings = BitStrings(
@@ -999,4 +1012,4 @@ private fun baseStrings(lang: String): BitStrings = when (lang) {
  * [BitStringsExtra] strings (see ExtraTranslations.kt).
  */
 fun stringsFor(lang: String): BitStrings =
-    baseStrings(lang).copy(extra = extraFor(lang))
+    baseStrings(lang).copy(extra = extraFor(lang), extra2 = extra2For(lang))

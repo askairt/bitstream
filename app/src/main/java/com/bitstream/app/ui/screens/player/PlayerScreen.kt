@@ -3890,7 +3890,7 @@ private fun SubtitleDownloadSheet(
 
     PickerSplitOverlay(
         title = s.downloadSubtitles,
-        subtitle = s.extra.subtitleProvidersHint,
+        subtitle = s.extra2.subtitleProvidersHint,
         onClose = onDismiss,
         panel = {
             item { PickerSectionLabel(s.search) }
@@ -3936,7 +3936,7 @@ private fun SubtitleDownloadSheet(
                 item {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = s.extra.subtitleAddAccountHint,
+                        text = s.extra2.subtitleAddAccountHint,
                         color = CloudFaint,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -3965,7 +3965,7 @@ private fun SubtitleDownloadSheet(
                             hit.language.takeIf { it.isNotBlank() }?.let { code ->
                                 flagForLanguage(code) ?: code.uppercase()
                             },
-                            if (hit.hearingImpaired) s.extra.subtitleHearingImpaired else null,
+                            if (hit.hearingImpaired) s.extra2.subtitleHearingImpaired else null,
                             hit.format?.takeIf { it.isNotBlank() }?.uppercase(),
                             hit.downloads.takeIf { it > 0 }?.let { "⬇ $it" }
                         ).joinToString(" • "),

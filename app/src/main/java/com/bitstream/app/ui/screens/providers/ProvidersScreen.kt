@@ -162,17 +162,17 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
                 Spacer(Modifier.height(16.dp))
             }
             Text(
-                text = s.extra.extensionsTitle,
+                text = s.extra2.extensionsTitle,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
-            Text(s.extra.extensionsHint, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+            Text(s.extra2.extensionsHint, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
             SegmentedTabs(
-                installedLabel = withCount(s.extra.tabProviders, apis.size),
-                availableLabel = withCount(s.extra.tabExtensions, catalog.size),
+                installedLabel = withCount(s.extra2.tabProviders, apis.size),
+                availableLabel = withCount(s.extra2.tabExtensions, catalog.size),
                 selected = tab,
                 onSelect = {
                     tab = it
@@ -273,7 +273,7 @@ fun ProvidersScreen(onBack: () -> Unit, showBack: Boolean = true) {
 
             item {
                 Spacer(Modifier.height(18.dp))
-                SectionLabel("${s.extra.installedExtensions} (${installedPlugins.size})")
+                SectionLabel("${s.extra2.installedExtensions} (${installedPlugins.size})")
                 Spacer(Modifier.height(4.dp))
             }
             items(installedPlugins, key = { it.key }) { entry ->
