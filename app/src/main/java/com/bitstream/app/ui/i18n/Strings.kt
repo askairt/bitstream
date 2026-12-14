@@ -464,7 +464,11 @@ data class BitStringsExtra(
     val removeSelectedConfirm: String = "Remove the selected titles from your list?",
     val storageFree: (String) -> String = { v -> "$v free" },
     val removeFinished: String = "Remove finished",
-    val removeFinishedConfirm: String = "Delete every completed download? The files leave the device."
+    val removeFinishedConfirm: String = "Delete every completed download? The files leave the device.",
+    val remove: String = "Remove",
+    val downloadPause: String = "Pause",
+    val downloadResume: String = "Resume",
+    val downloadRetry: String = "Retry"
 )
 
 val EnglishStrings = BitStrings(
@@ -920,7 +924,11 @@ val IndonesianStrings = BitStrings(
         removeSelectedConfirm = "Hapus judul terpilih dari daftar?",
         storageFree = { v -> "$v tersedia" },
         removeFinished = "Hapus yang selesai",
-        removeFinishedConfirm = "Hapus semua unduhan yang selesai? Filenya akan dibuang dari perangkat."
+        removeFinishedConfirm = "Hapus semua unduhan yang selesai? Filenya akan dibuang dari perangkat.",
+        remove = "Hapus",
+        downloadPause = "Jeda",
+        downloadResume = "Lanjutkan",
+        downloadRetry = "Coba lagi"
     )
 )
 

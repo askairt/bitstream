@@ -1,6 +1,8 @@
 package com.bitstream.app.ui.screens.library
 
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -628,12 +630,17 @@ private fun EmptyState(icon: Int, message: String) {
 }
 
 @Composable
-private fun RemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun RemoveButton(
+    onClick: () -> Unit,
+    desc: String,
+    modifier: Modifier = Modifier
+) {
     Box(
         modifier = modifier
             .size(30.dp)
             .clip(RoundedCornerShape(50))
             .background(InkSurfaceVariant)
+            .semantics { contentDescription = desc }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -717,8 +724,13 @@ private fun DownloadRow(
             Download.STATE_FAILED -> R.drawable.ic_player_replay
             else -> 0
         }
+        val actionDesc = when (row.state) {
+            Download.STATE_STOPPED -> extra.downloadResume
+            Download.STATE_FAILED -> extra.downloadRetry
+            else -> extra.downloadPause
+        }
         if (actionIcon != 0) {
-            RowIconButton(actionIcon) {
+            RowIconButton(actionIcon, actionDesc) {
                 when (row.state) {
                     Download.STATE_STOPPED -> onResume()
                     Download.STATE_FAILED -> onRetry()
@@ -727,18 +739,19 @@ private fun DownloadRow(
             }
             Spacer(Modifier.width(8.dp))
         }
-        RemoveButton(onRemove)
+        RemoveButton(onRemove, extra.remove)
     }
 }
 
 /** A small circular icon action, matched to [RemoveButton] in the same row. */
 @Composable
-private fun RowIconButton(@DrawableRes icon: Int, onClick: () -> Unit) {
+private fun RowIconButton(@DrawableRes icon: Int, desc: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(30.dp)
             .clip(RoundedCornerShape(50))
             .background(InkSurfaceVariant)
+            .semantics { contentDescription = desc }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -866,7 +879,7 @@ private fun ContinueRow(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            RemoveButton(onRemove)
+            RemoveButton(onRemove, extra.remove)
         }
     }
 }
@@ -938,7 +951,7 @@ private fun ListCard(
                 }
             }
         } else {
-            RemoveButton(onRemove, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+            RemoveButton(onRemove, extra.remove, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
     }
 }
