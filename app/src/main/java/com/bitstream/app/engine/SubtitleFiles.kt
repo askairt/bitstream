@@ -53,8 +53,7 @@ object SubtitleFiles {
     }
 
     /** Keeps only the newest [MAX_CACHED] files, matching the downloaders. */
-    fun prune(context: Context) {
-        dir(context).listFiles()
+    fun prune(context: Context) {        dir(context).listFiles()
             ?.sortedByDescending { it.lastModified() }
             ?.drop(MAX_CACHED)
             ?.forEach { runCatching { it.delete() } }
@@ -81,5 +80,31 @@ object SubtitleFiles {
                 (detected == fileExt || (detected == "ass" && fileExt == "ssa"))
             if (!compatible) runCatching { file.delete() }
         }
+    }
+
+    /**
+     * Saves a downloaded payload (raw subtitle text, or a zip that contains one)
+     * as a cached subtitle file, or null when it is not a subtitle media3 can
+     * parse. Shared by the online providers so they all get the same format
+     * detection, naming and cache pruning.
+     */
+    fun savePayload(context: Context, prefix: String, language: String, bytes: ByteArray?): File? {
+        if (bytes == null || bytes.isEmpty()) return null
+        val text = if (bytes.size > 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()) {
+            OpenSubtitles.unzipFirstSubtitle(bytes)
+        } else {
+            bytes.toString(Charsets.UTF_8)
+        } ?: return null
+        if (text.isBlank()) return null
+        val extension = extensionFor(text) ?: return null
+        val file = File(
+            dir(context),
+            "${prefix}_${System.currentTimeMillis()}_${language.ifBlank { "xx" }}.$extension"
+        )
+        return runCatching {
+            file.writeText(text)
+            prune(context)
+            file
+        }.getOrNull()
     }
 }
