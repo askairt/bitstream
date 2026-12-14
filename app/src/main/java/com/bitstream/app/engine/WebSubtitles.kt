@@ -48,7 +48,7 @@ object WebSubtitles {
             if (query.isBlank() && (imdbId ?: 0) <= 0) return@runCatching emptyList()
             val params = buildList {
                 if (imdbId != null && imdbId > 0) {
-                    add("imdb" to "tt%08d".format(imdbId))
+                    add("imdb" to "tt%07d".format(imdbId))
                 } else {
                     add("title" to query)
                 }
