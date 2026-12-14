@@ -6,6 +6,7 @@ import com.lagradost.cloudstream3.utils.Qualities
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val DIMENSION_REGEX = Regex("""(2160|1440|1080|720|480|360|240)p""", RegexOption.IGNORE_CASE)
+private val HEIGHT_REGEX = Regex("""(\d{3,4})""")
 
 /**
  * Resolution label a link already advertises through its `quality` field, its
@@ -30,7 +31,7 @@ fun linkHeight(link: ExtractorLink): Int {
     if (link.quality > 0 && link.quality != Qualities.Unknown.value) return link.quality
     val label = declaredQualityLabel(link) ?: return 0
     if (label.equals("4K", ignoreCase = true)) return 2160
-    return Regex("(\\d{3,4})").find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    return HEIGHT_REGEX.find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 0
 }
 
 /** Formats a pixel height as a short label ("1080p", "4K"). */

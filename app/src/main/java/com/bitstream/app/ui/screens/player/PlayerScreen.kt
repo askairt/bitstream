@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -170,6 +171,7 @@ import com.bitstream.app.ui.components.FitTitle
 import com.bitstream.app.ui.components.ConfirmDialog
 import com.bitstream.app.ui.components.PickerBadge
 import com.bitstream.app.ui.components.PickerOverlay
+import com.bitstream.app.ui.components.PickerOverlayLazy
 import com.bitstream.app.ui.components.PickerRow
 import com.bitstream.app.ui.components.PickerSectionLabel
 import com.bitstream.app.ui.components.PickerSplitOverlay
@@ -3074,7 +3076,15 @@ fun PlayerScreen(
             val currentSourceName = sourceLinks.firstOrNull { it.url == variant.url }
                 ?.let { it.name.ifBlank { it.source } }
                 ?.takeIf { it.isNotBlank() }
-            PickerOverlay(
+            // Rank and label the sources once per list change instead of on
+            // every recomposition; linkHeight and the quality label both run a
+            // regex, and the sort calls linkHeight many times.
+            val rankedSources = remember(sourceLinks) {
+                sourceLinks
+                    .map { Triple(it, linkHeight(it), declaredQualityLabel(it)) }
+                    .sortedByDescending { it.second }
+            }
+            PickerOverlayLazy(
                     windowInsets = rememberSymmetricSafeDrawing(),
                 title = s.source,
                 subtitle = currentSourceName?.let { "${s.extra.sourcesNowPlaying}: $it" },
@@ -3083,34 +3093,28 @@ fun PlayerScreen(
                     resumeAfterSheetIfNeeded()
                 }
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GhostPill(s.quality) {
-                        showSourceSheet = false
-                        pauseForSheet()
-                        showQualitySheet = true
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GhostPill(s.quality) {
+                            showSourceSheet = false
+                            pauseForSheet()
+                            showQualitySheet = true
+                        }
+                        if (sourcesLoading) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = BitCyan,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
-                    if (sourcesLoading) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            color = BitCyan,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
-                // Rank and label the sources once per list change instead of on
-                // every recomposition; linkHeight and the quality label both run a
-                // regex, and the sort calls linkHeight many times.
-                val rankedSources = remember(sourceLinks) {
-                    sourceLinks
-                        .map { Triple(it, linkHeight(it), declaredQualityLabel(it)) }
-                        .sortedByDescending { it.second }
-                }
-                rankedSources.forEach { (link, _, quality) ->
+                items(rankedSources, key = { it.first.url }) { (link, _, quality) ->
                     val isCurrent = link.url == variant.url
                     val name = link.name.ifBlank { link.source.ifBlank { "Source" } }
                     PickerRow(
@@ -3122,14 +3126,18 @@ fun PlayerScreen(
                     Spacer(Modifier.height(8.dp))
                 }
                 if (sourceLinks.isEmpty() && !sourcesLoading) {
-                    Text(
-                        text = s.noPlayableLink,
-                        color = CloudMuted,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    item {
+                        Text(
+                            text = s.noPlayableLink,
+                            color = CloudMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
-                Spacer(Modifier.height(14.dp))
-                GhostPill(s.reloadSources) { loadSources(reload = true) }
+                item {
+                    Spacer(Modifier.height(14.dp))
+                    GhostPill(s.reloadSources) { loadSources(reload = true) }
+                }
             }
         }
 

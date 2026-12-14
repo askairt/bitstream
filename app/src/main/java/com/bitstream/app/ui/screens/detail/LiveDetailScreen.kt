@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -73,7 +74,7 @@ import com.bitstream.app.ui.components.Chip
 import com.bitstream.app.ui.components.GhostButton
 import com.bitstream.app.ui.components.GlassButton
 import com.bitstream.app.ui.components.PickerBadge
-import com.bitstream.app.ui.components.PickerOverlay
+import com.bitstream.app.ui.components.PickerOverlayLazy
 import com.bitstream.app.ui.components.PickerRow
 import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.FitTitle
@@ -601,28 +602,42 @@ fun LiveDetailScreen(
     }
 
     if (showSheet) {
-        PickerOverlay(
+        // Ranked once per list: linkHeight runs a regex, and sortedByDescending
+        // would call it on every comparison otherwise.
+        val rankedLinks = remember(sheetLinks) {
+            sheetLinks
+                .map { it to linkHeight(it) }
+                .sortedByDescending { it.second }
+                .map { it.first }
+        }
+        PickerOverlayLazy(
             title = s.source,
             subtitle = sheetTitle.takeIf { it.isNotBlank() },
             onClose = { showSheet = false }
         ) {
             if (sheetLinks.isEmpty() && resolving) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CircularProgressIndicator(
-                        color = BitCyan,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(s.findingLink, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            color = BitCyan,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            s.findingLink,
+                            color = CloudMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
             // Best resolution first, same order and labels as the player's source
             // picker. Probing each manifest here made opening this sheet noticeably
             // heavier than the in-player one.
-            sheetLinks.sortedByDescending { linkHeight(it) }.forEach { link ->
+            items(rankedLinks, key = { it.url }) { link ->
                 PickerRow(
                     title = link.name.ifBlank { link.source.ifBlank { "Source" } },
                     subtitle = link.source.takeIf { it.isNotBlank() },
@@ -635,7 +650,13 @@ fun LiveDetailScreen(
                 Spacer(Modifier.height(8.dp))
             }
             if (sheetLinks.isEmpty() && !resolving) {
-                Text(s.noPlayableLink, color = CloudMuted, style = MaterialTheme.typography.bodyMedium)
+                item {
+                    Text(
+                        s.noPlayableLink,
+                        color = CloudMuted,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
         }
     }

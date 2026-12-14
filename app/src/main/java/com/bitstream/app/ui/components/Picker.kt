@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bitstream.app.ui.glass.glassSurface
@@ -108,6 +107,69 @@ fun PickerOverlay(
                 ) {
                     content()
                     Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Lazy counterpart of [PickerOverlay] for lists that can run long, such as the
+ * source picker. A plain [Column] composes and lays out every row the moment the
+ * overlay opens, which is what made a long source list freeze on open; a
+ * [LazyColumn] only builds the rows that are on screen and recycles as the list
+ * scrolls. The header, background and entrance animation are identical, so the
+ * two are interchangeable from the outside.
+ */
+@Composable
+fun PickerOverlayLazy(
+    title: String,
+    subtitle: String? = null,
+    onClose: () -> Unit,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing,
+    content: LazyListScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        val appearAlpha by animateFloatAsState(
+            targetValue = if (shown) 1f else 0f,
+            animationSpec = tween(180),
+            label = "overlayAlpha"
+        )
+        val appearOffset by animateFloatAsState(
+            targetValue = if (shown) 0f else 44f,
+            animationSpec = tween(260),
+            label = "overlayOffset"
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Ink)
+                .windowInsetsPadding(windowInsets)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = appearAlpha
+                        translationY = appearOffset
+                    }
+                    .padding(horizontal = 20.dp)
+            ) {
+                Spacer(Modifier.height(12.dp))
+                PickerHeader(title, subtitle, onClose)
+                Spacer(Modifier.height(16.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    content()
+                    item { Spacer(Modifier.height(24.dp)) }
                 }
             }
         }
@@ -244,12 +306,14 @@ fun PickerRow(
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
-                FitTitle(
+                // A single layout with a faded trailing edge instead of FitTitle's
+                // stepping auto-size: fitting a size does several text layouts per
+                // row, and a long source list does that for every row on open.
+                FadingText(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = fg,
-                    maxLines = 1,
-                    minFontSize = 12.sp
+                    maxLines = 1
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))
