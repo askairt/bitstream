@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.14-1220
+
+### Performance
+- Smoother pickers and lists. The source, subtitle and quality pickers no longer
+  rebuilt their rounded outlines or registered a system listener for every row,
+  which is what made a long source list stutter.
+- The Home hero no longer recomposes on every swipe frame, and the feed cache is
+  read off the main thread.
+- The detail screen strips an episode's HTML once per season instead of on every
+  redraw, and the similar row is computed once.
+- The Library stops polling the download index every second when nothing is
+  downloading, and reads it off the main thread.
+- The subtitle sync screen finds the active line with a binary search.
+- Loading placeholders redraw instead of recomposing every frame, and the
+  swipe-to-remove row no longer starts work on every drag frame.
+
 ## 2026.12.14-1018
 
 ### Added
