@@ -75,7 +75,23 @@ fun SubtitleSyncDialog(
     onCancel: () -> Unit
 ) {
     val effectivePosition = positionMs + offsetMs
-    val activeIndex = cues.indexOfLast { it.startMs <= effectivePosition }
+    // Binary search instead of indexOfLast: the ticker runs often and the cue
+    // list can be thousands of lines.
+    val activeIndex = remember(cues, effectivePosition) {
+        var lo = 0
+        var hi = cues.size - 1
+        var found = -1
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            if (cues[mid].startMs <= effectivePosition) {
+                found = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        found
+    }
 
     val panelWidth = (LocalConfiguration.current.screenWidthDp * 0.44f).coerceIn(280f, 400f).dp
 
@@ -144,7 +160,7 @@ private fun CueList(
                 state = listState,
                 modifier = Modifier.fillMaxSize().padding(vertical = 10.dp)
             ) {
-                itemsIndexed(cues) { _, cue ->
+                itemsIndexed(cues, key = { _, cue -> cue.startMs }) { _, cue ->
                     val started = effectivePosition >= cue.startMs
                     val withinCue = cue.durationMs > 0 &&
                         effectivePosition >= cue.startMs &&
