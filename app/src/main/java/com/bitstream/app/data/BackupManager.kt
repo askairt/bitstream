@@ -52,20 +52,44 @@ object BackupManager {
         val root = JSONObject(json)
         require(root.optInt("format", 0) == FORMAT) { "Unsupported backup format" }
         val files = root.getJSONObject("prefs")
-        var restored = 0
+
+        // Parse and validate the whole document before writing anything. The old
+        // per-file apply left the device half-restored when a later entry was
+        // malformed.
+        val staged = LinkedHashMap<String, List<StagedEntry>>()
         FILES.forEach { name ->
             val obj = files.optJSONObject(name) ?: return@forEach
-            val editor = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+            val list = mutableListOf<StagedEntry>()
             obj.keys().forEach { key ->
                 val entry = obj.getJSONObject(key)
-                val value = entry.get("v")
-                when (entry.getString("t")) {
+                val type = entry.getString("t")
+                val value: Any = when (type) {
+                    "b" -> entry.getBoolean("v")
+                    "i" -> entry.getInt("v")
+                    "l" -> entry.getLong("v")
+                    "f" -> entry.getDouble("v").toFloat()
+                    "S" -> entry.getJSONArray("v").toStringSet()
+                    else -> entry.opt("v")?.toString().orEmpty()
+                }
+                list += StagedEntry(key, type, value)
+            }
+            staged[name] = list
+        }
+
+        var restored = 0
+        staged.forEach { (name, entries) ->
+            val editor = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+            entries.forEach { (key, type, value) ->
+                when (type) {
                     "b" -> editor.putBoolean(key, value as Boolean)
-                    "i" -> editor.putInt(key, (value as Number).toInt())
-                    "l" -> editor.putLong(key, (value as Number).toLong())
-                    "f" -> editor.putFloat(key, (value as Number).toFloat())
-                    "S" -> editor.putStringSet(key, (value as JSONArray).toStringSet())
-                    else -> editor.putString(key, value.toString())
+                    "i" -> editor.putInt(key, value as Int)
+                    "l" -> editor.putLong(key, value as Long)
+                    "f" -> editor.putFloat(key, value as Float)
+                    "S" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        editor.putStringSet(key, value as Set<String>)
+                    }
+                    else -> editor.putString(key, value as String)
                 }
             }
             editor.apply()
@@ -73,6 +97,8 @@ object BackupManager {
         }
         return restored
     }
+
+    private data class StagedEntry(val key: String, val type: String, val value: Any)
 
     private fun encode(value: Any?): JSONObject = JSONObject().apply {
         when (value) {
