@@ -7,6 +7,8 @@ import com.lagradost.cloudstream3.app
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -16,19 +18,25 @@ import org.json.JSONObject
 /**
  * Small Trakt client: device-code sign in, token refresh and scrobble.
  *
- * Trakt needs an app client id and secret. They are supplied at build time (see
+ * Trakt no longer issues a client secret to normal apps, and the device flow only
+ * needs the public client id. The id is supplied at build time (see
  * app/build.gradle.kts) and never committed, matching the "no bundled API keys"
- * rule. Without them [isConfigured] is false and the UI says so instead of
- * offering a sign in that cannot work.
+ * rule. Without it [isConfigured] is false and the UI says so instead of offering
+ * a sign in that cannot work.
  *
- * Calls go through the shared OkHttp client so the user's DNS/proxy settings
- * apply. The raw response code is kept on purpose: the device flow reports
- * "still waiting" as HTTP 400, which a throwing helper would turn into an error.
+ * OAuth lives on auth.trakt.tv; the data API stays on api.trakt.tv. Calls go
+ * through the shared OkHttp client so the user's DNS/proxy settings apply. The
+ * raw response code is kept on purpose: the device flow reports "still waiting"
+ * as HTTP 400, which a throwing helper would turn into an error.
  */
 object Trakt {
-    private const val HOST = "https://api.trakt.tv"
+    private const val AUTH_HOST = "https://auth.trakt.tv"
+    private const val API_HOST = "https://api.trakt.tv"
     private const val TAG = "Trakt"
-    private const val ACTIVATE_URL = "https://trakt.tv/activate"
+    private const val ACTIVATE_URL = "https://auth.trakt.tv/activate"
+    // Echoed on refresh only. Device flow never redirects, so this just has to
+    // match the value registered on the Trakt app.
+    private const val REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
     private val JSON = "application/json; charset=utf-8".toMediaType()
 
     /**
@@ -37,11 +45,14 @@ object Trakt {
      */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    val clientId: String get() = BuildConfig.TRAKT_CLIENT_ID
-    val clientSecret: String get() = BuildConfig.TRAKT_CLIENT_SECRET
+    // Refresh tokens are single-use, so two scrobbles refreshing at once would
+    // invalidate each other. One at a time, re-checking inside the lock.
+    private val refreshMutex = Mutex()
 
-    /** True when this build carries a usable client id and secret. */
-    val isConfigured: Boolean get() = clientId.isNotBlank() && clientSecret.isNotBlank()
+    val clientId: String get() = BuildConfig.TRAKT_CLIENT_ID
+
+    /** True when this build carries a usable client id. */
+    val isConfigured: Boolean get() = clientId.isNotBlank()
 
     data class DeviceCode(
         val deviceCode: String,
@@ -116,7 +127,7 @@ object Trakt {
         val res = runCatching {
             call(
                 "POST",
-                "$HOST/oauth/device/code",
+                "$AUTH_HOST/oauth/device/code",
                 json = JSONObject().put("client_id", clientId).toString()
             )
         }.getOrNull() ?: return null
@@ -145,11 +156,10 @@ object Trakt {
         val res = runCatching {
             call(
                 "POST",
-                "$HOST/oauth/device/token",
+                "$AUTH_HOST/oauth/device/token",
                 json = JSONObject()
                     .put("code", deviceCode)
                     .put("client_id", clientId)
-                    .put("client_secret", clientSecret)
                     .toString()
             )
         }.getOrElse {
@@ -176,34 +186,45 @@ object Trakt {
     }
 
     /** Exchanges a refresh token for a fresh access token. */
-    suspend fun refresh(ctx: Context): String? {
-        val refresh = TraktPrefs.refreshToken(ctx) ?: return null
-        val res = runCatching {
-            call(
-                "POST",
-                "$HOST/oauth/token",
-                json = JSONObject()
-                    .put("refresh_token", refresh)
-                    .put("client_id", clientId)
-                    .put("client_secret", clientSecret)
-                    .put("redirect_uri", "urn:ietf:wg:oauth:2.0:oob")
-                    .put("grant_type", "refresh_token")
-                    .toString()
+    suspend fun refresh(ctx: Context): String? = withContext(Dispatchers.IO) {
+        refreshMutex.withLock {
+            // Another caller may have refreshed while this one waited.
+            val current = TraktPrefs.accessToken(ctx)
+            val expires = TraktPrefs.expiresAt(ctx)
+            if (current != null && expires > 0 &&
+                System.currentTimeMillis() / 1000 < expires - 3600
+            ) {
+                return@withLock current
+            }
+            val refresh = TraktPrefs.refreshToken(ctx) ?: return@withLock null
+            val res = runCatching {
+                call(
+                    "POST",
+                    "$AUTH_HOST/oauth/token",
+                    json = JSONObject()
+                        .put("refresh_token", refresh)
+                        .put("client_id", clientId)
+                        .put("redirect_uri", REDIRECT_URI)
+                        .put("grant_type", "refresh_token")
+                        .toString()
+                )
+            }.getOrNull() ?: return@withLock null
+            if (res.code != 200) {
+                AppLog.w(TAG, "refresh HTTP ${res.code}: ${res.body.take(200)}")
+                return@withLock null
+            }
+            val tokens = runCatching { parseTokens(JSONObject(res.body)) }.getOrNull()
+                ?: return@withLock null
+            if (tokens.accessToken.isBlank()) return@withLock null
+            // Refresh tokens are single-use: always keep the one from the response.
+            TraktPrefs.saveTokens(
+                ctx,
+                tokens.accessToken,
+                tokens.refreshToken ?: refresh,
+                tokens.expiresAt
             )
-        }.getOrNull() ?: return null
-        if (res.code != 200) {
-            AppLog.w(TAG, "refresh HTTP ${res.code}")
-            return null
+            tokens.accessToken
         }
-        val tokens = runCatching { parseTokens(JSONObject(res.body)) }.getOrNull() ?: return null
-        if (tokens.accessToken.isBlank()) return null
-        TraktPrefs.saveTokens(
-            ctx,
-            tokens.accessToken,
-            tokens.refreshToken ?: refresh,
-            tokens.expiresAt
-        )
-        return tokens.accessToken
     }
 
     /**
@@ -222,7 +243,7 @@ object Trakt {
     /** Reads the signed-in account so the UI can show a name. Best effort. */
     suspend fun fetchUser(ctx: Context): Boolean {
         val token = validToken(ctx) ?: return false
-        val res = runCatching { call("GET", "$HOST/users/me", token) }.getOrNull() ?: return false
+        val res = runCatching { call("GET", "$API_HOST/users/me", token) }.getOrNull() ?: return false
         if (res.code != 200) {
             AppLog.w(TAG, "users/me HTTP ${res.code}")
             return false
@@ -242,11 +263,10 @@ object Trakt {
             runCatching {
                 call(
                     "POST",
-                    "$HOST/oauth/revoke",
+                    "$AUTH_HOST/oauth/revoke",
                     json = JSONObject()
                         .put("token", token)
                         .put("client_id", clientId)
-                        .put("client_secret", clientSecret)
                         .toString()
                 )
             }
@@ -278,7 +298,7 @@ object Trakt {
         payload.put("progress", progress.coerceIn(0f, 100f).toDouble())
 
         val res = runCatching {
-            call("POST", "$HOST/scrobble/${action.path}", token, payload.toString())
+            call("POST", "$API_HOST/scrobble/${action.path}", token, payload.toString())
         }.getOrNull() ?: return false
         val ok = res.code in 200..299
         if (!ok) AppLog.d(TAG, "scrobble ${action.path} tmdb=$tmdbId HTTP ${res.code}")

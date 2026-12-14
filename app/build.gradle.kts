@@ -43,9 +43,10 @@ android {
         versionName = (findProperty("bitstreamVersion") as String?)
             ?: libs.versions.versionName.get()
 
-        // Trakt OAuth credentials (register an app at https://trakt.tv/oauth/applications).
+        // Trakt OAuth client id (register an app at https://app.trakt.tv/settings/apps).
+        // Trakt issues no client secret to normal apps; the device flow needs only
+        // this public id.
         buildConfigField("String", "TRAKT_CLIENT_ID", "\"${buildSecret("traktClientId")}\"")
-        buildConfigField("String", "TRAKT_CLIENT_SECRET", "\"${buildSecret("traktClientSecret")}\"")
 
         // The tamper guard is native code, built only for the ABIs we ship.
         ndk {

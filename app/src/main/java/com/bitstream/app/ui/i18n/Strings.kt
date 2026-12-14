@@ -532,7 +532,7 @@ data class BitStringsExtra2(
     val traktDenied: String = "Sign in was denied.",
     val traktExpired: String = "The code expired. Try again.",
     val traktError: String = "Could not reach Trakt. Check your connection.",
-    val traktNotConfigured: String = "This build has no Trakt client id and secret, so sync is off."
+    val traktNotConfigured: String = "This build has no Trakt client id, so sync is off."
 )
 
 val EnglishStrings = BitStrings(

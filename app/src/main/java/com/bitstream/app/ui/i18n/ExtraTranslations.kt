@@ -98,7 +98,7 @@ private val EXTRA2_ID = BitStringsExtra2(
     traktDenied = "Login ditolak.",
     traktExpired = "Kode sudah kedaluwarsa. Coba lagi.",
     traktError = "Tidak bisa menghubungi Trakt. Cek koneksi.",
-    traktNotConfigured = "Build ini tidak punya client id dan secret Trakt, jadi sync mati."
+    traktNotConfigured = "Build ini tidak punya client id Trakt, jadi sync mati."
 )
 
 private val EXTRA_ID = BitStringsExtra(
