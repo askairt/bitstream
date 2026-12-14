@@ -760,6 +760,17 @@ fun PlayerScreen(
     var isPlaying by remember { mutableStateOf(true) }
     var buffering by remember { mutableStateOf(true) }
     var playbackError by remember { mutableStateOf<String?>(null) }
+    // First-run gesture guide. Shown once per install, then never again.
+    var showGestureHints by remember {
+        mutableStateOf(!SettingsPrefs.gestureHintsSeen(context))
+    }
+    LaunchedEffect(showGestureHints) {
+        if (showGestureHints) {
+            delay(8_000)
+            showGestureHints = false
+            SettingsPrefs.setGestureHintsSeen(context, true)
+        }
+    }
     var speedIndex by remember {
         mutableIntStateOf(
             SPEEDS.indexOfFirst { it == SettingsPrefs.playbackSpeed(context) }
@@ -2186,6 +2197,18 @@ fun PlayerScreen(
             }
         }
 
+        if (showGestureHints) {
+            PlayerGestureHints(
+                onDismiss = {
+                    showGestureHints = false
+                    SettingsPrefs.setGestureHintsSeen(context, true)
+                },
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp)
+            )
+        }
+
         // Resume hint: briefly offers to restart instead of continuing.
         AnimatedVisibility(
             visible = resumeCardPosition != null,
@@ -2917,6 +2940,19 @@ fun PlayerScreen(
                 onClose = {
                     showEpisodeSheet = false
                     resumeAfterSheetIfNeeded()
+                },
+                onToggleWatched = { index ->
+                    // Same long-press behaviour as the detail screen, without
+                    // leaving the player.
+                    val ep = episodeList.getOrNull(index)
+                    if (ep != null) {
+                        val key = EpisodeProgressStore.key(watchKeyValue, ep.data)
+                        if (episodeProgress[ep.data]?.isFinished == true) {
+                            EpisodeProgressStore.clearEpisode(context, key)
+                        } else {
+                            EpisodeProgressStore.markWatched(context, key)
+                        }
+                    }
                 }
             )
         }

@@ -30,11 +30,13 @@ import androidx.compose.ui.unit.sp
 import com.bitstream.app.data.EpisodeProgress
 import com.bitstream.app.data.EpisodeRef
 import com.bitstream.app.ui.components.FitTitle
+import com.bitstream.app.ui.components.Haptic
 import com.bitstream.app.ui.components.PickerBadge
 import com.bitstream.app.ui.components.PickerRow
 import com.bitstream.app.ui.components.PickerSectionLabel
 import com.bitstream.app.ui.components.PickerSplitOverlay
 import com.bitstream.app.ui.components.Pressable
+import com.bitstream.app.ui.components.rememberHaptics
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitCyan
@@ -58,7 +60,8 @@ fun EpisodePickerOverlay(
     currentIndex: Int,
     progress: Map<String, EpisodeProgress>,
     onPick: (Int) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onToggleWatched: ((Int) -> Unit)? = null
 ) {
     val s = LocalStrings.current
     val seasons = remember(episodes) {
@@ -106,7 +109,8 @@ fun EpisodePickerOverlay(
                         isCurrent = index == currentIndex,
                         fraction = entry?.fraction,
                         finished = entry?.isFinished == true,
-                        onClick = { onPick(index) }
+                        onClick = { onPick(index) },
+                        onLongClick = onToggleWatched?.let { toggle -> { toggle(index) } }
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -124,8 +128,10 @@ private fun EpisodeRow(
     isCurrent: Boolean,
     fraction: Float?,
     finished: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
+    val haptics = rememberHaptics()
     val bg by animateColorAsState(
         targetValue = if (isCurrent) BitCyan.copy(alpha = 0.14f) else InkSurfaceVariant.copy(alpha = 0.45f),
         animationSpec = tween(180),
@@ -136,7 +142,16 @@ private fun EpisodeRow(
         animationSpec = tween(180),
         label = "episodeFg"
     )
-    Pressable(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Pressable(
+        onClick = onClick,
+        onLongClick = onLongClick?.let { toggle ->
+            {
+                haptics.play(if (finished) Haptic.ToggleOff else Haptic.ToggleOn)
+                toggle()
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

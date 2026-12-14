@@ -450,7 +450,13 @@ data class BitStringsExtra(
     val undo: String = "Undo",
     val preferredSubtitleLang: String = "Preferred subtitle language",
     val preferredSubtitleLangDesc: String = "Auto subtitles choose this language first, then fall back to the device language.",
-    val deviceLanguage: String = "Device language"
+    val deviceLanguage: String = "Device language",
+    val gestureHintsTitle: String = "Player gestures",
+    val gestureHintDoubleTap: String = "Double-tap either side to skip back or forward",
+    val gestureHintVertical: String = "Swipe up or down: brightness on the left, volume on the right",
+    val gestureHintHorizontal: String = "Swipe left or right to seek",
+    val gestureHintLongPress: String = "Hold to play faster",
+    val gestureHintsGotIt: String = "Got it"
 )
 
 val EnglishStrings = BitStrings(
@@ -892,7 +898,13 @@ val IndonesianStrings = BitStrings(
         undo = "Urungkan",
         preferredSubtitleLang = "Bahasa subtitle pilihan",
         preferredSubtitleLangDesc = "Subtitle otomatis memilih bahasa ini lebih dulu, lalu bahasa perangkat.",
-        deviceLanguage = "Bahasa perangkat"
+        deviceLanguage = "Bahasa perangkat",
+        gestureHintsTitle = "Gestur pemutar",
+        gestureHintDoubleTap = "Ketuk dua kali di sisi kiri atau kanan untuk mundur atau maju",
+        gestureHintVertical = "Geser atas atau bawah: kecerahan di kiri, volume di kanan",
+        gestureHintHorizontal = "Geser kiri atau kanan untuk mencari",
+        gestureHintLongPress = "Tahan untuk memutar lebih cepat",
+        gestureHintsGotIt = "Mengerti"
     )
 )
 
