@@ -1,0 +1,10 @@
+{
+  "lang": "pt",
+  "extra": {
+    "subtitleVariants": "{ n -> if (n == 1) \"1 fonte\" else \"$n fontes\" }"
+  },
+  "extra2": {
+    "traktSignedInAs": "{ name -> \"Sessão iniciada como $name\" }",
+    "extensionProviderCount": "{ n -> if (n == 1) \"1 provedor\" else \"$n provedores\" }"
+  }
+}
