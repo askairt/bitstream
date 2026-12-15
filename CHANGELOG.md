@@ -3,6 +3,38 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.15-1816
+
+### Changed
+- The bottom bar's selection pill is one motion now: it condenses while it
+  travels, opens its label once it has mostly arrived, and during a drag the
+  label and the bright icon move with it instead of staying on the old tab.
+- Every page change slides sideways: a tab change, a pushed detail page, a
+  picker sheet and a setup step share one push, entering from the right when
+  moving forward and from the left when going back. A centred card such as the
+  gesture hints pops instead of sliding.
+- Dialog and picker overlays arrive and leave as one surface: the dimmed page
+  fades with the card, and a dismissal plays out instead of the window vanishing
+  between frames.
+- Press feedback is a scale and a dim, without the platform ripple on top of it.
+- Selection colours on the season, segment, sort and search filter chips run on
+  the same 180 ms curve, and a selected chip keeps its width.
+- A notice crossfades its text when a second message replaces the first.
+
+### Added
+- Back has an order: it closes the page on top, goes Home from another tab, and
+  only leaves the app after a second back inside two seconds. The first back
+  shows a notice and a light haptic, so one edge swipe with gesture navigation
+  no longer closes the app. Translated for Indonesian, Spanish, Portuguese and
+  French.
+- Shared motion tokens for the app's durations and springs.
+- Unit tests for subtitle format detection and cue timing, and a dex register
+  guard that runs on every build.
+
+### Fixed
+- The navigation pill no longer flashes a one pixel sliver before the tabs are
+  measured.
+
 ## 2026.12.15-1304
 
 ### Added
