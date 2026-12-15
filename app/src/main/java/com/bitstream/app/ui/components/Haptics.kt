@@ -71,6 +71,9 @@ class Haptics internal constructor(
 
     private fun effectFor(haptic: Haptic): VibrationEffect? {
         // Predefined effects exist from API 29; below that a short one-shot.
+        // Guarded here as well as at the call site, so this function stays safe
+        // on its own and the API level is visible where the effect is created.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val id = when (haptic) {
                 Haptic.Tick -> VibrationEffect.EFFECT_TICK
