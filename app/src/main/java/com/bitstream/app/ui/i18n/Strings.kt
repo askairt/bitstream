@@ -603,7 +603,21 @@ data class BitStringsExtra2(
     val smPairs: String = "Frame pairs",
     val smUnmatched: String = "Unmatched",
     val smFpsText: (String) -> String = { v -> "$v fps" },
-    val smHzText: (String) -> String = { v -> "$v Hz" }
+    val smHzText: (String) -> String = { v -> "$v Hz" },
+    val smMatchScreen: String = "Match screen",
+    val smShowStats: String = "Stats on screen",
+    val playerShowTitleLabel: String = "Title and source",
+    val playerShowTitleDesc: String = "The title and source line at the top of the player.",
+    val playerShowLockLabel: String = "Lock button",
+    val playerShowLockDesc: String = "The padlock that hides the player controls.",
+    val playerShowMoreLabel: String = "More button",
+    val playerShowMoreDesc: String = "Download, sleep timer, picture-in-picture and external player.",
+    val playerIconsOnlyLabel: String = "Icon-only buttons",
+    val playerIconsOnlyDesc: String = "Hide the labels on the player buttons. The icons grow to stay clear.",
+    val playerStatsLabel: String = "Live stats overlay",
+    val playerStatsDesc: String = "A small readout of the interpolation stats while a video plays.",
+    val playerSmoothChipLabel: String = "Smooth motion button",
+    val playerSmoothChipDesc: String = "The interpolation chip at the top of the player's left rail."
 )
 
 val EnglishStrings = BitStrings(

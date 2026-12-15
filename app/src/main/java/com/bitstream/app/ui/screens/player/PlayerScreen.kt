@@ -100,6 +100,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -192,6 +193,7 @@ import com.bitstream.app.ui.components.Pressable
 import com.bitstream.app.ui.components.SubtitleStyleEditor
 import com.bitstream.app.ui.components.subtitleOffsetText
 import com.bitstream.app.ui.i18n.BitStringsExtra
+import com.bitstream.app.ui.i18n.BitStringsExtra2
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.i18n.flagForLanguage
 import com.bitstream.app.ui.i18n.languageCodeLabel
@@ -495,6 +497,17 @@ fun PlayerScreen(
     val showToolRail = remember { InterfacePrefs.playerShowToolRail(context) }
     val showPlayerProgress = remember { InterfacePrefs.playerShowProgress(context) }
     val showPlayerChips = remember { InterfacePrefs.playerShowChips(context) }
+    val playerIconsOnly = remember { InterfacePrefs.playerIconsOnly(context) }
+    val showSmoothChip = remember { InterfacePrefs.playerShowSmooth(context) }
+    val showPlayerTitle = remember { InterfacePrefs.playerShowTitle(context) }
+    val showPlayerLock = remember { InterfacePrefs.playerShowLock(context) }
+    val showPlayerMore = remember { InterfacePrefs.playerShowMore(context) }
+    // Live stats overlay: toggled here so the sheet switch applies without reopening.
+    var showStatsOverlay by remember { mutableStateOf(InterfacePrefs.playerShowStats(context)) }
+    val screenHz = remember {
+        context.getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
+    }
     val bufferProfile = remember { SettingsPrefs.BUFFER_PROFILES[SettingsPrefs.bufferProfile(context)] }
 
     // The currently playing stream; swapping a source / episode replaces this.
@@ -746,7 +759,7 @@ fun PlayerScreen(
                     context,
                     SmoothMotionConfig(
                         enabled = SettingsPrefs.smoothMotion(context),
-                        maxFps = SettingsPrefs.smoothMotionMaxFps(context)
+                        maxFps = SettingsPrefs.smoothMotionEngineCap(context)
                     )
                 )
             } else {
@@ -861,8 +874,8 @@ fun PlayerScreen(
     // Snapshot of the engine counters while the sheet is open; the control object
     // is written on the GL thread, so the sheet polls it into state.
     var smoothStats by remember { mutableStateOf<SmoothStats?>(null) }
-    LaunchedEffect(showSmoothSheet, smoothMotion) {
-        if (!showSmoothSheet) return@LaunchedEffect
+    LaunchedEffect(showSmoothSheet, showStatsOverlay, smoothMotion) {
+        if (!showSmoothSheet && !showStatsOverlay) return@LaunchedEffect
         val control = smoothMotion?.control ?: return@LaunchedEffect
         while (true) {
             smoothStats = SmoothStats(
@@ -2558,24 +2571,28 @@ fun PlayerScreen(
             ) {
                 CircleButton(R.drawable.ic_player_back, contentDescription = s.back) { onBack() }
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    FitTitle(
-                        text = headerTitle,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        minFontSize = 12.sp
-                    )
-                    if (headerSource != null) {
-                        Text(
-                            text = headerSource,
-                            color = CloudMuted,
-                            style = MaterialTheme.typography.bodySmall,
+                if (showPlayerTitle) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        FitTitle(
+                            text = headerTitle,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            minFontSize = 12.sp
                         )
+                        if (headerSource != null) {
+                            Text(
+                                text = headerSource,
+                                color = CloudMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
                 Spacer(Modifier.width(10.dp))
                 if (showPlayerResolution) {
@@ -2586,18 +2603,38 @@ fun PlayerScreen(
                     }
                     Spacer(Modifier.width(10.dp))
                 }
-                CircleButton(R.drawable.ic_player_lock, size = 40, contentDescription = s.extra.lock) {
-                    locked = true
-                    controlsVisible = false
-                    lockHintEpoch++
+                if (showPlayerLock) {
+                    CircleButton(R.drawable.ic_player_lock, size = 40, contentDescription = s.extra.lock) {
+                        locked = true
+                        controlsVisible = false
+                        lockHintEpoch++
+                    }
                 }
             }
+        }
+
+        // Live telemetry while a video plays. It sits outside the controls, so it
+        // can be watched with the chrome hidden, and taps through to the full sheet.
+        if (showStatsOverlay && smoothMotion != null) {
+            TelemetryOverlay(
+                status = smoothStatus,
+                stats = smoothStats,
+                screenHz = screenHz,
+                onOpen = {
+                    pauseForSheet()
+                    showSmoothSheet = true
+                },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                    .padding(start = 16.dp, top = 64.dp)
+            )
         }
 
         // More tools, tucked right under the lock so the action bar stays short.
         // Holds download, sleep timer, picture-in-picture and external player.
         AnimatedVisibility(
-            visible = controlsVisible && !locked,
+            visible = controlsVisible && !locked && showPlayerMore,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -2696,7 +2733,13 @@ fun PlayerScreen(
                             if (videoHeights.size > 1) {
                                 OptionChip(
                                     icon = R.drawable.ic_player_quality,
-                                    label = if (maxHeight > 0) "${maxHeight}p" else s.auto,
+                                    label = if (playerIconsOnly) {
+                                        null
+                                    } else if (maxHeight > 0) {
+                                        "${maxHeight}p"
+                                    } else {
+                                        s.auto
+                                    },
                                     active = maxHeight > 0
                                 ) {
                                     pauseForSheet()
@@ -2707,7 +2750,7 @@ fun PlayerScreen(
                             if (apiName != null && !currentData.isNullOrBlank()) {
                                 OptionChip(
                                     icon = R.drawable.ic_player_sources,
-                                    label = s.source,
+                                    label = if (playerIconsOnly) null else s.source,
                                     active = false
                                 ) {
                                     pauseForSheet()
@@ -2719,7 +2762,7 @@ fun PlayerScreen(
                             if (hasNextEpisode) {
                                 OptionChip(
                                     icon = R.drawable.ic_player_next,
-                                    label = s.nextEpisode,
+                                    label = if (playerIconsOnly) null else s.nextEpisode,
                                     active = false
                                 ) {
                                     playNextEpisode()
@@ -2729,7 +2772,7 @@ fun PlayerScreen(
                             if (episodeList.isNotEmpty()) {
                                 OptionChip(
                                     icon = R.drawable.ic_player_episodes,
-                                    label = s.episodes,
+                                    label = if (playerIconsOnly) null else s.episodes,
                                     active = showEpisodeSheet
                                 ) {
                                     pauseForSheet()
@@ -2759,19 +2802,21 @@ fun PlayerScreen(
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OptionChip(
-                    icon = R.drawable.ic_player_smooth,
-                    label = null,
-                    active = smoothStatus is FrameInterpolationStatus.Active,
-                    contentDescription = s.extra2.smoothMotion
-                ) {
-                    pauseForSheet()
-                    showSmoothSheet = true
-                    bumpControls()
+                if (smoothMotion != null && showSmoothChip) {
+                    OptionChip(
+                        icon = R.drawable.ic_player_smooth,
+                        label = null,
+                        active = smoothStatus is FrameInterpolationStatus.Active,
+                        contentDescription = s.extra2.smoothMotion
+                    ) {
+                        pauseForSheet()
+                        showSmoothSheet = true
+                        bumpControls()
+                    }
                 }
                 OptionChip(
                     icon = R.drawable.ic_player_cc,
-                    label = "CC",
+                    label = if (playerIconsOnly) null else "CC",
                     active = activeSubtitle != null
                 ) {
                     pauseForSheet()
@@ -2781,7 +2826,7 @@ fun PlayerScreen(
                 if (audioEntries.size > 1) {
                     OptionChip(
                         icon = R.drawable.ic_player_audio,
-                        label = s.audio,
+                        label = if (playerIconsOnly) null else s.audio,
                         active = false
                     ) {
                         pauseForSheet()
@@ -2794,7 +2839,13 @@ fun PlayerScreen(
                 if (selectedSideSubtitleUrl != null) {
                     OptionChip(
                         icon = R.drawable.ic_player_sync,
-                        label = if (subOffset == 0L) s.subtitleSync else subtitleOffsetText(subOffset),
+                        label = if (playerIconsOnly) {
+                            null
+                        } else if (subOffset == 0L) {
+                            s.subtitleSync
+                        } else {
+                            subtitleOffsetText(subOffset)
+                        },
                         active = subOffset != 0L || showSyncSheet
                     ) {
                         pauseForSheet()
@@ -2805,7 +2856,7 @@ fun PlayerScreen(
                 }
                 OptionChip(
                     icon = R.drawable.ic_player_subtitle_style,
-                    label = s.subtitleStyle,
+                    label = if (playerIconsOnly) null else s.subtitleStyle,
                     active = showSubtitleStyleSheet
                 ) {
                     pauseForSheet()
@@ -2832,7 +2883,7 @@ fun PlayerScreen(
             ) {
                 OptionChip(
                     icon = R.drawable.ic_player_speed,
-                    label = speedLabel(SPEEDS[speedIndex]),
+                    label = if (playerIconsOnly) null else speedLabel(SPEEDS[speedIndex]),
                     active = SPEEDS[speedIndex] != 1.0f
                 ) {
                     pauseForSheet()
@@ -2841,7 +2892,7 @@ fun PlayerScreen(
                 }
                 OptionChip(
                     icon = R.drawable.ic_player_volume,
-                    label = s.extra.volumeBoostDb(volumeBoostDb),
+                    label = if (playerIconsOnly) null else s.extra.volumeBoostDb(volumeBoostDb),
                     active = volumeBoostDb > 0
                 ) {
                     pauseForSheet()
@@ -2850,7 +2901,7 @@ fun PlayerScreen(
                 }
                 OptionChip(
                     icon = R.drawable.ic_player_aspect,
-                    label = ASPECT_LABELS[aspectIndex],
+                    label = if (playerIconsOnly) null else ASPECT_LABELS[aspectIndex],
                     active = aspectIndex != 0
                 ) {
                     aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
@@ -3188,17 +3239,12 @@ fun PlayerScreen(
         if (showSmoothSheet && smoothMotion != null) {
             val stats = smoothStats
             var enabled by remember { mutableStateOf(smoothMotion.enabled) }
-            var cap by remember { mutableIntStateOf(smoothMotion.maxFps) }
-            val screenHz = remember {
-                context.getSystemService(DisplayManager::class.java)
-                    ?.getDisplay(Display.DEFAULT_DISPLAY)
-                    ?.refreshRate
-                    ?: 0f
-            }
-            val effectiveCap = if (screenHz > 0f) {
-                minOf(cap, screenHz.roundToInt())
-            } else {
-                cap
+            var cap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
+            var showStats by remember { mutableStateOf(showStatsOverlay) }
+            val effectiveCap = when {
+                screenHz <= 0f -> if (cap == 0) 120 else cap
+                cap == 0 -> screenHz.roundToInt()
+                else -> minOf(cap, screenHz.roundToInt())
             }
             PickerOverlay(
                 windowInsets = rememberSymmetricSafeDrawing(),
@@ -3219,86 +3265,128 @@ fun PlayerScreen(
                     },
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = s.extra2.smToggle,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    BitToggle(
-                        checked = enabled,
-                        onCheckedChange = {
-                            enabled = it
-                            smoothMotion.enabled = it
-                            SettingsPrefs.setSmoothMotion(context, it)
-                        }
-                    )
-                }
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    text = s.extra2.smRateCap,
-                    color = CloudMuted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(60, 90, 120).forEach { value ->
-                        ChoicePill(label = "$value", selected = cap == value) {
-                            cap = value
-                            smoothMotion.maxFps = value
-                            SettingsPrefs.setSmoothMotionMaxFps(context, value)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = s.extra2.smToggle,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        BitToggle(
+                            checked = enabled,
+                            onCheckedChange = {
+                                enabled = it
+                                smoothMotion.enabled = it
+                                SettingsPrefs.setSmoothMotion(context, it)
+                            }
+                        )
+                    }
+                    SmoothDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = s.extra2.smShowStats,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        BitToggle(
+                            checked = showStats,
+                            onCheckedChange = {
+                                showStats = it
+                                showStatsOverlay = it
+                                InterfacePrefs.setPlayerShowStats(context, it)
+                            }
+                        )
+                    }
+                    SmoothDivider()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = s.extra2.smRateCap,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = s.extra2.smCapEffective(effectiveCap),
+                                color = CloudMuted,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ChoicePill(label = s.extra2.smMatchScreen, selected = cap == 0) {
+                                cap = 0
+                                smoothMotion.maxFps = 120
+                                SettingsPrefs.setSmoothMotionMaxFps(context, 0)
+                            }
+                            listOf(60, 90, 120).forEach { value ->
+                                ChoicePill(label = "$value", selected = cap == value) {
+                                    cap = value
+                                    smoothMotion.maxFps = value
+                                    SettingsPrefs.setSmoothMotionMaxFps(context, value)
+                                }
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = s.extra2.smCapEffective(effectiveCap),
-                    color = CloudMuted,
-                    style = MaterialTheme.typography.bodySmall
-                )
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = s.extra2.smStats,
                     color = CloudMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .glassSurface(SmoothCornerShape(18.dp), tint = InkSurface)
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    SmoothStatRow(
-                        s.extra2.smSource,
-                        stats?.let { s.extra2.smFpsText(fmtFps(it.sourceFps)) } ?: "-"
+                Spacer(Modifier.height(10.dp))
+                StatGrid(
+                    listOf(
+                        s.extra2.smSource to (
+                            stats?.let { s.extra2.smFpsText(fmtFps(it.sourceFps)) } ?: "-"
+                            ),
+                        s.extra2.smOutput to (
+                            stats?.let { s.extra2.smFpsText(it.outputFps.toString()) } ?: "-"
+                            ),
+                        s.extra2.smTarget to (
+                            stats?.let { s.extra2.smFpsText(it.targetFps.toString()) } ?: "-"
+                            ),
+                        s.extra2.smScreen to s.extra2.smHzText(screenHz.roundToInt().toString()),
+                        s.extra2.smSynthesized to (stats?.synthesized?.toString() ?: "-"),
+                        s.extra2.smEmitted to (stats?.emitted?.toString() ?: "-"),
+                        s.extra2.smPairs to (stats?.pairs?.toString() ?: "-"),
+                        s.extra2.smUnmatched to (
+                            stats?.unmatchedPercent?.takeIf { it >= 0 }?.let { "$it%" } ?: "-"
+                            )
                     )
-                    SmoothStatRow(
-                        s.extra2.smOutput,
-                        stats?.let { s.extra2.smFpsText(it.outputFps.toString()) } ?: "-"
-                    )
-                    SmoothStatRow(
-                        s.extra2.smTarget,
-                        stats?.let { s.extra2.smFpsText(it.targetFps.toString()) } ?: "-"
-                    )
-                    SmoothStatRow(
-                        s.extra2.smScreen,
-                        s.extra2.smHzText(screenHz.roundToInt().toString())
-                    )
-                    SmoothStatRow(
-                        s.extra2.smEngine,
-                        stats?.engine?.takeIf { it.isNotBlank() } ?: "-"
-                    )
-                    SmoothStatRow(s.extra2.smSynthesized, stats?.synthesized?.toString() ?: "-")
-                    SmoothStatRow(s.extra2.smEmitted, stats?.emitted?.toString() ?: "-")
-                    SmoothStatRow(s.extra2.smPairs, stats?.pairs?.toString() ?: "-")
-                    SmoothStatRow(
-                        s.extra2.smUnmatched,
-                        stats?.unmatchedPercent?.takeIf { it >= 0 }?.let { "$it%" } ?: "-"
-                    )
-                }
+                )
+                Spacer(Modifier.height(10.dp))
+                StatTile(
+                    label = s.extra2.smEngine,
+                    value = stats?.engine?.takeIf { it.isNotBlank() } ?: "-",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -3800,8 +3888,13 @@ private fun OptionChip(
     contentDescription: String? = null,
     onClick: () -> Unit
 ) {
+    val iconOnly = label == null
     val bg by animateColorAsState(
-        targetValue = if (active) BitCyan.copy(alpha = 0.22f) else Color(0x40000000),
+        targetValue = when {
+            active -> BitCyan.copy(alpha = if (iconOnly) 0.34f else 0.22f)
+            iconOnly -> Color(0x73000000)
+            else -> Color(0x40000000)
+        },
         animationSpec = tween(180),
         label = "chipBg"
     )
@@ -3817,8 +3910,8 @@ private fun OptionChip(
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (label == null) 12.dp else 15.dp,
-                vertical = 10.dp
+                horizontal = if (iconOnly) 13.dp else 15.dp,
+                vertical = if (iconOnly) 11.dp else 10.dp
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -3826,12 +3919,12 @@ private fun OptionChip(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
                 tint = fg,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(if (iconOnly) 22.dp else 20.dp)
             )
-            if (label != null) {
+            if (!iconOnly) {
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = label,
+                    text = label.orEmpty(),
                     color = fg,
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -4560,26 +4653,110 @@ private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SmoothStatRow(label: String, value: String) {
-    Row(
+private fun SmoothDivider() {
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .height(1.dp)
+            .background(Color(0x1AFFFFFF))
+    )
+}
+
+/** Label/value tiles in two columns, so the stats read like a panel, not a list. */
+@Composable
+private fun StatGrid(rows: List<Pair<String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { (label, value) ->
+                    StatTile(label, value, Modifier.weight(1f))
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(InkSurfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(
-            text = label,
-            color = CloudMuted,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f)
-        )
         Text(
             text = value,
             color = Color.White,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = label,
+            color = CloudMuted,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 private fun fmtFps(value: Float): String = String.format(Locale.US, "%.2f", value)
+
+/**
+ * A plain readout of what the interpolation engine is doing: two monospace lines,
+ * no decoration, meant to be read. It stays put while the rest of the chrome is
+ * hidden. Tapping opens the full sheet.
+ */
+@Composable
+private fun TelemetryOverlay(
+    status: FrameInterpolationStatus?,
+    stats: SmoothStats?,
+    screenHz: Float,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val s = LocalStrings.current
+    val active = status is FrameInterpolationStatus.Active
+    Pressable(onClick = onOpen, modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x99000000))
+                .padding(horizontal = 10.dp, vertical = 7.dp)
+        ) {
+            Text(
+                text = smoothStatusText(status),
+                color = if (active) BitCyan else Color.White,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1
+            )
+            telemetryDetail(s.extra2, stats, screenHz)?.let { detail ->
+                Text(
+                    text = detail,
+                    color = Color(0xFF9AA3B2),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/** Screen rate, drawn/emitted frames and the unmatched share, in one tight line. */
+private fun telemetryDetail(
+    s: BitStringsExtra2,
+    stats: SmoothStats?,
+    screenHz: Float
+): String? {
+    if (stats == null) return null
+    val hz = if (screenHz > 0f) s.smHzText(screenHz.roundToInt().toString()) else null
+    val frames = "${stats.synthesized}/${stats.emitted}"
+    val unmatched = if (stats.unmatchedPercent >= 0) "${stats.unmatchedPercent}%" else null
+    return listOfNotNull(hz, frames, unmatched).joinToString(" · ")
+}

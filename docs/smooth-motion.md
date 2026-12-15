@@ -52,14 +52,29 @@ makes the phone warmer.
 
 - An icon-only chip sits at the top of the left track rail, above CC. It tints
   cyan while interpolation is running. It is only shown when the effect was
-  installed.
-- Tapping it opens a full sheet with the live state, an on/off switch, a
-  60/90/120 fps cap (the effective cap is the lower of that and the screen), and
-  a live stats card: source fps, output fps, target, screen Hz, engine, frames
-  drawn/emitted, frame pairs and the unmatched percentage.
-- The counters come from `smoothMotion.control`, which the GPU writes; the sheet
-  polls it every 500 ms into Compose state while it is open.
-- The cap is stored in `SettingsPrefs.smoothMotionMaxFps`.
+  installed and the setting allows it.
+- Tapping it opens a sheet with the live state, an on/off switch, a **Match
+  screen / 60 / 90 / 120** cap, a **Stats on screen** switch and a two-column
+  panel of live counters: source and output fps, target, screen Hz, frames
+  drawn and emitted, frame pairs and the unmatched percentage.
+- **Match screen** (the default) asks the engine for the display's own rate, so
+  the output equals the panel and every frame is shown for the same time. A cap
+  below the panel's rate is the usual cause of judder: 60 output on a 90 Hz
+  screen gives each frame one or two refreshes, alternating.
+- **Stats on screen** shows a plain two-line monospace readout while a video
+  plays, independent of the controls, so it can be watched with the chrome
+  hidden. Tapping it opens the sheet.
+- The counters come from `smoothMotion.control`, which the GPU writes; the
+  overlay and the sheet poll it every 500 ms into Compose state.
+- The cap is stored in `SettingsPrefs.smoothMotionMaxFps` (0 = match screen).
+
+## Interface settings
+
+Settings > Interface > Player now also covers the title, the lock, the More
+button, the smooth motion chip, the live stats overlay and an **Icon-only
+buttons** switch. With icon-only on, the player chips drop their labels and
+their icons grow from 20 dp to 22 dp over a stronger scrim, so an unlabelled row
+still reads clearly.
 
 ## Device check
 

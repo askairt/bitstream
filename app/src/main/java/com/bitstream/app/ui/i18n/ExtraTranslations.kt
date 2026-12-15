@@ -162,7 +162,21 @@ private val EXTRA2_ID = BitStringsExtra2(
     smPairs = "Pasangan frame",
     smUnmatched = "Tak cocok",
     smFpsText = { v -> "$v fps" },
-    smHzText = { v -> "$v Hz" }
+    smHzText = { v -> "$v Hz" },
+    smMatchScreen = "Ikuti layar",
+    smShowStats = "Statistik di layar",
+    playerShowTitleLabel = "Judul dan sumber",
+    playerShowTitleDesc = "Judul dan baris sumber di bagian atas pemutar.",
+    playerShowLockLabel = "Tombol kunci",
+    playerShowLockDesc = "Gembok untuk menyembunyikan kontrol pemutar.",
+    playerShowMoreLabel = "Tombol lainnya",
+    playerShowMoreDesc = "Unduhan, timer tidur, picture-in-picture, dan pemutar eksternal.",
+    playerIconsOnlyLabel = "Tombol ikon saja",
+    playerIconsOnlyDesc = "Sembunyikan teks di tombol pemutar. Ikonnya diperbesar biar tetap jelas.",
+    playerStatsLabel = "Overlay statistik",
+    playerStatsDesc = "Tampilan kecil statistik interpolasi saat video diputar.",
+    playerSmoothChipLabel = "Tombol gerak halus",
+    playerSmoothChipDesc = "Chip interpolasi di rail kiri pemutar."
 )
 
 private val EXTRA_ID = BitStringsExtra(
@@ -5224,6 +5238,20 @@ private val EXTRA2_ES = BitStringsExtra2(
     smUnmatched = "Sin coincidencia",
     smFpsText = { v -> "${v} fps" },
     smHzText = { v -> "${v} Hz" },
+    smMatchScreen = "Igualar pantalla",
+    smShowStats = "Estadísticas en pantalla",
+    playerShowTitleLabel = "Título y fuente",
+    playerShowTitleDesc = "El título y la línea de fuente en la parte superior del reproductor.",
+    playerShowLockLabel = "Botón de bloqueo",
+    playerShowLockDesc = "El candado que oculta los controles del reproductor.",
+    playerShowMoreLabel = "Botón Más",
+    playerShowMoreDesc = "Descarga, temporizador, imagen en imagen y reproductor externo.",
+    playerIconsOnlyLabel = "Botones solo con icono",
+    playerIconsOnlyDesc = "Oculta las etiquetas de los botones del reproductor. Los iconos crecen para verse claros.",
+    playerStatsLabel = "Superposición de estadísticas",
+    playerStatsDesc = "Un pequeño indicador de las estadísticas de interpolación mientras se reproduce.",
+    playerSmoothChipLabel = "Botón de movimiento fluido",
+    playerSmoothChipDesc = "El chip de interpolación en la parte superior de la barra izquierda.",
 )
 
 private val EXTRA2_PT = BitStringsExtra2(
@@ -5342,6 +5370,20 @@ private val EXTRA2_PT = BitStringsExtra2(
     smUnmatched = "Sem correspondência",
     smFpsText = { v -> "${v} fps" },
     smHzText = { v -> "${v} Hz" },
+    smMatchScreen = "Igualar à tela",
+    smShowStats = "Estatísticas na tela",
+    playerShowTitleLabel = "Título e fonte",
+    playerShowTitleDesc = "O título e a linha de origem na parte superior do reprodutor.",
+    playerShowLockLabel = "Botão de bloqueio",
+    playerShowLockDesc = "O cadeado que oculta os controles do reprodutor.",
+    playerShowMoreLabel = "Botão Mais",
+    playerShowMoreDesc = "Download, timer de sono, picture-in-picture e reprodutor externo.",
+    playerIconsOnlyLabel = "Botões só com ícone",
+    playerIconsOnlyDesc = "Oculta os rótulos dos botões do reprodutor. Os ícones crescem para ficarem nítidos.",
+    playerStatsLabel = "Sobreposição de estatísticas",
+    playerStatsDesc = "Um pequeno indicador das estatísticas de interpolação durante a reprodução.",
+    playerSmoothChipLabel = "Botão de movimento suave",
+    playerSmoothChipDesc = "O chip de interpolação no topo da barra esquerda.",
 )
 
 private val EXTRA2_FR = BitStringsExtra2(
@@ -5460,6 +5502,20 @@ private val EXTRA2_FR = BitStringsExtra2(
     smUnmatched = "Sans correspondance",
     smFpsText = { v -> "${v} fps" },
     smHzText = { v -> "${v} Hz" },
+    smMatchScreen = "Suivre l'écran",
+    smShowStats = "Stats à l'écran",
+    playerShowTitleLabel = "Titre et source",
+    playerShowTitleDesc = "Le titre et la ligne de source en haut du lecteur.",
+    playerShowLockLabel = "Bouton de verrouillage",
+    playerShowLockDesc = "Le cadenas qui masque les commandes du lecteur.",
+    playerShowMoreLabel = "Bouton Plus",
+    playerShowMoreDesc = "Téléchargement, minuteur, image dans l'image et lecteur externe.",
+    playerIconsOnlyLabel = "Boutons icône seule",
+    playerIconsOnlyDesc = "Masque les libellés des boutons. Les icônes grossissent pour rester lisibles.",
+    playerStatsLabel = "Superposition de statistiques",
+    playerStatsDesc = "Un petit affichage des statistiques d'interpolation pendant la lecture.",
+    playerSmoothChipLabel = "Bouton mouvement fluide",
+    playerSmoothChipDesc = "La puce d'interpolation en haut de la barre gauche.",
 )
 
 private val EXTRA2_DE = BitStringsExtra2(

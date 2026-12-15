@@ -1,0 +1,19 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "smMatchScreen": "Igualar à tela",
+    "smShowStats": "Estatísticas na tela",
+    "playerShowTitleLabel": "Título e fonte",
+    "playerShowTitleDesc": "O título e a linha de origem na parte superior do reprodutor.",
+    "playerShowLockLabel": "Botão de bloqueio",
+    "playerShowLockDesc": "O cadeado que oculta os controles do reprodutor.",
+    "playerShowMoreLabel": "Botão Mais",
+    "playerShowMoreDesc": "Download, timer de sono, picture-in-picture e reprodutor externo.",
+    "playerIconsOnlyLabel": "Botões só com ícone",
+    "playerIconsOnlyDesc": "Oculta os rótulos dos botões do reprodutor. Os ícones crescem para ficarem nítidos.",
+    "playerStatsLabel": "Sobreposição de estatísticas",
+    "playerStatsDesc": "Um pequeno indicador das estatísticas de interpolação durante a reprodução.",
+    "playerSmoothChipLabel": "Botão de movimento suave",
+    "playerSmoothChipDesc": "O chip de interpolação no topo da barra esquerda."
+  }
+}
