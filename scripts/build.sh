@@ -210,6 +210,13 @@ else
   cp "$APK_IN" "$OUTPUT"
 fi
 
+# --- Dex register guard ------------------------------------------------------
+# The player chrome is one large composable, and a method that grows past the
+# register limit is accepted by D8 but rejected by the verifier on device (the
+# VerifyError the player once shipped). Fail here instead of on a phone.
+echo "▶ Dex register guard"
+python3 "$PROJECT_DIR/scripts/dex_guard.py" "$OUTPUT"
+
 # --- Install (optional) ------------------------------------------------------
 if [ "$DO_INSTALL" = 1 ]; then
   ADB="$ANDROID_HOME/platform-tools/adb"
