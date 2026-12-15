@@ -617,7 +617,7 @@ data class BitStringsExtra2(
         "Smooth motion is now $fps fps: the phone could not keep more."
     },
     val smAutoNote: String =
-        "If the phone cannot keep up, the rate steps down to 90, then 60, instead of pausing.",
+        "If the phone cannot keep up, the rate steps down to 90, then 60, and stops if even 60 is not enough.",
     val smShortSource: String = "src",
     val smShortOutput: String = "out",
     val smShortTarget: String = "tgt",
@@ -644,6 +644,18 @@ data class BitStringsExtra2(
     val smBatteryNote: String =
         "Interpolation uses more battery and can warm the phone. Pausing on battery saver and heat is automatic.",
     val smEngineNote: (String) -> String = { v -> "Engine built for Media3 $v." },
+    val smAutoOff: String =
+        "Smooth motion is off: this phone could not keep the pace.",
+    val smFallbackLabel: String = "Stop instead of stutter",
+    val smFallbackDesc: String =
+        "When even 60 fps cannot hold, turn interpolation off for this video instead of dropping frames.",
+    val smLearnedLabel: String = "Learned rate",
+    val smLearnedUnknown: String = "Not learned yet",
+    val smLearnedReset: String = "Reset",
+    val smLearnedNote: String =
+        "Match screen starts at the rate this phone held last time, then adapts again.",
+    val smPixelHint: String =
+        "Interpolation cost grows with the frame size. If even 60 fps stutters, pick a lower video quality in the player.",
     val playerShowTitleLabel: String = "Title and source",
     val playerShowTitleDesc: String = "The title and source line at the top of the player.",
     val playerShowLockLabel: String = "Lock button",

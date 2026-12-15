@@ -23,6 +23,8 @@ object SettingsPrefs {
     private const val KEY_BUFFER_PROFILE = "buffer_profile"
     private const val KEY_SMOOTH_MOTION = "smooth_motion"
     private const val KEY_SMOOTH_MOTION_MAX_FPS = "smooth_motion_max_fps"
+    private const val KEY_SMOOTH_MOTION_FALLBACK = "smooth_motion_fallback_off"
+    private const val KEY_SMOOTH_MOTION_STABLE = "smooth_motion_stable_fps"
 
     // Controls
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -142,6 +144,28 @@ object SettingsPrefs {
 
     fun setSmoothMotionMaxFps(ctx: Context, value: Int) {
         prefs(ctx).edit().putInt(KEY_SMOOTH_MOTION_MAX_FPS, value.coerceIn(0, 120)).apply()
+    }
+
+    /**
+     * When even 60 fps cannot hold, turn interpolation off for the video instead
+     * of letting it drop frames. On by default: stutter is worse than plain video.
+     */
+    fun smoothMotionFallbackOff(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(KEY_SMOOTH_MOTION_FALLBACK, true)
+
+    fun setSmoothMotionFallbackOff(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_SMOOTH_MOTION_FALLBACK, value).apply()
+    }
+
+    /**
+     * The highest rate this phone actually held, learned while playing and used
+     * as the "Match screen" start next time. 0 means nothing learned yet.
+     */
+    fun smoothMotionStableFps(ctx: Context): Int =
+        prefs(ctx).getInt(KEY_SMOOTH_MOTION_STABLE, 0).coerceIn(0, 120)
+
+    fun setSmoothMotionStableFps(ctx: Context, value: Int) {
+        prefs(ctx).edit().putInt(KEY_SMOOTH_MOTION_STABLE, value.coerceIn(0, 120)).apply()
     }
 
     /**

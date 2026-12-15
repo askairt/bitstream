@@ -1,0 +1,12 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "smAutoOff": "O movimento suave está desligado: este celular não conseguiu acompanhar.",
+    "smFallbackLabel": "Parar em vez de travar",
+    "smFallbackDesc": "Quando nem 60 fps aguentam, desliga a interpolação neste vídeo em vez de perder quadros.",
+    "smLearnedLabel": "Taxa aprendida",
+    "smLearnedUnknown": "Ainda não aprendida",
+    "smLearnedReset": "Redefinir",
+    "smLearnedNote": "Acompanhar a tela começa na taxa que este celular aguentou da última vez e depois se adapta de novo."
+  }
+}

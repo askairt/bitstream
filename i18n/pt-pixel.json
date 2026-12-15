@@ -1,0 +1,6 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "smPixelHint": "O custo da interpolação cresce com o tamanho do quadro. Se nem 60 fps ficarem suaves, escolha uma qualidade de vídeo menor no reprodutor."
+  }
+}

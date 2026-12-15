@@ -1,0 +1,6 @@
+{
+  "lang": "es",
+  "extra2": {
+    "smPixelHint": "El coste de la interpolación crece con el tamaño del fotograma. Si incluso 60 fps dan tirones, elige una calidad de vídeo más baja en el reproductor."
+  }
+}

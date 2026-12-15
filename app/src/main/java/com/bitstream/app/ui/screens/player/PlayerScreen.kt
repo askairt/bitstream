@@ -2,6 +2,7 @@ package com.bitstream.app.ui.screens.player
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.PictureInPictureParams
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -17,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Rational
 import android.util.TypedValue
 import android.view.Display
@@ -517,9 +519,36 @@ fun PlayerScreen(
     // display mode lock all read the same values.
     var smoothEnabled by remember { mutableStateOf(SettingsPrefs.smoothMotion(context)) }
     var smoothCap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
-    // Session-only cap after an automatic step-down; 0 still means "match screen".
-    var smoothAutoCap by remember { mutableIntStateOf(smoothCap) }
-    LaunchedEffect(smoothCap) { smoothAutoCap = smoothCap }
+    // Highest mode at the current resolution, and the rate this phone actually
+    // held last time. "Match screen" starts at the learned rate so the panel does
+    // not have to switch mode mid-playback once the phone has shown what it can do.
+    val panelMax = remember { maxDisplayHz(context).roundToInt().coerceAtLeast(60) }
+    val learnedFps = remember { SettingsPrefs.smoothMotionStableFps(context) }
+    // A low-RAM device should not open at the panel maximum just to stutter: it
+    // starts at 60 and can be raised by hand. The learned rate wins when present.
+    val lowRam = remember {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.isLowRamDevice == true
+    }
+    val matchTarget = remember(learnedFps, panelMax, lowRam) {
+        when {
+            learnedFps > 0 -> minOf(learnedFps, panelMax)
+            lowRam -> minOf(60, panelMax)
+            else -> panelMax
+        }
+    }
+    val initialTarget = remember(smoothCap, matchTarget, panelMax) {
+        if (smoothCap != 0) minOf(smoothCap, panelMax) else matchTarget
+    }
+    // Session-only cap after an automatic step-down.
+    var smoothAutoCap by remember { mutableIntStateOf(initialTarget) }
+    LaunchedEffect(smoothCap) {
+        // Read the learned rate fresh: this session may have just written a new
+        // one, and switching back to Match screen should use it immediately.
+        val learned = SettingsPrefs.smoothMotionStableFps(context)
+        val match = if (learned > 0) minOf(learned, panelMax) else panelMax
+        smoothAutoCap = if (smoothCap != 0) minOf(smoothCap, panelMax) else match
+    }
     // Follows the panel's actual mode, so the readout does not lie after a switch.
     val screenHz = rememberDisplayRefreshRate(context)
     val bufferProfile = remember { SettingsPrefs.BUFFER_PROFILES[SettingsPrefs.bufferProfile(context)] }
@@ -773,7 +802,7 @@ fun PlayerScreen(
                     context,
                     SmoothMotionConfig(
                         enabled = smoothEnabled,
-                        maxFps = if (smoothCap == 0) 120 else smoothCap
+                        maxFps = initialTarget
                     )
                 )
             } else {
@@ -794,33 +823,94 @@ fun PlayerScreen(
         }
         applyPreferredMode(activity, target)
     }
-    // A mid-range GPU can choke above 60. Step the target down quietly instead
-    // of letting the engine hit its drop guard and pause: 120 -> 90 -> 60, three
-    // seconds below target at a time, and the panel follows through autoCap.
+    // A mid-range GPU can choke above 60. Step the target down quickly and
+    // quietly instead of letting the engine hit its drop guard and pause: 120 ->
+    // 90 -> 60, then stop interpolating for this video when even 60 cannot hold.
+    // Stopping beats showing dropped frames, and the rate that held is remembered
+    // so the next video starts there instead of stuttering for a few seconds.
+    // The panel follows through autoCap, so its mode and the output stay aligned.
     LaunchedEffect(smoothMotion, smoothEnabled, smoothCap) {
         val motion = smoothMotion ?: return@LaunchedEffect
         if (!smoothEnabled) return@LaunchedEffect
         val control = motion.control
-        var lowSeconds = 0
+        val fallbackOff = SettingsPrefs.smoothMotionFallbackOff(context)
+
+        fun applyTarget(next: Int) {
+            smoothAutoCap = next
+            motion.maxFps = next
+            SettingsPrefs.setSmoothMotionStableFps(context, next)
+        }
+
+        var low = 0
+        var cooldown = 0
+        var prevEmitted = control.emitted
+        var prevAt = SystemClock.elapsedRealtime()
+        var lastPosition = exo.currentPosition
         while (true) {
-            delay(1_000)
+            delay(500)
+            if (cooldown > 0) {
+                cooldown--
+                low = 0
+                prevEmitted = control.emitted
+                prevAt = SystemClock.elapsedRealtime()
+                continue
+            }
+            val now = SystemClock.elapsedRealtime()
+            val emitted = control.emitted
+            val frames = emitted - prevEmitted
+            val dt = (now - prevAt).coerceAtLeast(1L)
+            prevEmitted = emitted
+            prevAt = now
+            val position = exo.currentPosition
+            val jumped = abs(position - lastPosition) > 1_500L
+            lastPosition = position
+            // A seek, a new track or a pause is not a slow phone.
+            if (jumped || !control.active || !exo.isPlaying) {
+                low = 0
+                continue
+            }
             val target = control.targetFps
             val out = control.outputFps
-            if (control.active && target > 60 && out > 0 && out < target - 6) {
-                lowSeconds++
-                if (lowSeconds >= 3) {
-                    val next = if (target > 90) 90 else 60
-                    smoothAutoCap = next
-                    motion.maxFps = next
-                    Toast.makeText(
-                        context,
-                        s.extra2.smAutoStepDown(next),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    lowSeconds = 0
+            // The engine's one-second average, or our own half-second window. The
+            // short window catches a burst of late frames that the average hides.
+            val measured = frames * 1_000L / dt
+            val floor = (target * 0.9f).roundToInt().toLong()
+            // Only judge once the engine reports a rate; before that the window
+            // still holds pass-through frames and would look slow.
+            val slow = out > 0 && (out < target - 5 || measured < floor)
+            if (!slow) {
+                low = 0
+                continue
+            }
+            low++
+            // 1.5 s above 60; 3 s at 60, where the only step left is turning it off.
+            val needed = if (target > 60) 3 else 6
+            if (low < needed) continue
+            low = 0
+            when {
+                target > 90 -> {
+                    applyTarget(90)
+                    cooldown = 8
+                    Toast.makeText(context, s.extra2.smAutoStepDown(90), Toast.LENGTH_SHORT).show()
                 }
-            } else {
-                lowSeconds = 0
+                target > 60 -> {
+                    applyTarget(60)
+                    cooldown = 8
+                    Toast.makeText(context, s.extra2.smAutoStepDown(60), Toast.LENGTH_SHORT).show()
+                }
+                fallbackOff -> {
+                    // Session-only: the stored switch stays on, so the next video
+                    // gets a fresh chance at whatever rate is learned now.
+                    smoothEnabled = false
+                    motion.enabled = false
+                    SettingsPrefs.setSmoothMotionStableFps(context, 60)
+                    Toast.makeText(context, s.extra2.smAutoOff, Toast.LENGTH_SHORT).show()
+                    return@LaunchedEffect
+                }
+                else -> {
+                    // Staying at 60 on purpose: wait before judging again.
+                    cooldown = 40
+                }
             }
         }
     }
@@ -3285,7 +3375,9 @@ fun PlayerScreen(
                         ) {
                             ChoicePill(label = s.extra2.smMatchScreen, selected = smoothCap == 0) {
                                 smoothCap = 0
-                                smoothMotion.maxFps = 120
+                                val learned = SettingsPrefs.smoothMotionStableFps(context)
+                                smoothMotion.maxFps =
+                                    if (learned > 0) minOf(learned, panelMax) else panelMax
                                 SettingsPrefs.setSmoothMotionMaxFps(context, 0)
                             }
                             listOf(60, 90, 120).forEach { value ->
@@ -4982,11 +5074,19 @@ private fun snapshotStats(control: FrameInterpolationControl): SmoothStats = Smo
     active = control.active
 )
 
-/** The highest refresh rate the panel advertises, used for "Match screen". */
+/** The highest refresh rate the panel advertises at its current resolution. */
 private fun maxDisplayHz(context: Context): Float {
     val display = context.getSystemService(DisplayManager::class.java)
         ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return 120f
-    return runCatching { display.supportedModes.maxOf { it.refreshRate } }.getOrDefault(120f)
+    return runCatching {
+        val current = display.mode
+        display.supportedModes
+            .filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+            .maxOf { it.refreshRate }
+    }.getOrDefault(120f)
 }
 
 /**
@@ -5004,7 +5104,19 @@ private fun applyPreferredMode(activity: Activity?, targetHz: Float) {
     if (targetHz <= 0f) {
         attrs.preferredDisplayModeId = 0
     } else {
-        val best = modes.minByOrNull { abs(it.refreshRate - targetHz) } ?: return
+        // Prefer a mode at the current resolution: switching to a rate that only
+        // exists at another size would resize the panel and glitch the picture.
+        val current = runCatching { display.mode }.getOrNull()
+        val sameSize = if (current != null) {
+            modes.filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+        } else {
+            emptyList()
+        }
+        val candidates = sameSize.ifEmpty { modes.toList() }
+        val best = candidates.minByOrNull { abs(it.refreshRate - targetHz) } ?: return
         attrs.preferredDisplayModeId = best.modeId
     }
     window.attributes = attrs
