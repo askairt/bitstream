@@ -37,7 +37,8 @@ ksoup = "0.2.6"
 ktor = "3.5.0"
 lifecycleKtx = "2.10.0"
 material = "1.14.0"
-media3 = "1.9.3"
+media3 = "1.11.0"
+smoothmotion = "0.1.0"
 navigationKtx = "2.9.8"
 newpipeextractor = "v0.26.3"
 nextlibMedia3 = "1.9.3-0.12.0"
@@ -66,7 +67,7 @@ lifecycleViewmodelCompose = "2.11.0"
 # "Error was captured in composition. java.lang.AbstractMethodError"
 jvmTarget = "11"
 jdkToolchain = "17"
-minSdk = "23"
+minSdk = "24"
 compileSdk = "37"
 targetSdk = "36"
 
@@ -130,6 +131,8 @@ media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", vers
 media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
 media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
+smoothmotion-media3 = { group = "com.github.Ivorisnoob.smoothmotion-android", name = "smoothmotion-media3", version.ref = "smoothmotion" }
+smoothmotion-ui = { group = "com.github.Ivorisnoob.smoothmotion-android", name = "smoothmotion-ui", version.ref = "smoothmotion" }
 navigation-fragment-ktx = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "navigationKtx" }
 navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "navigationKtx" }
 newpipeextractor = { module = "com.github.teamnewpipe:NewPipeExtractor", version.ref = "newpipeextractor" }

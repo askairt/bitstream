@@ -90,10 +90,10 @@ Gradle modules (`settings.gradle.kts`): `:app`, `:library`.
 
 ### Requirements
 - JDK 17 toolchain; `jvmTarget` 11.
-- Android SDK: `compileSdk 37`, `minSdk 23` (Android 6.0), `targetSdk 36`.
+- Android SDK: `compileSdk 37`, `minSdk 24` (Android 7.0), `targetSdk 36`.
 - `ANDROID_HOME` must point at the SDK (on the maintainer's machine:
   `/opt/android-sdk`).
-- Toolchain: Kotlin 2.4.0, AGP 9.1.1, Media3 1.9.3, Compose Multiplatform 1.12.0
+- Toolchain: Kotlin 2.4.0, AGP 9.1.1, Media3 1.11.0, Compose Multiplatform 1.12.0
   artifacts (`org.jetbrains.compose.*`).
 
 ### Build
