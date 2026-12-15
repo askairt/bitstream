@@ -48,3 +48,34 @@ jobs:
         run: |
           python3 scripts/dex_guard.py \
             app/build/outputs/apk/debug/app-universal-debug.apk
+
+  # Lint runs as its own job so it overlaps the APK build instead of following
+  # it. It fails on errors only; the warnings are background noise for now. This
+  # is the check that found the missing VIBRATE permission and the theme flags
+  # that only newer APIs understand.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # Keep in step with compileSdk in gradle/libs.versions.toml.
+      - name: Install the compile SDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Lint
+        run: ./gradlew :app:lintRelease --console=plain
