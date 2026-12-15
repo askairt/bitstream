@@ -50,6 +50,11 @@ jobs:
       - name: Lint
         run: ./gradlew :app:lintRelease --console=plain
 
+      # Subtitle format detection and the delay timing are pinned here, so a
+      # regression fails before an APK is built.
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
       - name: Build debug APKs
         run: ./gradlew :app:assembleDebug --console=plain --stacktrace
 
