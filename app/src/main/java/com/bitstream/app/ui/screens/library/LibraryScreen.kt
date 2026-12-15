@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,6 +83,7 @@ import com.bitstream.app.ui.i18n.BitStringsExtra
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.navigation.LibraryTabRequest
 import com.bitstream.app.ui.theme.BitBlue
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudFaint
 import com.bitstream.app.ui.theme.CloudMuted
@@ -460,10 +462,12 @@ private fun downloadStateLabel(extra: BitStringsExtra, state: Int): String = whe
 private fun SegmentTab(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(
         targetValue = if (selected) BitCyan else InkSurfaceVariant,
+        animationSpec = tween(Motion.Standard),
         label = "segBg"
     )
     val fg by animateColorAsState(
         targetValue = if (selected) Ink else CloudMuted,
+        animationSpec = tween(Motion.Standard),
         label = "segFg"
     )
     Pressable(onClick = onClick) {
@@ -592,10 +596,12 @@ private fun LibraryToolbar(
 private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(
         targetValue = if (selected) BitCyan else InkSurfaceVariant,
+        animationSpec = tween(Motion.Standard),
         label = "sortBg"
     )
     val fg by animateColorAsState(
         targetValue = if (selected) Ink else CloudMuted,
+        animationSpec = tween(Motion.Standard),
         label = "sortFg"
     )
     Pressable(onClick = onClick) {

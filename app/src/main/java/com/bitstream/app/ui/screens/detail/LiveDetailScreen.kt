@@ -1,6 +1,7 @@
 package com.bitstream.app.ui.screens.detail
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -90,6 +91,7 @@ import com.bitstream.app.ui.components.ShimmerDetail
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.BitViolet
 import com.bitstream.app.ui.theme.CloudMuted
@@ -719,10 +721,12 @@ private fun formatRuntime(minutes: Int?): String {
 private fun SeasonChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(
         targetValue = if (selected) BitCyan else InkSurfaceVariant,
+        animationSpec = tween(Motion.Standard),
         label = "seasonBg"
     )
     val fg by animateColorAsState(
         targetValue = if (selected) Ink else CloudMuted,
+        animationSpec = tween(Motion.Standard),
         label = "seasonFg"
     )
     Pressable(onClick = onClick) {
