@@ -1,0 +1,7 @@
+{
+  "lang": "es",
+  "extra2": {
+    "smAutoStepDown": "El movimiento fluido ahora va a %1$s fps: el teléfono no puede más.",
+    "smAutoNote": "Si el teléfono no da abasto, la tasa baja a 90 y luego a 60 en lugar de pausarse."
+  }
+}

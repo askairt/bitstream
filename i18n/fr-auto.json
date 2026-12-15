@@ -1,0 +1,7 @@
+{
+  "lang": "fr",
+  "extra2": {
+    "smAutoStepDown": "Le mouvement fluide passe à %1$s fps : le téléphone ne suit pas plus.",
+    "smAutoNote": "Si le téléphone ne suit pas, le taux descend à 90 puis 60 au lieu de se mettre en pause."
+  }
+}

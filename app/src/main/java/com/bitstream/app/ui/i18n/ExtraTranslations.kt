@@ -168,6 +168,8 @@ private val EXTRA2_ID = BitStringsExtra2(
     smHardMotion = { p -> "Gerakan sulit: $p% frame tidak punya match bagus, jadi artefak lebih mungkin muncul." },
     smCapJudder = { out, hz -> "$out fps di layar $hz Hz bisa patah-patah. Ikuti layar biar rata." },
     smOpenSheet = "Buka panel lengkap",
+    smAutoStepDown = { fps -> "Gerak halus sekarang $fps fps: ponsel belum sanggup lebih." },
+    smAutoNote = "Kalau ponsel belum sanggup, rate turun ke 90 lalu 60, bukan dijeda.",
     playerShowTitleLabel = "Judul dan sumber",
     playerShowTitleDesc = "Judul dan baris sumber di bagian atas pemutar.",
     playerShowLockLabel = "Tombol kunci",
@@ -5258,6 +5260,8 @@ private val EXTRA2_ES = BitStringsExtra2(
     smHardMotion = { p -> "Movimiento difícil: el ${p}% del fotograma no tiene buena coincidencia, así que los artefactos son más probables." },
     smCapJudder = { out, hz -> "${out} fps en una pantalla de ${hz} Hz puede dar tirones. Igualar pantalla da un ritmo uniforme." },
     smOpenSheet = "Abrir panel completo",
+    smAutoStepDown = { fps -> "El movimiento fluido ahora va a ${fps} fps: el teléfono no puede más." },
+    smAutoNote = "Si el teléfono no da abasto, la tasa baja a 90 y luego a 60 en lugar de pausarse.",
 )
 
 private val EXTRA2_PT = BitStringsExtra2(
@@ -5393,6 +5397,8 @@ private val EXTRA2_PT = BitStringsExtra2(
     smHardMotion = { p -> "Movimento difícil: ${p}% do quadro não tem boa correspondência, então artefatos são mais prováveis." },
     smCapJudder = { out, hz -> "${out} fps em uma tela de ${hz} Hz pode engasgar. Igualar à tela dá ritmo uniforme." },
     smOpenSheet = "Abrir painel completo",
+    smAutoStepDown = { fps -> "O movimento suave agora vai a ${fps} fps: o celular não aguenta mais." },
+    smAutoNote = "Se o celular não acompanhar, a taxa cai para 90 e depois 60 em vez de pausar.",
 )
 
 private val EXTRA2_FR = BitStringsExtra2(
@@ -5528,6 +5534,8 @@ private val EXTRA2_FR = BitStringsExtra2(
     smHardMotion = { p -> "Mouvement difficile : ${p} % de l'image n'a pas de bonne correspondance, les artefacts sont donc plus probables." },
     smCapJudder = { out, hz -> "${out} fps sur un écran ${hz} Hz peut saccader. Suivre l'écran donne un rythme régulier." },
     smOpenSheet = "Ouvrir le panneau complet",
+    smAutoStepDown = { fps -> "Le mouvement fluide passe à ${fps} fps : le téléphone ne suit pas plus." },
+    smAutoNote = "Si le téléphone ne suit pas, le taux descend à 90 puis 60 au lieu de se mettre en pause.",
 )
 
 private val EXTRA2_DE = BitStringsExtra2(

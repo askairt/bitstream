@@ -518,6 +518,9 @@ fun PlayerScreen(
     // display mode lock all read the same values.
     var smoothEnabled by remember { mutableStateOf(SettingsPrefs.smoothMotion(context)) }
     var smoothCap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
+    // Session-only cap after an automatic step-down; 0 still means "match screen".
+    var smoothAutoCap by remember { mutableIntStateOf(smoothCap) }
+    LaunchedEffect(smoothCap) { smoothAutoCap = smoothCap }
     // Follows the panel's actual mode, so the readout does not lie after a switch.
     val screenHz = rememberDisplayRefreshRate(context)
     val bufferProfile = remember { SettingsPrefs.BUFFER_PROFILES[SettingsPrefs.bufferProfile(context)] }
@@ -783,14 +786,44 @@ fun PlayerScreen(
     // Ask the panel to run in a mode that matches the engine's output. Without
     // this a 120 Hz phone can stay at 90 or 60 and the output beats against the
     // panel, which is exactly the periodic hitch the user feels.
-    LaunchedEffect(smoothEnabled, smoothCap, activity) {
+    LaunchedEffect(smoothEnabled, smoothCap, smoothAutoCap, activity) {
         val maxHz = maxDisplayHz(context)
         val target = when {
             !smoothEnabled -> 0f
-            smoothCap == 0 -> maxHz
-            else -> minOf(smoothCap.toFloat(), maxHz)
+            smoothAutoCap == 0 -> maxHz
+            else -> minOf(smoothAutoCap.toFloat(), maxHz)
         }
         applyPreferredMode(activity, target)
+    }
+    // A mid-range GPU can choke above 60. Step the target down quietly instead
+    // of letting the engine hit its drop guard and pause: 120 -> 90 -> 60, three
+    // seconds below target at a time, and the panel follows through autoCap.
+    LaunchedEffect(smoothMotion, smoothEnabled, smoothCap) {
+        val motion = smoothMotion ?: return@LaunchedEffect
+        if (!smoothEnabled) return@LaunchedEffect
+        val control = motion.control
+        var lowSeconds = 0
+        while (true) {
+            delay(1_000)
+            val target = control.targetFps
+            val out = control.outputFps
+            if (control.active && target > 60 && out > 0 && out < target - 6) {
+                lowSeconds++
+                if (lowSeconds >= 3) {
+                    val next = if (target > 90) 90 else 60
+                    smoothAutoCap = next
+                    motion.maxFps = next
+                    Toast.makeText(
+                        context,
+                        s.extra2.smAutoStepDown(next),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    lowSeconds = 0
+                }
+            } else {
+                lowSeconds = 0
+            }
+        }
     }
     DisposableEffect(activity) {
         onDispose { applyPreferredMode(activity, 0f) }
@@ -3333,6 +3366,12 @@ fun PlayerScreen(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = s.extra2.smAutoNote,
+                            color = CloudMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
                 Spacer(Modifier.height(20.dp))
