@@ -46,8 +46,12 @@ jobs:
 
       # Lint fails on errors only; the warnings are background noise for now.
       # This is the check that caught the missing VIBRATE permission and the
-      # theme flags that only newer APIs understand.
+      # theme flags that only newer APIs understand. It is also the slow step
+      # (about six minutes), so it runs on main and on a manual dispatch rather
+      # than on every pull request. The tests, the APK build and the dex guard
+      # still run everywhere.
       - name: Lint
+        if: github.event_name != 'pull_request'
         run: ./gradlew :app:lintRelease --console=plain
 
       # Subtitle format detection and the delay timing are pinned here, so a
