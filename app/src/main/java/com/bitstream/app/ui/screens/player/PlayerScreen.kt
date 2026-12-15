@@ -2136,7 +2136,7 @@ fun PlayerScreen(
     }
 
     // Back: close an open sheet first, then unlock, reveal the controls, leave.
-    BackHandler(enabled = true) {
+    PlayerBackHandler(enabled = true) {
         when {
             anySheetOpen -> {
                 showSubtitleSheet = false
@@ -2253,6 +2253,423 @@ fun PlayerScreen(
     }
     val sideEdgeGuardPx = remember(localDensity) { with(localDensity) { 16.dp.roundToPx() } }
     val bottomEdgeGuardPx = remember(localDensity) { with(localDensity) { 24.dp.roundToPx() } }
+
+    // The chrome is split into small local composables. Each becomes its own
+    // method, which keeps PlayerScreen itself under ART's method-size and register
+    // limits: as one giant composable it failed verification on some devices
+    // (VerifyError on PlayerScreen) even though the dex was valid.
+    @Composable
+    fun BoxScope.PlayerTopBand() {
+        AnimatedVisibility(
+            visible = controlsVisible && !locked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopStart)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(remember { Brush.verticalGradient(listOf(Color(0xE6000000), Color.Transparent)) })
+                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircleButton(R.drawable.ic_player_back, contentDescription = s.back) { onBack() }
+                Spacer(Modifier.width(12.dp))
+                if (showPlayerTitle) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        FitTitle(
+                            text = headerTitle,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            minFontSize = 12.sp
+                        )
+                        if (headerSource != null) {
+                            Text(
+                                text = headerSource,
+                                color = CloudMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.width(10.dp))
+                if (showPlayerResolution) {
+                    if (resolutionLabel != null) {
+                        InfoPill(resolutionLabel)
+                    } else if (playbackError == null) {
+                        InfoPillLoading()
+                    }
+                    Spacer(Modifier.width(10.dp))
+                }
+                if (showPlayerLock) {
+                    CircleButton(R.drawable.ic_player_lock, size = 40, contentDescription = s.extra.lock) {
+                        locked = true
+                        controlsVisible = false
+                        lockHintEpoch++
+                    }
+                }
+                if (showPlayerSettings) {
+                    Spacer(Modifier.width(10.dp))
+                    CircleButton(
+                        R.drawable.ic_player_settings,
+                        size = 40,
+                        contentDescription = s.extra2.playbackSettings
+                    ) {
+                        pauseForSheet()
+                        showSettingsSheet = true
+                        bumpControls()
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun BoxScope.PlayerBottomBand() {
+        AnimatedVisibility(
+            visible = controlsVisible && !locked,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomStart)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(remember { Brush.verticalGradient(listOf(Color.Transparent, Color(0xF2000000))) })
+                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                    .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp)
+            ) {
+                // Contextual skip button lives in the bottom bar so it never
+                // overlaps the seek bar or the other chips. It ticks the position
+                // itself, so the rest of the bar does not recompose with it.
+                SkipButton(
+                    exo = exo,
+                    stamps = skipStamps,
+                    fallbackSeconds = skipIntroSeconds,
+                    onInteraction = { bumpControls() }
+                )
+                if (showPlayerProgress) {
+                    PlayerProgressRow(
+                        exo = exo,
+                        onSeek = {
+                            exo.seekTo(it)
+                            controlsEpoch++
+                        }
+                    )
+                }
+                if (showPlayerChips) {
+                    Spacer(Modifier.height(10.dp))
+                    // One centred, scrollable action bar, like ExoPlayer's bottom
+                    // bar and MX Player's option row. The direct buttons are the
+                    // frequent ones; everything else lives in the settings gear.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (smoothMotion != null && showSmoothChip) {
+                                SmoothMotionChip(smoothMotion) {
+                                    pauseForSheet()
+                                    showSmoothSheet = true
+                                    bumpControls()
+                                }
+                            }
+                            OptionChip(
+                                icon = R.drawable.ic_player_cc,
+                                label = if (playerIconsOnly) null else "CC",
+                                active = activeSubtitle != null
+                            ) {
+                                pauseForSheet()
+                                showSubtitleSheet = true
+                                bumpControls()
+                            }
+                            if (audioEntries.size > 1) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_audio,
+                                    label = if (playerIconsOnly) null else s.audio,
+                                    active = false
+                                ) {
+                                    pauseForSheet()
+                                    showAudioSheet = true
+                                    bumpControls()
+                                }
+                            }
+                            OptionChip(
+                                icon = R.drawable.ic_player_speed,
+                                label = if (playerIconsOnly) null else speedLabel(SPEEDS[speedIndex]),
+                                active = SPEEDS[speedIndex] != 1.0f
+                            ) {
+                                pauseForSheet()
+                                showSpeedSheet = true
+                                bumpControls()
+                            }
+                            OptionChip(
+                                icon = R.drawable.ic_player_aspect,
+                                label = if (playerIconsOnly) null else ASPECT_LABELS[aspectIndex],
+                                active = aspectIndex != 0
+                            ) {
+                                aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
+                                bumpControls()
+                            }
+                            if (videoHeights.size > 1) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_quality,
+                                    label = if (playerIconsOnly) {
+                                        null
+                                    } else if (maxHeight > 0) {
+                                        "${maxHeight}p"
+                                    } else {
+                                        s.auto
+                                    },
+                                    active = maxHeight > 0
+                                ) {
+                                    pauseForSheet()
+                                    showQualitySheet = true
+                                    bumpControls()
+                                }
+                            }
+                            if (apiName != null && !currentData.isNullOrBlank()) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_sources,
+                                    label = if (playerIconsOnly) null else s.source,
+                                    active = false
+                                ) {
+                                    pauseForSheet()
+                                    loadSources(reload = false)
+                                    showSourceSheet = true
+                                    bumpControls()
+                                }
+                            }
+                            if (hasNextEpisode) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_next,
+                                    label = if (playerIconsOnly) null else s.nextEpisode,
+                                    active = false
+                                ) {
+                                    playNextEpisode()
+                                    bumpControls()
+                                }
+                            }
+                            if (episodeList.isNotEmpty()) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_episodes,
+                                    label = if (playerIconsOnly) null else s.episodes,
+                                    active = showEpisodeSheet
+                                ) {
+                                    pauseForSheet()
+                                    showEpisodeSheet = true
+                                    bumpControls()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun BoxScope.PlayerNotices() {
+        // Transient notices share one top-centre column, so resume and auto-next
+        // can never land on top of each other. They drop below the telemetry
+        // readout when it is on, so the two never touch on a narrow screen.
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(
+                    top = if (showStatsOverlay && smoothMotion != null) 120.dp else 72.dp,
+                    start = 16.dp,
+                    end = 16.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Resume hint: briefly offers to restart instead of continuing.
+            AnimatedVisibility(
+                visible = resumeCardPosition != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xE6000000))
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = s.extra.resumeFrom(formatTime(resumeCardPosition ?: 0L)),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Pressable(onClick = {
+                        runCatching { exo.seekTo(0) }
+                        resumeCardPosition = null
+                        bumpControls()
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = s.extra.startOver,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Auto-next: countdown to the next episode, with a manual trigger.
+            AnimatedVisibility(
+                visible = nextCountdown != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xE6000000))
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = s.extra.nextIn(nextCountdown ?: 0),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Pressable(onClick = {
+                        nextCountdown = null
+                        playNextEpisode()
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = s.watch,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Pressable(onClick = {
+                        autoNextCancelled = true
+                        nextCountdown = null
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = s.cancel,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun BoxScope.PlayerLockHint() {
+        // Lock indicator: only for a moment while locked; tap to unlock.
+        AnimatedVisibility(
+            visible = locked && lockHintVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                .padding(16.dp)
+        ) {
+            Pressable(onClick = { locked = false }) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x99000000))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_player_lock_open),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = s.unlock,
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun BoxScope.PlayerTransport() {
+        // Center transport controls (hidden while the sync panel is open).
+        AnimatedVisibility(
+            visible = controlsVisible && !locked && !showSyncSheet,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SeekHoldButton(
+                    icon = R.drawable.ic_player_replay,
+                    contentDescription = s.extra.rewind,
+                    direction = -1,
+                    stepMs = doubleTapMs.toLong()
+                ) { seekBy(it) }
+                PlayPauseButton(isPlaying = isPlaying, buffering = buffering) {
+                    if (exo.isPlaying) exo.pause() else exo.play()
+                    bumpControls()
+                }
+                SeekHoldButton(
+                    icon = R.drawable.ic_player_forward,
+                    contentDescription = s.extra.forward,
+                    direction = 1,
+                    stepMs = doubleTapMs.toLong()
+                ) { seekBy(it) }
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
@@ -2552,122 +2969,7 @@ fun PlayerScreen(
             )
         }
 
-        // Transient notices share one top-centre column, so resume and auto-next
-        // can never land on top of each other. They drop below the telemetry
-        // readout when it is on, so the two never touch on a narrow screen.
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(
-                    top = if (showStatsOverlay && smoothMotion != null) 120.dp else 72.dp,
-                    start = 16.dp,
-                    end = 16.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Resume hint: briefly offers to restart instead of continuing.
-            AnimatedVisibility(
-                visible = resumeCardPosition != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0xE6000000))
-                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = s.extra.resumeFrom(formatTime(resumeCardPosition ?: 0L)),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Pressable(onClick = {
-                        runCatching { exo.seekTo(0) }
-                        resumeCardPosition = null
-                        bumpControls()
-                    }) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0x33FFFFFF))
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = s.extra.startOver,
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Auto-next: countdown to the next episode, with a manual trigger.
-            AnimatedVisibility(
-                visible = nextCountdown != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0xE6000000))
-                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = s.extra.nextIn(nextCountdown ?: 0),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Pressable(onClick = {
-                        nextCountdown = null
-                        playNextEpisode()
-                    }) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0x33FFFFFF))
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = s.watch,
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Pressable(onClick = {
-                        autoNextCancelled = true
-                        nextCountdown = null
-                    }) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0x33FFFFFF))
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = s.cancel,
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        PlayerNotices()
 
         playbackError?.let { message ->
             PlayerError(
@@ -2690,110 +2992,10 @@ fun PlayerScreen(
             )
         }
 
-        // Lock indicator: only for a moment while locked; tap to unlock.
-        AnimatedVisibility(
-            visible = locked && lockHintVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(16.dp)
-        ) {
-            Pressable(onClick = { locked = false }) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0x99000000))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_player_lock_open),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = s.unlock,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-        }
+        PlayerLockHint()
 
         // Top bar + title + resolution.
-        AnimatedVisibility(
-            visible = controlsVisible && !locked,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopStart)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(remember { Brush.verticalGradient(listOf(Color(0xE6000000), Color.Transparent)) })
-                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CircleButton(R.drawable.ic_player_back, contentDescription = s.back) { onBack() }
-                Spacer(Modifier.width(12.dp))
-                if (showPlayerTitle) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        FitTitle(
-                            text = headerTitle,
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            minFontSize = 12.sp
-                        )
-                        if (headerSource != null) {
-                            Text(
-                                text = headerSource,
-                                color = CloudMuted,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                Spacer(Modifier.width(10.dp))
-                if (showPlayerResolution) {
-                    if (resolutionLabel != null) {
-                        InfoPill(resolutionLabel)
-                    } else if (playbackError == null) {
-                        InfoPillLoading()
-                    }
-                    Spacer(Modifier.width(10.dp))
-                }
-                if (showPlayerLock) {
-                    CircleButton(R.drawable.ic_player_lock, size = 40, contentDescription = s.extra.lock) {
-                        locked = true
-                        controlsVisible = false
-                        lockHintEpoch++
-                    }
-                }
-                if (showPlayerSettings) {
-                    Spacer(Modifier.width(10.dp))
-                    CircleButton(
-                        R.drawable.ic_player_settings,
-                        size = 40,
-                        contentDescription = s.extra2.playbackSettings
-                    ) {
-                        pauseForSheet()
-                        showSettingsSheet = true
-                        bumpControls()
-                    }
-                }
-            }
-        }
+        PlayerTopBand()
 
         // Live telemetry while a video plays. It sits outside the controls, so it
         // can be watched with the chrome hidden, and taps through to the full sheet.
@@ -2808,183 +3010,10 @@ fun PlayerScreen(
             )
         }
 
-        // Center transport controls (hidden while the sync panel is open).
-        AnimatedVisibility(
-            visible = controlsVisible && !locked && !showSyncSheet,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.Center)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SeekHoldButton(
-                    icon = R.drawable.ic_player_replay,
-                    contentDescription = s.extra.rewind,
-                    direction = -1,
-                    stepMs = doubleTapMs.toLong()
-                ) { seekBy(it) }
-                PlayPauseButton(isPlaying = isPlaying, buffering = buffering) {
-                    if (exo.isPlaying) exo.pause() else exo.play()
-                    bumpControls()
-                }
-                SeekHoldButton(
-                    icon = R.drawable.ic_player_forward,
-                    contentDescription = s.extra.forward,
-                    direction = 1,
-                    stepMs = doubleTapMs.toLong()
-                ) { seekBy(it) }
-            }
-        }
+        PlayerTransport()
 
         // Bottom bar: seek plus the action chips, all in one row.
-        AnimatedVisibility(
-            visible = controlsVisible && !locked,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomStart)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(remember { Brush.verticalGradient(listOf(Color.Transparent, Color(0xF2000000))) })
-                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                    .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp)
-            ) {
-                // Contextual skip button lives in the bottom bar so it never
-                // overlaps the seek bar or the other chips. It ticks the position
-                // itself, so the rest of the bar does not recompose with it.
-                SkipButton(
-                    exo = exo,
-                    stamps = skipStamps,
-                    fallbackSeconds = skipIntroSeconds,
-                    onInteraction = { bumpControls() }
-                )
-                if (showPlayerProgress) {
-                    PlayerProgressRow(
-                        exo = exo,
-                        onSeek = {
-                            exo.seekTo(it)
-                            controlsEpoch++
-                        }
-                    )
-                }
-                if (showPlayerChips) {
-                    Spacer(Modifier.height(10.dp))
-                    // One centred, scrollable action bar, like ExoPlayer's bottom
-                    // bar and MX Player's option row. The direct buttons are the
-                    // frequent ones; everything else lives in the settings gear.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (smoothMotion != null && showSmoothChip) {
-                                SmoothMotionChip(smoothMotion) {
-                                    pauseForSheet()
-                                    showSmoothSheet = true
-                                    bumpControls()
-                                }
-                            }
-                            OptionChip(
-                                icon = R.drawable.ic_player_cc,
-                                label = if (playerIconsOnly) null else "CC",
-                                active = activeSubtitle != null
-                            ) {
-                                pauseForSheet()
-                                showSubtitleSheet = true
-                                bumpControls()
-                            }
-                            if (audioEntries.size > 1) {
-                                OptionChip(
-                                    icon = R.drawable.ic_player_audio,
-                                    label = if (playerIconsOnly) null else s.audio,
-                                    active = false
-                                ) {
-                                    pauseForSheet()
-                                    showAudioSheet = true
-                                    bumpControls()
-                                }
-                            }
-                            OptionChip(
-                                icon = R.drawable.ic_player_speed,
-                                label = if (playerIconsOnly) null else speedLabel(SPEEDS[speedIndex]),
-                                active = SPEEDS[speedIndex] != 1.0f
-                            ) {
-                                pauseForSheet()
-                                showSpeedSheet = true
-                                bumpControls()
-                            }
-                            OptionChip(
-                                icon = R.drawable.ic_player_aspect,
-                                label = if (playerIconsOnly) null else ASPECT_LABELS[aspectIndex],
-                                active = aspectIndex != 0
-                            ) {
-                                aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
-                                bumpControls()
-                            }
-                            if (videoHeights.size > 1) {
-                                OptionChip(
-                                    icon = R.drawable.ic_player_quality,
-                                    label = if (playerIconsOnly) {
-                                        null
-                                    } else if (maxHeight > 0) {
-                                        "${maxHeight}p"
-                                    } else {
-                                        s.auto
-                                    },
-                                    active = maxHeight > 0
-                                ) {
-                                    pauseForSheet()
-                                    showQualitySheet = true
-                                    bumpControls()
-                                }
-                            }
-                            if (apiName != null && !currentData.isNullOrBlank()) {
-                                OptionChip(
-                                    icon = R.drawable.ic_player_sources,
-                                    label = if (playerIconsOnly) null else s.source,
-                                    active = false
-                                ) {
-                                    pauseForSheet()
-                                    loadSources(reload = false)
-                                    showSourceSheet = true
-                                    bumpControls()
-                                }
-                            }
-                            if (hasNextEpisode) {
-                                OptionChip(
-                                    icon = R.drawable.ic_player_next,
-                                    label = if (playerIconsOnly) null else s.nextEpisode,
-                                    active = false
-                                ) {
-                                    playNextEpisode()
-                                    bumpControls()
-                                }
-                            }
-                            if (episodeList.isNotEmpty()) {
-                                OptionChip(
-                                    icon = R.drawable.ic_player_episodes,
-                                    label = if (playerIconsOnly) null else s.episodes,
-                                    active = showEpisodeSheet
-                                ) {
-                                    pauseForSheet()
-                                    showEpisodeSheet = true
-                                    bumpControls()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        PlayerBottomBand()
 
         // Track and playback controls now live in the bottom action bar and the
         // settings gear, so the two side rails are gone and the video stays clear.
@@ -3841,6 +3870,18 @@ fun PlayerScreen(
         }
     }
     PlayerSheets()
+}
+
+/**
+ * [BackHandler] kept in its own small composable. Calling it directly inside the
+ * huge PlayerScreen method made the register allocator reuse a reference
+ * register for the default-mask int and emit a primitive move from it, which
+ * ART's verifier rejects as a copy-cat1 type error. Here the call has no default
+ * arguments, so that mask does not exist.
+ */
+@Composable
+private fun PlayerBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled, onBack = onBack)
 }
 
 /** Human readable sleep-timer countdown, e.g. "15m 12s left". */
