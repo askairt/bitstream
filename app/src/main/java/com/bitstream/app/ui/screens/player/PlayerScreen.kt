@@ -4871,38 +4871,44 @@ private fun BoxScope.TelemetryOverlay(
                 style = MaterialTheme.typography.labelMedium
             )
         }
-        telemetryDetail(s.extra2, stats, screenHz)?.let { detail ->
-            Text(
-                text = detail,
-                color = Color(0xFF9AA3B2),
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1
-            )
-        }
-        if (expanded) {
-            Spacer(Modifier.height(10.dp))
-            StatGrid(
-                listOf(
-                    s.extra2.smSource to (
-                        stats?.let { s.extra2.smFpsText(fmtFps(it.sourceFps)) } ?: "-"
+        if (!expanded) {
+            telemetryDetail(s.extra2, stats, screenHz)?.let { detail ->
+                Text(
+                    text = detail,
+                    color = Color(0xFF9AA3B2),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1
+                )
+            }
+        } else {
+            Spacer(Modifier.height(8.dp))
+            TelemetryTable(
+                rows = listOf(
+                    s.extra2.smShortSource to (stats?.let { fmtFps(it.sourceFps) } ?: "-"),
+                    s.extra2.smShortOutput to (stats?.outputFps?.toString() ?: "-"),
+                    s.extra2.smShortTarget to (stats?.targetFps?.toString() ?: "-"),
+                    s.extra2.smShortScreen to (
+                        if (screenHz > 0f) screenHz.roundToInt().toString() else "-"
                         ),
-                    s.extra2.smOutput to (
-                        stats?.let { s.extra2.smFpsText(it.outputFps.toString()) } ?: "-"
-                        ),
-                    s.extra2.smTarget to (
-                        stats?.let { s.extra2.smFpsText(it.targetFps.toString()) } ?: "-"
-                        ),
-                    s.extra2.smScreen to s.extra2.smHzText(screenHz.roundToInt().toString()),
-                    s.extra2.smSynthesized to (stats?.synthesized?.toString() ?: "-"),
-                    s.extra2.smEmitted to (stats?.emitted?.toString() ?: "-"),
-                    s.extra2.smPairs to (stats?.pairs?.toString() ?: "-"),
-                    s.extra2.smUnmatched to (
+                    s.extra2.smShortDrawn to (stats?.synthesized?.toString() ?: "-"),
+                    s.extra2.smShortEmitted to (stats?.emitted?.toString() ?: "-"),
+                    s.extra2.smShortPairs to (stats?.pairs?.toString() ?: "-"),
+                    s.extra2.smShortUnmatched to (
                         stats?.unmatchedPercent?.takeIf { it >= 0 }?.let { "$it%" } ?: "-"
                         )
                 )
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "${s.extra2.smEngine} ${stats?.engine?.takeIf { it.isNotBlank() } ?: "-"}",
+                color = Color(0xFF9AA3B2),
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(8.dp))
             Pressable(onClick = onOpen) {
                 Text(
                     text = s.extra2.smOpenSheet,
@@ -5010,4 +5016,41 @@ private fun rememberDisplayRefreshRate(context: Context): Float {
         onDispose { manager.unregisterDisplayListener(listener) }
     }
     return hz
+}
+
+/** A dense two-column label/value table for the expanded readout. */
+@Composable
+private fun TelemetryTable(rows: List<Pair<String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        rows.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { (label, value) ->
+                    TelemetryCell(label, value, Modifier.weight(1f))
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelemetryCell(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            color = Color(0xFF7A8494),
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.width(34.dp)
+        )
+        Text(
+            text = value,
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }

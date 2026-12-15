@@ -1,0 +1,13 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "smShortSource": "src",
+    "smShortOutput": "out",
+    "smShortTarget": "tgt",
+    "smShortScreen": "scr",
+    "smShortDrawn": "draw",
+    "smShortEmitted": "emit",
+    "smShortPairs": "pair",
+    "smShortUnmatched": "miss"
+  }
+}
