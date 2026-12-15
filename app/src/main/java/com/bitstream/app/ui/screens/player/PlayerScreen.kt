@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.displayCutout
@@ -63,6 +64,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -2305,15 +2307,15 @@ fun PlayerScreen(
         // frame without recomposing the rest of the overlay).
         SeekPreviewLayer(previewMs = { seekPreviewMs }, player = exo)
 
-        // Seek feedback pill (±10s), kept in the centre just above the transport
-        // so it never hugs the screen edges or the side rails.
+        // Seek feedback pill (±10s), centered just above the transport so it
+        // shares the transient slot with the gesture HUD and the scrub preview.
         AnimatedVisibility(
             visible = seekFlash != null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.Center)
-                .offset(y = (-64).dp)
+                .offset(y = (-104).dp)
         ) {
             Box(
                 modifier = Modifier
@@ -2342,110 +2344,118 @@ fun PlayerScreen(
             )
         }
 
-        // Resume hint: briefly offers to restart instead of continuing.
-        AnimatedVisibility(
-            visible = resumeCardPosition != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
+        // Transient notices share one top-centre column, so resume and auto-next
+        // can never land on top of each other. They drop below the telemetry
+        // readout when it is on, so the two never touch on a narrow screen.
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(top = 92.dp, start = 16.dp, end = 16.dp)
+                .padding(
+                    top = if (showStatsOverlay && smoothMotion != null) 120.dp else 72.dp,
+                    start = 16.dp,
+                    end = 16.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xE6000000))
-                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // Resume hint: briefly offers to restart instead of continuing.
+            AnimatedVisibility(
+                visible = resumeCardPosition != null,
+                enter = fadeIn(),
+                exit = fadeOut()
             ) {
-                Text(
-                    text = s.extra.resumeFrom(formatTime(resumeCardPosition ?: 0L)),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1
-                )
-                Spacer(Modifier.width(10.dp))
-                Pressable(onClick = {
-                    runCatching { exo.seekTo(0) }
-                    resumeCardPosition = null
-                    bumpControls()
-                }) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0x33FFFFFF))
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = s.extra.startOver,
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xE6000000))
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = s.extra.resumeFrom(formatTime(resumeCardPosition ?: 0L)),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Pressable(onClick = {
+                        runCatching { exo.seekTo(0) }
+                        resumeCardPosition = null
+                        bumpControls()
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = s.extra.startOver,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Auto-next: countdown to the next episode, with a manual trigger.
-        AnimatedVisibility(
-            visible = nextCountdown != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(top = 92.dp, start = 16.dp, end = 16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xE6000000))
-                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // Auto-next: countdown to the next episode, with a manual trigger.
+            AnimatedVisibility(
+                visible = nextCountdown != null,
+                enter = fadeIn(),
+                exit = fadeOut()
             ) {
-                Text(
-                    text = s.extra.nextIn(nextCountdown ?: 0),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1
-                )
-                Spacer(Modifier.width(10.dp))
-                Pressable(onClick = {
-                    nextCountdown = null
-                    playNextEpisode()
-                }) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0x33FFFFFF))
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = s.watch,
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xE6000000))
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = s.extra.nextIn(nextCountdown ?: 0),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Pressable(onClick = {
+                        nextCountdown = null
+                        playNextEpisode()
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = s.watch,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.width(6.dp))
-                Pressable(onClick = {
-                    autoNextCancelled = true
-                    nextCountdown = null
-                }) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0x33FFFFFF))
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = s.cancel,
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                    Spacer(Modifier.width(6.dp))
+                    Pressable(onClick = {
+                        autoNextCancelled = true
+                        nextCountdown = null
+                    }) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = s.cancel,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
             }
@@ -2741,16 +2751,24 @@ fun PlayerScreen(
         // Tracks and subtitles, on the left edge, vertically centred so they are
         // reachable without crowding the bottom bar. Optional (Settings >
         // Interface).
+        // The rail lives between the top and bottom bands and scrolls if a short
+        // screen cannot hold every chip, so it never runs under them. It starts
+        // below the telemetry readout when that is on.
+        val railLeftTop = if (showStatsOverlay && smoothMotion != null) 116.dp else 72.dp
         AnimatedVisibility(
             visible = controlsVisible && !locked && showTrackRail,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(start = 16.dp)
+                .fillMaxHeight()
         ) {
             Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                    .padding(start = 16.dp, top = railLeftTop, bottom = 160.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -2820,16 +2838,21 @@ fun PlayerScreen(
 
         // Short playback settings, on the right edge, vertically centred. Optional
         // (Settings > Interface).
+        val railRightTop = if (showPlayerMore) 104.dp else 72.dp
         AnimatedVisibility(
             visible = controlsVisible && !locked && showToolRail,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(end = 16.dp)
+                .fillMaxHeight()
         ) {
             Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
+                    .padding(end = 16.dp, top = railRightTop, bottom = 160.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -3991,7 +4014,7 @@ private fun BoxScope.GestureHudLayer(
             icon = R.drawable.ic_player_speed,
             label = "2× ▶▶",
             level = null,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 100.dp)
+            modifier = Modifier.align(Alignment.Center).offset(y = (-104).dp)
         )
         brightness() >= 0f -> {
             val level = brightness()
@@ -3999,7 +4022,7 @@ private fun BoxScope.GestureHudLayer(
                 icon = R.drawable.ic_player_brightness,
                 label = "${(level * 100).roundToInt()}%",
                 level = level,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 100.dp)
+                modifier = Modifier.align(Alignment.Center).offset(y = (-104).dp)
             )
         }
         volume() >= 0f -> {
@@ -4008,7 +4031,7 @@ private fun BoxScope.GestureHudLayer(
                 icon = R.drawable.ic_player_volume,
                 label = "${(level * 100).roundToInt()}%",
                 level = level,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 100.dp)
+                modifier = Modifier.align(Alignment.Center).offset(y = (-104).dp)
             )
         }
     }
@@ -4026,8 +4049,8 @@ private fun BoxScope.SeekPreviewLayer(previewMs: () -> Long?, player: Player) {
     }
     Box(
         modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = 100.dp)
+            .align(Alignment.Center)
+            .offset(y = (-104).dp)
             .clip(RoundedCornerShape(50))
             .background(Color(0xCC000000))
             .padding(horizontal = 22.dp, vertical = 12.dp)
