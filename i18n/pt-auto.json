@@ -1,0 +1,7 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "smAutoStepDown": "O movimento suave agora vai a %1$s fps: o celular não aguenta mais.",
+    "smAutoNote": "Se o celular não acompanhar, a taxa cai para 90 e depois 60 em vez de pausar."
+  }
+}

@@ -613,6 +613,11 @@ data class BitStringsExtra2(
         "$out fps on a $hz Hz screen can judder. Match screen gives even pacing."
     },
     val smOpenSheet: String = "Open full sheet",
+    val smAutoStepDown: (Int) -> String = { fps ->
+        "Smooth motion is now $fps fps: the phone could not keep more."
+    },
+    val smAutoNote: String =
+        "If the phone cannot keep up, the rate steps down to 90, then 60, instead of pausing.",
     val playerShowTitleLabel: String = "Title and source",
     val playerShowTitleDesc: String = "The title and source line at the top of the player.",
     val playerShowLockLabel: String = "Lock button",
