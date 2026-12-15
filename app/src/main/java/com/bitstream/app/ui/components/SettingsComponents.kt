@@ -2,7 +2,6 @@ package com.bitstream.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +38,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.CloudWhite
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkOutline
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
 import com.bitstream.app.ui.theme.SmoothCornerShape
@@ -113,17 +113,17 @@ fun BitToggle(
 ) {
     val knobOffset by animateDpAsState(
         targetValue = if (checked) 20.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = 900f),
+        animationSpec = Motion.press(),
         label = "toggleKnob"
     )
     val trackColor by animateColorAsState(
         targetValue = if (checked) CloudWhite.copy(alpha = 0.92f) else InkSurfaceVariant,
-        animationSpec = tween(160),
+        animationSpec = tween(Motion.Standard),
         label = "toggleTrack"
     )
     val knobColor by animateColorAsState(
         targetValue = if (checked) Ink else CloudFaint,
-        animationSpec = tween(160),
+        animationSpec = tween(Motion.Standard),
         label = "toggleKnobColor"
     )
     val interaction = remember { MutableInteractionSource() }

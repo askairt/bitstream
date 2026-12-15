@@ -6,9 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -38,6 +36,7 @@ import com.bitstream.app.data.InterfacePrefs
 import com.bitstream.app.ui.glass.GlassPolicy
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.SmoothCornerShape
 
 /** Wraps content with a subtle press-scale micro-interaction. */
@@ -53,12 +52,12 @@ fun Pressable(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 900f),
+        animationSpec = Motion.press(),
         label = "pressScale"
     )
     val pressAlpha by animateFloatAsState(
         targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = tween(90),
+        animationSpec = Motion.fade(Motion.Fast),
         label = "pressAlpha"
     )
 
@@ -73,14 +72,17 @@ fun Pressable(
                 if (onLongClick != null) {
                     Modifier.combinedClickable(
                         interactionSource = interaction,
-                        indication = LocalIndication.current,
+                        // The scale and the alpha are the feedback. A ripple on
+                        // top of them reads as Android and doubles the animation
+                        // the touch starts.
+                        indication = null,
                         onClick = onClick,
                         onLongClick = onLongClick
                     )
                 } else {
                     Modifier.clickable(
                         interactionSource = interaction,
-                        indication = LocalIndication.current,
+                        indication = null,
                         onClick = onClick
                     )
                 }
