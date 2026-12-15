@@ -9,8 +9,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +67,7 @@ import com.bitstream.app.ui.components.foldForSearch
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.i18n.LocalStrings
 import com.bitstream.app.ui.theme.BitBlue
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.BitViolet
 import com.bitstream.app.ui.theme.CloudFaint
@@ -178,11 +177,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 targetState = step,
                 transitionSpec = {
                     val forward = targetState > initialState
-                    val enter = slideInHorizontally { if (forward) it / 4 else -it / 4 } +
-                        fadeIn(tween(240))
-                    val exit = slideOutHorizontally { if (forward) -it / 4 else it / 4 } +
-                        fadeOut(tween(160))
-                    enter togetherWith exit
+                    Motion.pageEnter(forward) togetherWith Motion.pageExit(forward)
                 },
                 label = "setupStep",
                 modifier = Modifier.weight(1f)

@@ -95,9 +95,13 @@ private fun PickerFrame(
                 .graphicsLayer {
                     val p = progress.value.coerceIn(0f, 1f)
                     alpha = p
-                    // The surface lifts into place instead of being pasted over
-                    // the page, and the page stays visible while it travels.
-                    translationY = 44.dp.toPx() * (1f - p)
+                    // The sheet pushes in from the same side, and by the same
+                    // fraction, as a page change, so a picker and a pushed screen
+                    // are the same movement.
+                    translationX = size.width * (1f - p) / Motion.PageTravel
+                    val scale = 0.96f + 0.04f * p
+                    scaleX = scale
+                    scaleY = scale
                 }
                 .background(Ink)
                 .windowInsetsPadding(windowInsets)

@@ -41,8 +41,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -2966,10 +2964,8 @@ fun PlayerScreen(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 24.dp),
-            enter = fadeIn(Motion.fade(Motion.Standard)) +
-                slideInVertically(Motion.travel()) { it / 24 },
-            exit = fadeOut(Motion.fade(Motion.Exit)) +
-                slideOutVertically(Motion.settle()) { it / 24 }
+            enter = Motion.popupEnter(),
+            exit = Motion.popupExit()
         ) {
             PlayerGestureHints(
                 onDismiss = {
@@ -3071,10 +3067,8 @@ fun PlayerScreen(
         // out between frames while the dialog pickers slid in.
         AnimatedVisibility(
             visible = showSubtitleSheet,
-            enter = fadeIn(Motion.fade(Motion.Standard)) +
-                slideInVertically(Motion.travel()) { it / 20 },
-            exit = fadeOut(Motion.fade(Motion.Exit)) +
-                slideOutVertically(Motion.settle()) { it / 20 }
+            enter = Motion.pageEnter(),
+            exit = Motion.pageExit()
         ) {
             val resume = { resumeAfterSheetIfNeeded() }
             // Tell tracks that share a language apart by their source and format.
@@ -3163,10 +3157,8 @@ fun PlayerScreen(
 
         AnimatedVisibility(
             visible = showDownloadSheet,
-            enter = fadeIn(Motion.fade(Motion.Standard)) +
-                slideInVertically(Motion.travel()) { it / 20 },
-            exit = fadeOut(Motion.fade(Motion.Exit)) +
-                slideOutVertically(Motion.settle()) { it / 20 }
+            enter = Motion.pageEnter(),
+            exit = Motion.pageExit()
         ) {
             SubtitleDownloadSheet(
                 title = title,
@@ -3284,10 +3276,8 @@ fun PlayerScreen(
 
         AnimatedVisibility(
             visible = showEpisodeSheet,
-            enter = fadeIn(Motion.fade(Motion.Standard)) +
-                slideInVertically(Motion.travel()) { it / 20 },
-            exit = fadeOut(Motion.fade(Motion.Exit)) +
-                slideOutVertically(Motion.settle()) { it / 20 }
+            enter = Motion.pageEnter(),
+            exit = Motion.pageExit()
         ) {
             val progressRevision = EpisodeProgressStore.revision
             val episodeProgress = remember(watchKeyValue, progressRevision) {

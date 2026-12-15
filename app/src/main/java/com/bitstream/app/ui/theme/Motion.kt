@@ -1,5 +1,13 @@
 package com.bitstream.app.ui.theme
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -52,4 +60,39 @@ object Motion {
     /** A plain fade, for surfaces that should not move while they appear. */
     fun fade(durationMillis: Int = Standard): FiniteAnimationSpec<Float> =
         tween(durationMillis = durationMillis)
+
+    /** How far a page travels, as a fraction of its width. */
+    const val PageTravel = 3
+
+    /** How far the page being covered travels, slightly less than the newcomer. */
+    const val PageCoverTravel = 4
+
+    /**
+     * The push used by every screen change and every full-screen sheet: the
+     * incoming page comes from the side it belongs to while easing up from a hair
+     * smaller, and the outgoing page leaves the other way while dimming. The
+     * small scale is what makes the two read as depth instead of a strip of the
+     * same picture sliding past. One definition, so a tab change, a pushed
+     * detail page and a picker sheet all move alike.
+     */
+    fun pageEnter(forward: Boolean = true): EnterTransition =
+        fadeIn(fade(Standard)) +
+            slideInHorizontally(travel()) { width ->
+                if (forward) width / PageTravel else -width / PageTravel
+            } +
+            scaleIn(initialScale = 0.96f, animationSpec = travel())
+
+    fun pageExit(forward: Boolean = true): ExitTransition =
+        fadeOut(fade(Exit)) +
+            slideOutHorizontally(settle()) { width ->
+                if (forward) -width / PageCoverTravel else width / PageCoverTravel
+            } +
+            scaleOut(targetScale = 0.98f, animationSpec = settle())
+
+    /** A popup or a centered card: a small pop, no travel. */
+    fun popupEnter(): EnterTransition =
+        fadeIn(fade(Standard)) + scaleIn(initialScale = 0.94f, animationSpec = settle())
+
+    fun popupExit(): ExitTransition =
+        fadeOut(fade(Exit)) + scaleOut(targetScale = 0.96f, animationSpec = settle())
 }

@@ -12,10 +12,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -123,6 +119,9 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         val nav = rememberAppNavigator(BitTab.Home)
+                        // Read before the animated content so the transition that
+                        // starts this frame sees the direction of this move.
+                        val navDirection = nav.direction
                         val appBackdrop = rememberAppBackdrop()
                         val navFold = rememberNavFoldState()
                         // Effects can be turned off in Settings; the revision read
@@ -177,11 +176,12 @@ class MainActivity : ComponentActivity() {
                                     )
                                     .nestedScroll(navFold)
                                     .background(Ink),
+                                // The shared page push: forward enters from the
+                                // right, back from the left, so the direction matches the tab
+                                // the pill moved to or the page pushed on top.
                                 transitionSpec = {
-                                    (fadeIn(Motion.fade(Motion.Standard)) +
-                                        slideInVertically(Motion.travel()) { it / 14 }) togetherWith
-                                        (fadeOut(Motion.fade(Motion.Exit)) +
-                                            slideOutVertically(Motion.settle()) { -it / 14 })
+                                    Motion.pageEnter(navDirection >= 0) togetherWith
+                                        Motion.pageExit(navDirection >= 0)
                                 },
                                 label = "route"
                             ) { route ->
