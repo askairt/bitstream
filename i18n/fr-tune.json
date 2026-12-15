@@ -1,0 +1,12 @@
+{
+  "lang": "fr",
+  "extra2": {
+    "smAutoOff": "Le mouvement fluide est désactivé : ce téléphone n'a pas pu suivre.",
+    "smFallbackLabel": "Arrêter plutôt que saccader",
+    "smFallbackDesc": "Quand même 60 fps ne tiennent pas, coupe l'interpolation pour cette vidéo au lieu de perdre des images.",
+    "smLearnedLabel": "Fréquence apprise",
+    "smLearnedUnknown": "Pas encore apprise",
+    "smLearnedReset": "Réinitialiser",
+    "smLearnedNote": "Suivre l'écran démarre à la fréquence que ce téléphone a tenue la dernière fois, puis s'adapte à nouveau."
+  }
+}

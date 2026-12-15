@@ -1,0 +1,12 @@
+{
+  "lang": "es",
+  "extra2": {
+    "smAutoOff": "El movimiento fluido está desactivado: este teléfono no pudo seguir el ritmo.",
+    "smFallbackLabel": "Detener en vez de dar tirones",
+    "smFallbackDesc": "Cuando ni 60 fps aguanta, desactiva la interpolación en este vídeo en lugar de perder fotogramas.",
+    "smLearnedLabel": "Tasa aprendida",
+    "smLearnedUnknown": "Aún no aprendida",
+    "smLearnedReset": "Restablecer",
+    "smLearnedNote": "Igualar la pantalla empieza en la tasa que este teléfono aguantó la última vez y luego vuelve a adaptarse."
+  }
+}

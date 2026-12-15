@@ -67,6 +67,25 @@ If the readout still hitches with `output` and `screen` equal, the panel is not
 the problem: the GPU is missing frames. Lower the cap (120 to 90 to 60) or the
 video resolution until `output` holds steady.
 
+## Adaptive tuning
+
+The library has its own drop guard, but it only sees decoder drops and it pauses
+the effect. The player adds a faster governor while a video plays, sampled every
+500 ms:
+
+- More than 5 fps below the target for 1.5 s steps the cap down: 120 to 90 to 60,
+  with a 4 s cooldown so it does not thrash.
+- At 60, more than 5 fps below for 3 s turns interpolation off for this video
+  (session only) when **Stop instead of stutter** is on, rather than showing
+  dropped frames. With it off, the player stays at 60.
+- The rate that held is stored as the **learned rate**. Match screen starts there
+  next time, so a phone that cannot do its panel maximum stops switching the
+  panel mode mid-playback after the first video. The page shows the learned rate
+  and resets it. Until a rate is learned, a low-RAM device starts at 60 rather
+  than the panel maximum.
+- The panel mode is chosen among modes at the current resolution, so a rate that
+  only exists at another size cannot resize the panel and glitch the picture.
+
 ## In the player
 
 - An icon-only chip sits in the bottom action bar. It tints cyan while

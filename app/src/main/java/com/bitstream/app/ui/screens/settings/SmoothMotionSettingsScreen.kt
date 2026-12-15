@@ -1,5 +1,6 @@
 package com.bitstream.app.ui.screens.settings
 
+import android.app.ActivityManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Handler
@@ -68,12 +69,23 @@ fun SmoothMotionSettingsScreen(onBack: () -> Unit) {
     var enabled by remember { mutableStateOf(SettingsPrefs.smoothMotion(context)) }
     var cap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
     var showStats by remember { mutableStateOf(InterfacePrefs.playerShowStats(context)) }
+    var fallbackOff by remember { mutableStateOf(SettingsPrefs.smoothMotionFallbackOff(context)) }
+    var stable by remember { mutableIntStateOf(SettingsPrefs.smoothMotionStableFps(context)) }
     val panelHz = rememberPanelHz(context)
     val maxHz = remember { maxPanelHz(context) }
 
     val maxRounded = maxHz
+    val lowRam = remember {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.isLowRamDevice == true
+    }
+    val matchStart = when {
+        stable > 0 -> min(stable, maxRounded)
+        lowRam -> min(60, maxRounded)
+        else -> maxRounded
+    }
     val effective = when {
-        cap == 0 -> maxRounded
+        cap == 0 -> matchStart
         maxRounded <= 0 -> cap
         else -> min(cap, maxRounded)
     }
@@ -121,6 +133,20 @@ fun SmoothMotionSettingsScreen(onBack: () -> Unit) {
                 label = s.extra2.smRateCap,
                 value = s.extra2.smCapEffective(effective)
             )
+            RowDivider()
+            InfoRow(
+                label = s.extra2.smLearnedLabel,
+                value = if (stable > 0) {
+                    s.extra2.smFpsText(stable.toString())
+                } else {
+                    s.extra2.smLearnedUnknown
+                }
+            )
+            RowDivider()
+            LinkRow(s.extra2.smLearnedReset) {
+                stable = 0
+                SettingsPrefs.setSmoothMotionStableFps(context, 0)
+            }
         }
 
         // ---- Interpolation ----
@@ -148,6 +174,16 @@ fun SmoothMotionSettingsScreen(onBack: () -> Unit) {
             ) {
                 showStats = it
                 InterfacePrefs.setPlayerShowStats(context, it)
+            }
+            RowDivider()
+            ToggleRow(
+                title = s.extra2.smFallbackLabel,
+                desc = s.extra2.smFallbackDesc,
+                checked = fallbackOff,
+                enabled = true
+            ) {
+                fallbackOff = it
+                SettingsPrefs.setSmoothMotionFallbackOff(context, it)
             }
         }
 
@@ -232,6 +268,10 @@ fun SmoothMotionSettingsScreen(onBack: () -> Unit) {
         // ---- Notes ----
         Spacer(Modifier.height(18.dp))
         SettingsGroup(s.extra2.smNotesSection) {
+            SectionText(s.extra2.smLearnedNote)
+            RowDivider()
+            SectionText(s.extra2.smPixelHint)
+            RowDivider()
             SectionText(s.extra2.smBatteryNote)
             RowDivider()
             SectionText(s.extra2.smEngineNote(SmoothMotion.TESTED_MEDIA3_VERSION))
@@ -261,6 +301,21 @@ private fun InfoRow(label: String, value: String, accent: Boolean = false) {
             style = MaterialTheme.typography.bodyMedium,
             color = if (accent) BitCyan else CloudMuted,
             fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun LinkRow(label: String, onClick: () -> Unit) {
+    Pressable(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            color = BitCyan,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         )
     }
 }
@@ -325,12 +380,20 @@ private fun CapPill(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The highest refresh rate the panel advertises, used for "Match screen". */
+/** The highest refresh rate the panel advertises at its current resolution. */
 private fun maxPanelHz(context: Context): Int {
     val display = context.getSystemService(DisplayManager::class.java)
         ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return 120
-    return runCatching { display.supportedModes.maxOf { it.refreshRate }.roundToInt() }
-        .getOrDefault(120)
+    return runCatching {
+        val current = display.mode
+        display.supportedModes
+            .filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+            .maxOf { it.refreshRate }
+            .roundToInt()
+    }.getOrDefault(120)
 }
 
 /** The panel's current refresh rate, updated when the system switches modes. */

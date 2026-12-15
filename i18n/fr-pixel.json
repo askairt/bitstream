@@ -1,0 +1,6 @@
+{
+  "lang": "fr",
+  "extra2": {
+    "smPixelHint": "Le coût de l'interpolation augmente avec la taille de l'image. Si même 60 fps saccadent, choisis une qualité vidéo plus basse dans le lecteur."
+  }
+}
