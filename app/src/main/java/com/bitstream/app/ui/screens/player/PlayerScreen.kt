@@ -1956,9 +1956,57 @@ fun PlayerScreen(
 
     fun openInExternalPlayer() {
         runCatching {
+            val baseTitle = playingTitle.trim()
+            val formattedTitle = buildString {
+                append(baseTitle)
+                when {
+                    currentSubSeason != null && currentSubEpisode != null -> {
+                        val tag = "S%02dE%02d".format(currentSubSeason, currentSubEpisode)
+                        if (!baseTitle.contains(tag, ignoreCase = true)) {
+                            if (isNotEmpty()) append(' ')
+                            append(tag)
+                        }
+                    }
+                    currentSubEpisode != null -> {
+                        val tag = "E%02d".format(currentSubEpisode)
+                        if (!baseTitle.contains(tag, ignoreCase = true)) {
+                            if (isNotEmpty()) append(' ')
+                            append(tag)
+                        }
+                    }
+                    year != null -> {
+                        if (!baseTitle.contains(year.toString())) {
+                            if (isNotEmpty()) append(' ')
+                            append('(').append(year).append(')')
+                        }
+                    }
+                }
+            }.trim()
+
+            val headerMap = decodeHeaders(variant.headers).toMutableMap()
+            val ref = variant.referer?.takeIf { it.isNotBlank() }
+            if (ref != null && headerMap.keys.none { it.equals("Referer", ignoreCase = true) }) {
+                headerMap["Referer"] = ref
+            }
+            val headersArray = headerMap.entries
+                .flatMap { (k, v) -> listOf(k, v) }
+                .toTypedArray()
+
+            val posMs = exo.currentPosition.coerceAtLeast(0L)
+
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(Uri.parse(variant.url), "video/*")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (formattedTitle.isNotEmpty()) {
+                    putExtra("title", formattedTitle)
+                    putExtra(Intent.EXTRA_TITLE, formattedTitle)
+                }
+                if (posMs > 0L) {
+                    putExtra("position", posMs.toInt())
+                }
+                if (headersArray.isNotEmpty()) {
+                    putExtra("headers", headersArray)
+                }
             }
             context.startActivity(Intent.createChooser(intent, s.extra.externalPlayer))
         }
