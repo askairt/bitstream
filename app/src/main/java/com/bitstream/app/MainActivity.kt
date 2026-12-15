@@ -75,6 +75,7 @@ import com.bitstream.app.ui.screens.settings.NetworkSettingsScreen
 import com.bitstream.app.ui.screens.settings.OnlineSubtitlesScreen
 import com.bitstream.app.ui.screens.settings.PlayerSettingsScreen
 import com.bitstream.app.ui.screens.settings.SettingsScreen
+import com.bitstream.app.ui.screens.settings.SmoothMotionSettingsScreen
 import com.bitstream.app.ui.screens.settings.SubtitleSettingsScreen
 import com.bitstream.app.ui.screens.update.UpdateHost
 import com.bitstream.app.ui.theme.BitstreamTheme
@@ -217,6 +218,7 @@ class MainActivity : ComponentActivity() {
                                     Route.Settings -> SettingsScreen(
                                         onOpenProviders = { nav.push(Route.Providers) },
                                         onOpenPlayerSettings = { nav.push(Route.PlayerSettings) },
+                                        onOpenSmoothMotion = { nav.push(Route.SmoothMotion) },
                                         onOpenSubtitleSettings = { nav.push(Route.SubtitleSettings) },
                                         onOpenOnlineSubtitles = { nav.push(Route.OnlineSubtitles) },
                                         onOpenLanguage = { nav.push(Route.Language) },
@@ -234,6 +236,7 @@ class MainActivity : ComponentActivity() {
                                         showBack = nav.hasOverlay
                                     )
                                     Route.PlayerSettings -> PlayerSettingsScreen(onBack = { nav.back() })
+                                    Route.SmoothMotion -> SmoothMotionSettingsScreen(onBack = { nav.back() })
                                     Route.SubtitleSettings -> SubtitleSettingsScreen(onBack = { nav.back() })
                                     Route.OnlineSubtitles -> OnlineSubtitlesScreen(onBack = { nav.back() })
                                     Route.Connections -> ConnectionsScreen(onBack = { nav.back() })
