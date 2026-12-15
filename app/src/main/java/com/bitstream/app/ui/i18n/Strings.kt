@@ -672,7 +672,8 @@ data class BitStringsExtra2(
     val playerActionBarLabel: String = "Action bar",
     val playerActionBarDesc: String = "The row of quick buttons under the seek bar.",
     val playerShowGearLabel: String = "Settings gear",
-    val playerShowGearDesc: String = "The gear that opens every playback option in one sheet."
+    val playerShowGearDesc: String = "The gear that opens every playback option in one sheet.",
+    val pressBackAgainToExit: String = "Press back again to exit"
 )
 
 val EnglishStrings = BitStrings(

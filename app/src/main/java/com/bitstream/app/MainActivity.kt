@@ -1,10 +1,12 @@
 package com.bitstream.app
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +41,10 @@ import com.bitstream.app.data.OnboardingPrefs
 import com.bitstream.app.data.PlayRequest
 import com.bitstream.app.engine.UpdateBus
 import com.bitstream.app.ui.components.BitTab
+import com.bitstream.app.ui.components.Haptic
+import com.bitstream.app.ui.components.NoticeBus
 import com.bitstream.app.ui.components.NoticeHost
+import com.bitstream.app.ui.components.rememberHaptics
 import com.bitstream.app.ui.glass.BitGlassNavigationBar
 import com.bitstream.app.ui.glass.GlassPolicy
 import com.bitstream.app.ui.glass.appBackdrop
@@ -139,7 +145,33 @@ class MainActivity : ComponentActivity() {
                             label = "navFold"
                         )
                         val foldDistancePx = with(LocalDensity.current) { 150.dp.toPx() }
-                        BackHandler(enabled = nav.hasOverlay) { nav.back() }
+                        val haptics = rememberHaptics()
+                        // Back, in order: close the page on top, go Home from
+                        // another tab, and only leave the app after a second
+                        // back. With gesture navigation an edge swipe is a back,
+                        // so one swipe at a tab root used to close the app.
+                        var exitArmedAt by remember { mutableLongStateOf(0L) }
+                        BackHandler {
+                            when {
+                                nav.hasOverlay -> nav.back()
+                                nav.tab != BitTab.Home -> nav.selectTab(BitTab.Home)
+                                else -> {
+                                    val now = SystemClock.uptimeMillis()
+                                    if (exitArmedAt > 0L &&
+                                        now - exitArmedAt <= BACK_EXIT_WINDOW_MS
+                                    ) {
+                                        (context as? Activity)?.finish()
+                                    } else {
+                                        exitArmedAt = now
+                                        haptics.play(Haptic.Tick)
+                                        NoticeBus.show(s.extra2.pressBackAgainToExit)
+                                    }
+                                }
+                            }
+                        }
+                        // Moving anywhere disarms the exit guard, so a stray
+                        // first back cannot be finished off much later.
+                        LaunchedEffect(nav.current) { exitArmedAt = 0L }
 
                         val pendingDeepLink = deepLink.value
                         LaunchedEffect(pendingDeepLink, nav) {
@@ -349,6 +381,9 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val DEEP_LINK_SCHEME = "bitstream"
+
+/** How long the second back still leaves the app. */
+private const val BACK_EXIT_WINDOW_MS = 2_000L
 
 private fun PlayRequest.toRoute(): Route.Play = Route.Play(
     title = title,
