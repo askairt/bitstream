@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bitstream.app.data.SettingsPrefs
-import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import com.bitstream.app.ui.components.BackPill
 import com.bitstream.app.ui.components.SectionLabel
 import com.bitstream.app.ui.components.Pressable
@@ -68,8 +67,6 @@ fun PlayerSettingsScreen(onBack: () -> Unit) {
     var gestureVolume by remember { mutableStateOf(SettingsPrefs.gestureVolume(context)) }
     var autoSubtitle by remember { mutableStateOf(SettingsPrefs.autoSubtitle(context)) }
     var orientation by remember { mutableIntStateOf(SettingsPrefs.orientation(context)) }
-    val smoothMotionSupported = remember { SmoothMotion.isSupported(context) }
-    var smoothMotion by remember { mutableStateOf(SettingsPrefs.smoothMotion(context)) }
 
     Column(
         modifier = Modifier
@@ -109,19 +106,6 @@ fun PlayerSettingsScreen(onBack: () -> Unit) {
         ToggleCard(s.autoNextEpisode, null, autoNextEpisode) {
             autoNextEpisode = it
             SettingsPrefs.setAutoNextEpisode(context, it)
-        }
-        ToggleCard(
-            title = s.extra2.smoothMotion,
-            desc = if (smoothMotionSupported) {
-                s.extra2.smoothMotionDesc
-            } else {
-                s.extra2.smoothMotionUnsupported
-            },
-            checked = smoothMotion && smoothMotionSupported,
-            enabled = smoothMotionSupported
-        ) {
-            smoothMotion = it
-            SettingsPrefs.setSmoothMotion(context, it)
         }
         SegmentedCard(
             title = s.defaultQuality,
