@@ -23,8 +23,6 @@ object InterfacePrefs {
     private const val KEY_PLAYER_SOURCE = "player_show_source"
     private const val KEY_PLAYER_EPISODE = "player_show_episode"
     private const val KEY_PLAYER_RESOLUTION = "player_show_resolution"
-    private const val KEY_PLAYER_TRACK_RAIL = "player_show_track_rail"
-    private const val KEY_PLAYER_TOOL_RAIL = "player_show_tool_rail"
     private const val KEY_PLAYER_PROGRESS = "player_show_progress"
     private const val KEY_PLAYER_CHIPS = "player_show_chips"
     private const val KEY_PLAYER_ICONS_ONLY = "player_icons_only"
@@ -138,20 +136,6 @@ object InterfacePrefs {
 
     fun setPlayerShowResolution(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_PLAYER_RESOLUTION, value).apply()
-        revisionState.intValue++
-    }
-
-    fun playerShowTrackRail(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_TRACK_RAIL, true)
-
-    fun setPlayerShowTrackRail(ctx: Context, value: Boolean) {
-        prefs(ctx).edit().putBoolean(KEY_PLAYER_TRACK_RAIL, value).apply()
-        revisionState.intValue++
-    }
-
-    fun playerShowToolRail(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_TOOL_RAIL, true)
-
-    fun setPlayerShowToolRail(ctx: Context, value: Boolean) {
-        prefs(ctx).edit().putBoolean(KEY_PLAYER_TOOL_RAIL, value).apply()
         revisionState.intValue++
     }
 

@@ -504,8 +504,6 @@ fun PlayerScreen(
     val showPlayerSource = remember { InterfacePrefs.playerShowSource(context) }
     val showPlayerEpisode = remember { InterfacePrefs.playerShowEpisode(context) }
     val showPlayerResolution = remember { InterfacePrefs.playerShowResolution(context) }
-    val showTrackRail = remember { InterfacePrefs.playerShowTrackRail(context) }
-    val showToolRail = remember { InterfacePrefs.playerShowToolRail(context) }
     val showPlayerProgress = remember { InterfacePrefs.playerShowProgress(context) }
     val showPlayerChips = remember { InterfacePrefs.playerShowChips(context) }
     val playerIconsOnly = remember { InterfacePrefs.playerIconsOnly(context) }
@@ -2736,8 +2734,9 @@ fun PlayerScreen(
                 }
                 if (showPlayerChips) {
                     Spacer(Modifier.height(10.dp))
-                    // One tidy, scrollable row of actions. The rarely-used tools
-                    // live in the More sheet, opened from the button under the lock.
+                    // One right-aligned, scrollable action bar, like ExoPlayer's
+                    // bottom bar and MX Player's option row. The direct buttons are
+                    // the frequent ones; everything else lives in the settings gear.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -2746,9 +2745,53 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (smoothMotion != null && showSmoothChip) {
+                                SmoothMotionChip(smoothMotion) {
+                                    pauseForSheet()
+                                    showSmoothSheet = true
+                                    bumpControls()
+                                }
+                            }
+                            OptionChip(
+                                icon = R.drawable.ic_player_cc,
+                                label = if (playerIconsOnly) null else "CC",
+                                active = activeSubtitle != null
+                            ) {
+                                pauseForSheet()
+                                showSubtitleSheet = true
+                                bumpControls()
+                            }
+                            if (audioEntries.size > 1) {
+                                OptionChip(
+                                    icon = R.drawable.ic_player_audio,
+                                    label = if (playerIconsOnly) null else s.audio,
+                                    active = false
+                                ) {
+                                    pauseForSheet()
+                                    showAudioSheet = true
+                                    bumpControls()
+                                }
+                            }
+                            OptionChip(
+                                icon = R.drawable.ic_player_speed,
+                                label = if (playerIconsOnly) null else speedLabel(SPEEDS[speedIndex]),
+                                active = SPEEDS[speedIndex] != 1.0f
+                            ) {
+                                pauseForSheet()
+                                showSpeedSheet = true
+                                bumpControls()
+                            }
+                            OptionChip(
+                                icon = R.drawable.ic_player_aspect,
+                                label = if (playerIconsOnly) null else ASPECT_LABELS[aspectIndex],
+                                active = aspectIndex != 0
+                            ) {
+                                aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
+                                bumpControls()
+                            }
                             if (videoHeights.size > 1) {
                                 OptionChip(
                                     icon = R.drawable.ic_player_quality,
@@ -2805,139 +2848,8 @@ fun PlayerScreen(
             }
         }
 
-        // Tracks and subtitles, on the left edge, vertically centred so they are
-        // reachable without crowding the bottom bar. Optional (Settings >
-        // Interface).
-        // The rail lives between the top and bottom bands and scrolls if a short
-        // screen cannot hold every chip, so it never runs under them. It starts
-        // below the telemetry readout when that is on.
-        val railLeftTop = if (showStatsOverlay && smoothMotion != null) 116.dp else 72.dp
-        AnimatedVisibility(
-            visible = controlsVisible && !locked && showTrackRail,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .fillMaxHeight()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                    .padding(start = 16.dp, top = railLeftTop, bottom = 160.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.Start,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (smoothMotion != null && showSmoothChip) {
-                    SmoothMotionChip(smoothMotion) {
-                        pauseForSheet()
-                        showSmoothSheet = true
-                        bumpControls()
-                    }
-                }
-                OptionChip(
-                    icon = R.drawable.ic_player_cc,
-                    label = if (playerIconsOnly) null else "CC",
-                    active = activeSubtitle != null
-                ) {
-                    pauseForSheet()
-                    showSubtitleSheet = true
-                    bumpControls()
-                }
-                if (audioEntries.size > 1) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_audio,
-                        label = if (playerIconsOnly) null else s.audio,
-                        active = false
-                    ) {
-                        pauseForSheet()
-                        showAudioSheet = true
-                        bumpControls()
-                    }
-                }
-                // Delay only applies to the side-loaded track that is active
-                // (embedded tracks can't be offset), like CloudStream.
-                if (selectedSideSubtitleUrl != null) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_sync,
-                        label = if (playerIconsOnly) {
-                            null
-                        } else if (subOffset == 0L) {
-                            s.subtitleSync
-                        } else {
-                            subtitleOffsetText(subOffset)
-                        },
-                        active = subOffset != 0L || showSyncSheet
-                    ) {
-                        pauseForSheet()
-                        syncEditMs = subOffset
-                        showSyncSheet = true
-                        bumpControls()
-                    }
-                }
-                OptionChip(
-                    icon = R.drawable.ic_player_subtitle_style,
-                    label = if (playerIconsOnly) null else s.subtitleStyle,
-                    active = showSubtitleStyleSheet
-                ) {
-                    pauseForSheet()
-                    showSubtitleStyleSheet = true
-                    bumpControls()
-                }
-            }
-        }
-
-        // Short playback settings, on the right edge, vertically centred. Optional
-        // (Settings > Interface).
-        val railRightTop = 72.dp
-        AnimatedVisibility(
-            visible = controlsVisible && !locked && showToolRail,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                    .padding(end = 16.dp, top = railRightTop, bottom = 160.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OptionChip(
-                    icon = R.drawable.ic_player_speed,
-                    label = if (playerIconsOnly) null else speedLabel(SPEEDS[speedIndex]),
-                    active = SPEEDS[speedIndex] != 1.0f
-                ) {
-                    pauseForSheet()
-                    showSpeedSheet = true
-                    bumpControls()
-                }
-                OptionChip(
-                    icon = R.drawable.ic_player_volume,
-                    label = if (playerIconsOnly) null else s.extra.volumeBoostDb(volumeBoostDb),
-                    active = volumeBoostDb > 0
-                ) {
-                    pauseForSheet()
-                    showBoostSheet = true
-                    bumpControls()
-                }
-                OptionChip(
-                    icon = R.drawable.ic_player_aspect,
-                    label = if (playerIconsOnly) null else ASPECT_LABELS[aspectIndex],
-                    active = aspectIndex != 0
-                ) {
-                    aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
-                    bumpControls()
-                }
-            }
-        }
-
-        // The few rare tools live in the More sheet opened from the top-right button.
+        // Track and playback controls now live in the bottom action bar and the
+        // settings gear, so the two side rails are gone and the video stays clear.
 
     }
 
