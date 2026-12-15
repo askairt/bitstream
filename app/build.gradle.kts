@@ -181,4 +181,8 @@ dependencies {
     // Optional GPU frame interpolation (Smooth motion). See docs/smooth-motion.md.
     implementation(libs.smoothmotion.media3)
     implementation(libs.smoothmotion.ui)
+
+    // The subtitle format detection and cue timing are plain JVM code, so they
+    // are pinned by unit tests instead of only by hand on a device.
+    testImplementation(libs.junit)
 }
