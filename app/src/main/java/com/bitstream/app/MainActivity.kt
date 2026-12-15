@@ -11,10 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -80,6 +77,7 @@ import com.bitstream.app.ui.screens.settings.SubtitleSettingsScreen
 import com.bitstream.app.ui.screens.update.UpdateHost
 import com.bitstream.app.ui.theme.BitstreamTheme
 import com.bitstream.app.ui.theme.Ink
+import com.bitstream.app.ui.theme.Motion
 import com.lagradost.cloudstream3.CommonActivity
 
 class MainActivity : ComponentActivity() {
@@ -138,10 +136,7 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(nav.tab) { navFold.reset() }
                         val foldFraction by animateFloatAsState(
                             targetValue = if (navFold.isFolded) 1f else 0f,
-                            animationSpec = spring(
-                                dampingRatio = 0.85f,
-                                stiffness = Spring.StiffnessMediumLow
-                            ),
+                            animationSpec = Motion.settle(),
                             label = "navFold"
                         )
                         val foldDistancePx = with(LocalDensity.current) { 150.dp.toPx() }
@@ -183,8 +178,10 @@ class MainActivity : ComponentActivity() {
                                     .nestedScroll(navFold)
                                     .background(Ink),
                                 transitionSpec = {
-                                    (fadeIn(tween(220)) + slideInVertically { it / 14 }) togetherWith
-                                        (fadeOut(tween(150)) + slideOutVertically { -it / 14 })
+                                    (fadeIn(Motion.fade(Motion.Standard)) +
+                                        slideInVertically(Motion.travel()) { it / 14 }) togetherWith
+                                        (fadeOut(Motion.fade(Motion.Exit)) +
+                                            slideOutVertically(Motion.settle()) { -it / 14 })
                                 },
                                 label = "route"
                             ) { route ->

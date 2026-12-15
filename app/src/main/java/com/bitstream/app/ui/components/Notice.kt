@@ -1,6 +1,7 @@
 package com.bitstream.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.bitstream.app.ui.glass.glassSurface
 import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.InkSurface
+import com.bitstream.app.ui.theme.Motion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,8 +90,10 @@ fun NoticeHost(modifier: Modifier = Modifier) {
 
     AnimatedVisibility(
         visible = notice != null,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
+        enter = fadeIn(Motion.fade(Motion.Standard)) +
+            slideInVertically(Motion.travel()) { it / 2 },
+        exit = fadeOut(Motion.fade(Motion.Exit)) +
+            slideOutVertically(Motion.settle()) { it / 2 },
         modifier = modifier
     ) {
         val current = shown ?: return@AnimatedVisibility
@@ -101,14 +105,22 @@ fun NoticeHost(modifier: Modifier = Modifier) {
                 .padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = current.message,
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            // A second notice replaces the first in place: crossfade the message
+            // instead of swapping the text under the user while the pill stays.
+            Crossfade(
+                targetState = current.message,
+                animationSpec = Motion.fade(Motion.Standard),
+                modifier = Modifier.weight(1f),
+                label = "noticeText"
+            ) { message ->
+                Text(
+                    text = message,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             val action = current.onAction
             if (current.actionLabel != null && action != null) {
                 Spacer(Modifier.width(10.dp))

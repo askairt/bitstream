@@ -41,6 +41,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -221,6 +223,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.SmoothCornerShape
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.SubtitleFile
@@ -2263,8 +2266,8 @@ fun PlayerScreen(
     fun BoxScope.PlayerTopBand() {
         AnimatedVisibility(
             visible = controlsVisible && !locked,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(Motion.fade(Motion.Standard)),
+            exit = fadeOut(Motion.fade(Motion.Exit)),
             modifier = Modifier.align(Alignment.TopStart)
         ) {
             Row(
@@ -2336,8 +2339,8 @@ fun PlayerScreen(
     fun BoxScope.PlayerBottomBand() {
         AnimatedVisibility(
             visible = controlsVisible && !locked,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(Motion.fade(Motion.Standard)),
+            exit = fadeOut(Motion.fade(Motion.Exit)),
             modifier = Modifier.align(Alignment.BottomStart)
         ) {
             Column(
@@ -2502,8 +2505,8 @@ fun PlayerScreen(
             // Resume hint: briefly offers to restart instead of continuing.
             AnimatedVisibility(
                 visible = resumeCardPosition != null,
-                enter = fadeIn(),
-                exit = fadeOut()
+                enter = fadeIn(Motion.fade(Motion.Standard)),
+                exit = fadeOut(Motion.fade(Motion.Exit))
             ) {
                 Row(
                     modifier = Modifier
@@ -2544,8 +2547,8 @@ fun PlayerScreen(
             // Auto-next: countdown to the next episode, with a manual trigger.
             AnimatedVisibility(
                 visible = nextCountdown != null,
-                enter = fadeIn(),
-                exit = fadeOut()
+                enter = fadeIn(Motion.fade(Motion.Standard)),
+                exit = fadeOut(Motion.fade(Motion.Exit))
             ) {
                 Row(
                     modifier = Modifier
@@ -2607,8 +2610,8 @@ fun PlayerScreen(
         // Lock indicator: only for a moment while locked; tap to unlock.
         AnimatedVisibility(
             visible = locked && lockHintVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(Motion.fade(Motion.Standard)),
+            exit = fadeOut(Motion.fade(Motion.Exit)),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .windowInsetsPadding(rememberSymmetricSafeDrawing())
@@ -2644,8 +2647,8 @@ fun PlayerScreen(
         // Center transport controls (hidden while the sync panel is open).
         AnimatedVisibility(
             visible = controlsVisible && !locked && !showSyncSheet,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(Motion.fade(Motion.Standard)),
+            exit = fadeOut(Motion.fade(Motion.Exit)),
             modifier = Modifier.align(Alignment.Center)
         ) {
             Row(
@@ -2937,8 +2940,8 @@ fun PlayerScreen(
         // shares the transient slot with the gesture HUD and the scrub preview.
         AnimatedVisibility(
             visible = seekFlash != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(Motion.fade(Motion.Standard)),
+            exit = fadeOut(Motion.fade(Motion.Exit)),
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = (-104).dp)
@@ -2958,15 +2961,21 @@ fun PlayerScreen(
             }
         }
 
-        if (showGestureHints) {
+        AnimatedVisibility(
+            visible = showGestureHints,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 24.dp),
+            enter = fadeIn(Motion.fade(Motion.Standard)) +
+                slideInVertically(Motion.travel()) { it / 24 },
+            exit = fadeOut(Motion.fade(Motion.Exit)) +
+                slideOutVertically(Motion.settle()) { it / 24 }
+        ) {
             PlayerGestureHints(
                 onDismiss = {
                     showGestureHints = false
                     SettingsPrefs.setGestureHintsSeen(context, true)
-                },
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 24.dp)
+                }
             )
         }
 
@@ -3057,7 +3066,16 @@ fun PlayerScreen(
             )
         }
 
-        if (showSubtitleSheet) {
+        // The split pickers are drawn in the player's own layout, not in a dialog,
+        // so their entrance and exit are animated here. An `if` cut them in and
+        // out between frames while the dialog pickers slid in.
+        AnimatedVisibility(
+            visible = showSubtitleSheet,
+            enter = fadeIn(Motion.fade(Motion.Standard)) +
+                slideInVertically(Motion.travel()) { it / 20 },
+            exit = fadeOut(Motion.fade(Motion.Exit)) +
+                slideOutVertically(Motion.settle()) { it / 20 }
+        ) {
             val resume = { resumeAfterSheetIfNeeded() }
             // Tell tracks that share a language apart by their source and format.
             // A variant number is appended only when even that would be identical.
@@ -3143,7 +3161,13 @@ fun PlayerScreen(
             )
         }
 
-        if (showDownloadSheet) {
+        AnimatedVisibility(
+            visible = showDownloadSheet,
+            enter = fadeIn(Motion.fade(Motion.Standard)) +
+                slideInVertically(Motion.travel()) { it / 20 },
+            exit = fadeOut(Motion.fade(Motion.Exit)) +
+                slideOutVertically(Motion.settle()) { it / 20 }
+        ) {
             SubtitleDownloadSheet(
                 title = title,
                 isTv = episodeList.isNotEmpty(),
@@ -3258,7 +3282,13 @@ fun PlayerScreen(
             }
         }
 
-        if (showEpisodeSheet) {
+        AnimatedVisibility(
+            visible = showEpisodeSheet,
+            enter = fadeIn(Motion.fade(Motion.Standard)) +
+                slideInVertically(Motion.travel()) { it / 20 },
+            exit = fadeOut(Motion.fade(Motion.Exit)) +
+                slideOutVertically(Motion.settle()) { it / 20 }
+        ) {
             val progressRevision = EpisodeProgressStore.revision
             val episodeProgress = remember(watchKeyValue, progressRevision) {
                 EpisodeProgressStore.forSeries(context, watchKeyValue)
@@ -4782,8 +4812,8 @@ private fun SkipButton(
     // Animate in/out so the seek bar below does not jump when the button appears.
     AnimatedVisibility(
         visible = label != null,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically()
+        enter = fadeIn(Motion.fade(Motion.Standard)) + expandVertically(),
+        exit = fadeOut(Motion.fade(Motion.Exit)) + shrinkVertically()
     ) {
         Column {
             Row(

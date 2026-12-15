@@ -1,8 +1,6 @@
 package com.bitstream.app.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,9 +27,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,7 +46,9 @@ import com.bitstream.app.ui.theme.CloudFaint
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.SmoothCornerShape
+import kotlinx.coroutines.launch
 
 /**
  * A centered popup drawn on the app's liquid-glass surface (translucent tint,
@@ -61,34 +63,45 @@ fun GlassDialog(
     dismissOnOutsideClick: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
+
+    // One value drives the scrim and the card, so they arrive and leave together.
+    // Dismissal is intercepted to let it play out: the window used to vanish the
+    // frame the scrim was tapped.
+    fun close() {
+        if (closing) return
+        closing = true
+        scope.launch {
+            progress.animateTo(0f, Motion.settle())
+            onDismiss()
+        }
+    }
+
+    LaunchedEffect(Unit) { progress.animateTo(1f, Motion.settle()) }
+
     Dialog(
-        onDismissRequest = { if (dismissOnOutsideClick) onDismiss() },
+        onDismissRequest = { if (dismissOnOutsideClick) close() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
         )
     ) {
-        var shown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { shown = true }
-        val alpha by animateFloatAsState(
-            targetValue = if (shown) 1f else 0f,
-            animationSpec = tween(160),
-            label = "glassDialogAlpha"
-        )
-        val scale by animateFloatAsState(
-            targetValue = if (shown) 1f else 0.94f,
-            animationSpec = tween(200),
-            label = "glassDialogScale"
-        )
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.55f))
+                // Drawn, not composed: the scrim follows the animation without
+                // recomposing the dialog every frame.
+                .drawBehind {
+                    drawRect(
+                        Color.Black.copy(alpha = 0.55f * progress.value.coerceIn(0f, 1f))
+                    )
+                }
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .then(
                     if (dismissOnOutsideClick) {
-                        Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } }
+                        Modifier.pointerInput(Unit) { detectTapGestures { close() } }
                     } else {
                         Modifier
                     }
@@ -102,9 +115,12 @@ fun GlassDialog(
                     .padding(horizontal = 24.dp)
                     .widthIn(max = 400.dp)
                     .graphicsLayer {
-                        this.alpha = alpha
-                        scaleX = scale
-                        scaleY = scale
+                        val p = progress.value.coerceIn(0f, 1f)
+                        alpha = p
+                        // A touch of lift, so the popup reads as arriving over the
+                        // page instead of being pasted on top of it.
+                        scaleX = 0.94f + 0.06f * p
+                        scaleY = 0.94f + 0.06f * p
                     }
                     // Swallow taps inside the card so only the scrim dismisses.
                     .pointerInput(Unit) { detectTapGestures { } }

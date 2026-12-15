@@ -74,6 +74,7 @@ import com.bitstream.app.ui.glass.effects.lens
 import com.bitstream.app.ui.glass.effects.vibrancy
 import com.bitstream.app.ui.glass.highlight.Highlight
 import com.bitstream.app.ui.glass.shadow.Shadow
+import com.bitstream.app.ui.theme.Motion
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -101,13 +102,12 @@ private val BarHeight = 66.dp
 private val PillHeight = 42.dp
 
 /**
- * The bar's motion. The travel and the label share a spring, so the pill and the
- * label it wraps settle together instead of arriving on two different curves.
- * The width follows the measured label through a faster, critically damped
- * spring: it tracks the expansion closely enough that the text never leaves the
- * pill, but it never snaps either.
+ * The bar's motion. The pill crosses on the shared travel spring and its width
+ * follows the measured tab on a faster, critically damped one: close enough that
+ * the text never leaves the glass, and never a snap. The label itself opens once
+ * the pill has mostly arrived, which is what keeps the two from running apart.
  */
-private val NavTravelSpring = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)
+private val NavTravelSpring = Motion.travel<Float>()
 private val NavWidthSpring = spring<Float>(dampingRatio = 1f, stiffness = 2_400f)
 
 /**

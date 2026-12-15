@@ -1,7 +1,7 @@
 package com.bitstream.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +51,61 @@ import com.bitstream.app.ui.theme.BitCyan
 import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.SmoothCornerShape
+import kotlinx.coroutines.launch
+
+/**
+ * The shared window and motion for the picker overlays: one opaque surface that
+ * fades and lifts as a whole, and an exit that plays before the host is told to
+ * drop it. The window used to appear with the page already hidden and vanish the
+ * frame it was dismissed.
+ *
+ * [content] receives the close action so the header can play the same exit as
+ * the back gesture.
+ */
+@Composable
+private fun PickerFrame(
+    onClose: () -> Unit,
+    windowInsets: WindowInsets,
+    content: @Composable (hide: () -> Unit) -> Unit
+) {
+    var closing by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+
+    fun hide() {
+        if (closing) return
+        closing = true
+        scope.launch {
+            progress.animateTo(0f, Motion.settle())
+            onClose()
+        }
+    }
+
+    LaunchedEffect(Unit) { progress.animateTo(1f, Motion.travel()) }
+
+    Dialog(
+        onDismissRequest = { hide() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = progress.value.coerceIn(0f, 1f)
+                    alpha = p
+                    // The surface lifts into place instead of being pasted over
+                    // the page, and the page stays visible while it travels.
+                    translationY = 44.dp.toPx() * (1f - p)
+                }
+                .background(Ink)
+                .windowInsetsPadding(windowInsets)
+        ) {
+            content(::hide)
+        }
+    }
+}
 
 /**
  * Fullscreen picker overlay (CloudStream style), shared by the player (source,
@@ -65,49 +120,23 @@ fun PickerOverlay(
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
     content: @Composable () -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        var shown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { shown = true }
-        val appearAlpha by animateFloatAsState(
-            targetValue = if (shown) 1f else 0f,
-            animationSpec = tween(180),
-            label = "overlayAlpha"
-        )
-        val appearOffset by animateFloatAsState(
-            targetValue = if (shown) 0f else 44f,
-            animationSpec = tween(260),
-            label = "overlayOffset"
-        )
-        Box(
+    PickerFrame(onClose = onClose, windowInsets = windowInsets) { hide ->
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Ink)
-                .windowInsetsPadding(windowInsets)
+                .padding(horizontal = 20.dp)
         ) {
+            Spacer(Modifier.height(12.dp))
+            PickerHeader(title, subtitle, hide)
+            Spacer(Modifier.height(16.dp))
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = appearAlpha
-                        translationY = appearOffset
-                    }
-                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
             ) {
-                Spacer(Modifier.height(12.dp))
-                PickerHeader(title, subtitle, onClose)
-                Spacer(Modifier.height(16.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    content()
-                    Spacer(Modifier.height(24.dp))
-                }
+                content()
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
@@ -129,48 +158,22 @@ fun PickerOverlayLazy(
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
     content: LazyListScope.() -> Unit
 ) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        var shown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { shown = true }
-        val appearAlpha by animateFloatAsState(
-            targetValue = if (shown) 1f else 0f,
-            animationSpec = tween(180),
-            label = "overlayAlpha"
-        )
-        val appearOffset by animateFloatAsState(
-            targetValue = if (shown) 0f else 44f,
-            animationSpec = tween(260),
-            label = "overlayOffset"
-        )
-        Box(
+    PickerFrame(onClose = onClose, windowInsets = windowInsets) { hide ->
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Ink)
-                .windowInsetsPadding(windowInsets)
+                .padding(horizontal = 20.dp)
         ) {
-            Column(
+            Spacer(Modifier.height(12.dp))
+            PickerHeader(title, subtitle, hide)
+            Spacer(Modifier.height(16.dp))
+            LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = appearAlpha
-                        translationY = appearOffset
-                    }
-                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
-                Spacer(Modifier.height(12.dp))
-                PickerHeader(title, subtitle, onClose)
-                Spacer(Modifier.height(16.dp))
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) {
-                    content()
-                    item { Spacer(Modifier.height(24.dp)) }
-                }
+                content()
+                item { Spacer(Modifier.height(24.dp)) }
             }
         }
     }
