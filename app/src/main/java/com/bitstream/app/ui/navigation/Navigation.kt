@@ -2,6 +2,7 @@ package com.bitstream.app.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,15 @@ class AppNavigator internal constructor(
     var tab by mutableStateOf(initialTab)
         private set
 
+    /**
+     * Which way the last navigation moved: 1 into a deeper page, -1 back out.
+     * The page transition slides with it, so going forward and going back do not
+     * look the same. [BitTab] is declared in bar order, so comparing the ordinals
+     * gives the direction of a tab change.
+     */
+    var direction by mutableIntStateOf(1)
+        private set
+
     private val overlay: SnapshotStateList<Route> =
         mutableStateListOf<Route>().apply { addAll(initialOverlay) }
 
@@ -84,16 +94,20 @@ class AppNavigator internal constructor(
         }
 
     fun selectTab(newTab: BitTab) {
+        direction = newTab.ordinal.compareTo(tab.ordinal)
         tab = newTab
         overlay.clear()
     }
 
     fun push(route: Route) {
+        direction = 1
         overlay.add(route)
     }
 
     fun back() {
-        if (overlay.isNotEmpty()) overlay.removeAt(overlay.size - 1)
+        if (overlay.isEmpty()) return
+        direction = -1
+        overlay.removeAt(overlay.size - 1)
     }
 }
 
