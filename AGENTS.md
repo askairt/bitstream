@@ -112,6 +112,13 @@ Fast compile check while iterating (cheaper than a full APK):
 cd /root/bitstream && ANDROID_HOME=/opt/android-sdk ./gradlew :app:compileDebugKotlin --console=plain
 ```
 
+The app's unit tests cover subtitle format detection and cue timing, and CI runs
+them on every push and pull request:
+
+```bash
+cd /root/bitstream && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --console=plain
+```
+
 Every `scripts/build.sh` run also guards the produced APK with
 `scripts/dex_guard.py`, and CI does the same on the debug APK. The guard fails
 when a method declares more argument registers (`ins`) than the verifier
@@ -238,6 +245,12 @@ and verify these invariants still hold before committing.
   keeps the screen landscape while open; the list scrolls freely and is not
   pulled back to the active line.
 - Tapping a cue sets the delay to `cue.start - position`; positive means earlier.
+- Two behaviours are pinned by `app/src/test/java/com/bitstream/app/engine/`:
+  format detection (`SubtitleFiles.extensionFor`, which decides the parser and
+  the cached extension) and the render-time timing (`subtitleLineAt`, where a
+  positive offset shows the line earlier). Keep them passing. The media3 parse
+  path itself is device-verified: the parsers initialise Android framework
+  classes, so a plain JVM test cannot run them.
 
 ### Player and subtitles (`ui/screens/player/`)
 The most delicate area. Key facts:
