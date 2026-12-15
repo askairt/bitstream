@@ -2734,12 +2734,12 @@ fun PlayerScreen(
                 }
                 if (showPlayerChips) {
                     Spacer(Modifier.height(10.dp))
-                    // One right-aligned, scrollable action bar, like ExoPlayer's
-                    // bottom bar and MX Player's option row. The direct buttons are
-                    // the frequent ones; everything else lives in the settings gear.
+                    // One centred, scrollable action bar, like ExoPlayer's bottom
+                    // bar and MX Player's option row. The direct buttons are the
+                    // frequent ones; everything else lives in the settings gear.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
