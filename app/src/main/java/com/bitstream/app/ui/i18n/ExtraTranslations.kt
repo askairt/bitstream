@@ -170,6 +170,14 @@ private val EXTRA2_ID = BitStringsExtra2(
     smOpenSheet = "Buka panel lengkap",
     smAutoStepDown = { fps -> "Gerak halus sekarang $fps fps: ponsel belum sanggup lebih." },
     smAutoNote = "Kalau ponsel belum sanggup, rate turun ke 90 lalu 60, bukan dijeda.",
+    smShortSource = "src",
+    smShortOutput = "out",
+    smShortTarget = "tgt",
+    smShortScreen = "scr",
+    smShortDrawn = "draw",
+    smShortEmitted = "emit",
+    smShortPairs = "pair",
+    smShortUnmatched = "miss",
     playerShowTitleLabel = "Judul dan sumber",
     playerShowTitleDesc = "Judul dan baris sumber di bagian atas pemutar.",
     playerShowLockLabel = "Tombol kunci",
@@ -5262,6 +5270,14 @@ private val EXTRA2_ES = BitStringsExtra2(
     smOpenSheet = "Abrir panel completo",
     smAutoStepDown = { fps -> "El movimiento fluido ahora va a ${fps} fps: el teléfono no puede más." },
     smAutoNote = "Si el teléfono no da abasto, la tasa baja a 90 y luego a 60 en lugar de pausarse.",
+    smShortSource = "src",
+    smShortOutput = "out",
+    smShortTarget = "tgt",
+    smShortScreen = "scr",
+    smShortDrawn = "draw",
+    smShortEmitted = "emit",
+    smShortPairs = "pair",
+    smShortUnmatched = "miss",
 )
 
 private val EXTRA2_PT = BitStringsExtra2(
@@ -5399,6 +5415,14 @@ private val EXTRA2_PT = BitStringsExtra2(
     smOpenSheet = "Abrir painel completo",
     smAutoStepDown = { fps -> "O movimento suave agora vai a ${fps} fps: o celular não aguenta mais." },
     smAutoNote = "Se o celular não acompanhar, a taxa cai para 90 e depois 60 em vez de pausar.",
+    smShortSource = "src",
+    smShortOutput = "out",
+    smShortTarget = "tgt",
+    smShortScreen = "scr",
+    smShortDrawn = "draw",
+    smShortEmitted = "emit",
+    smShortPairs = "pair",
+    smShortUnmatched = "miss",
 )
 
 private val EXTRA2_FR = BitStringsExtra2(
@@ -5536,6 +5560,14 @@ private val EXTRA2_FR = BitStringsExtra2(
     smOpenSheet = "Ouvrir le panneau complet",
     smAutoStepDown = { fps -> "Le mouvement fluide passe à ${fps} fps : le téléphone ne suit pas plus." },
     smAutoNote = "Si le téléphone ne suit pas, le taux descend à 90 puis 60 au lieu de se mettre en pause.",
+    smShortSource = "src",
+    smShortOutput = "out",
+    smShortTarget = "tgt",
+    smShortScreen = "scr",
+    smShortDrawn = "draw",
+    smShortEmitted = "emit",
+    smShortPairs = "pair",
+    smShortUnmatched = "miss",
 )
 
 private val EXTRA2_DE = BitStringsExtra2(
