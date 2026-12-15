@@ -48,6 +48,19 @@ makes the phone warmer.
   `SmoothMotion.isSupported` is true. The stored choice is
   `SettingsPrefs.smoothMotion`.
 
+## In the player
+
+- An icon-only chip sits at the top of the left track rail, above CC. It tints
+  cyan while interpolation is running. It is only shown when the effect was
+  installed.
+- Tapping it opens a full sheet with the live state, an on/off switch, a
+  60/90/120 fps cap (the effective cap is the lower of that and the screen), and
+  a live stats card: source fps, output fps, target, screen Hz, engine, frames
+  drawn/emitted, frame pairs and the unmatched percentage.
+- The counters come from `smoothMotion.control`, which the GPU writes; the sheet
+  polls it every 500 ms into Compose state while it is open.
+- The cap is stored in `SettingsPrefs.smoothMotionMaxFps`.
+
 ## Device check
 
 The emulator cannot run the engine (no ES 3.2); test on a phone with a 90 or

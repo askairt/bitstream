@@ -22,6 +22,7 @@ object SettingsPrefs {
     private const val KEY_VOLUME_BOOST = "volume_boost_db"
     private const val KEY_BUFFER_PROFILE = "buffer_profile"
     private const val KEY_SMOOTH_MOTION = "smooth_motion"
+    private const val KEY_SMOOTH_MOTION_MAX_FPS = "smooth_motion_max_fps"
 
     // Controls
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -133,6 +134,14 @@ object SettingsPrefs {
 
     fun setSmoothMotion(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_SMOOTH_MOTION, value).apply()
+    }
+
+    /** Output cap for smooth motion: 60, 90 or 120. The library clamps to 60..120. */
+    fun smoothMotionMaxFps(ctx: Context): Int =
+        prefs(ctx).getInt(KEY_SMOOTH_MOTION_MAX_FPS, 60).coerceIn(60, 120)
+
+    fun setSmoothMotionMaxFps(ctx: Context, value: Int) {
+        prefs(ctx).edit().putInt(KEY_SMOOTH_MOTION_MAX_FPS, value.coerceIn(60, 120)).apply()
     }
 
     fun keepScreenOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_KEEP_SCREEN_ON, true)
