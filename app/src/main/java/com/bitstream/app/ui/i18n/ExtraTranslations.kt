@@ -165,6 +165,8 @@ private val EXTRA2_ID = BitStringsExtra2(
     smHzText = { v -> "$v Hz" },
     smMatchScreen = "Ikuti layar",
     smShowStats = "Statistik di layar",
+    smHardMotion = { p -> "Gerakan sulit: $p% frame tidak punya match bagus, jadi artefak lebih mungkin muncul." },
+    smCapJudder = { out, hz -> "$out fps di layar $hz Hz bisa patah-patah. Ikuti layar biar rata." },
     playerShowTitleLabel = "Judul dan sumber",
     playerShowTitleDesc = "Judul dan baris sumber di bagian atas pemutar.",
     playerShowLockLabel = "Tombol kunci",
@@ -5252,6 +5254,8 @@ private val EXTRA2_ES = BitStringsExtra2(
     playerStatsDesc = "Un pequeño indicador de las estadísticas de interpolación mientras se reproduce.",
     playerSmoothChipLabel = "Botón de movimiento fluido",
     playerSmoothChipDesc = "El chip de interpolación en la parte superior de la barra izquierda.",
+    smHardMotion = { p -> "Movimiento difícil: el ${p}% del fotograma no tiene buena coincidencia, así que los artefactos son más probables." },
+    smCapJudder = { out, hz -> "${out} fps en una pantalla de ${hz} Hz puede dar tirones. Igualar pantalla da un ritmo uniforme." },
 )
 
 private val EXTRA2_PT = BitStringsExtra2(
@@ -5384,6 +5388,8 @@ private val EXTRA2_PT = BitStringsExtra2(
     playerStatsDesc = "Um pequeno indicador das estatísticas de interpolação durante a reprodução.",
     playerSmoothChipLabel = "Botão de movimento suave",
     playerSmoothChipDesc = "O chip de interpolação no topo da barra esquerda.",
+    smHardMotion = { p -> "Movimento difícil: ${p}% do quadro não tem boa correspondência, então artefatos são mais prováveis." },
+    smCapJudder = { out, hz -> "${out} fps em uma tela de ${hz} Hz pode engasgar. Igualar à tela dá ritmo uniforme." },
 )
 
 private val EXTRA2_FR = BitStringsExtra2(
@@ -5516,6 +5522,8 @@ private val EXTRA2_FR = BitStringsExtra2(
     playerStatsDesc = "Un petit affichage des statistiques d'interpolation pendant la lecture.",
     playerSmoothChipLabel = "Bouton mouvement fluide",
     playerSmoothChipDesc = "La puce d'interpolation en haut de la barre gauche.",
+    smHardMotion = { p -> "Mouvement difficile : ${p} % de l'image n'a pas de bonne correspondance, les artefacts sont donc plus probables." },
+    smCapJudder = { out, hz -> "${out} fps sur un écran ${hz} Hz peut saccader. Suivre l'écran donne un rythme régulier." },
 )
 
 private val EXTRA2_DE = BitStringsExtra2(

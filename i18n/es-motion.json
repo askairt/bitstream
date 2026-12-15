@@ -1,0 +1,7 @@
+{
+  "lang": "es",
+  "extra2": {
+    "smHardMotion": "Movimiento difícil: el %1$s% del fotograma no tiene buena coincidencia, así que los artefactos son más probables.",
+    "smCapJudder": "%1$s fps en una pantalla de %2$s Hz puede dar tirones. Igualar pantalla da un ritmo uniforme."
+  }
+}

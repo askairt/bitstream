@@ -606,6 +606,12 @@ data class BitStringsExtra2(
     val smHzText: (String) -> String = { v -> "$v Hz" },
     val smMatchScreen: String = "Match screen",
     val smShowStats: String = "Stats on screen",
+    val smHardMotion: (Int) -> String = { p ->
+        "Hard motion: $p% of the frame has no good match, so artifacts are more likely."
+    },
+    val smCapJudder: (Int, Int) -> String = { out, hz ->
+        "$out fps on a $hz Hz screen can judder. Match screen gives even pacing."
+    },
     val playerShowTitleLabel: String = "Title and source",
     val playerShowTitleDesc: String = "The title and source line at the top of the player.",
     val playerShowLockLabel: String = "Lock button",

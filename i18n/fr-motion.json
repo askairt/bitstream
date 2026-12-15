@@ -1,0 +1,7 @@
+{
+  "lang": "fr",
+  "extra2": {
+    "smHardMotion": "Mouvement difficile : %1$s % de l'image n'a pas de bonne correspondance, les artefacts sont donc plus probables.",
+    "smCapJudder": "%1$s fps sur un écran %2$s Hz peut saccader. Suivre l'écran donne un rythme régulier."
+  }
+}
