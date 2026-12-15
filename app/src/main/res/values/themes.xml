@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Bitstream" parent="android:Theme.Material.NoActionBar">
+    <!-- Everything the minimum API understands. The window flags that only newer
+         platforms know live in values-v27 and values-v29, which replace
+         Theme.Bitstream there; a resource config replaces the base definition
+         instead of merging into it, which is why each one repeats its parent. -->
+    <style name="Base.Theme.Bitstream" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <!-- The app draws its own dark surfaces. Without these, some OEM skins
-             (MIUI, ColorOS, One UI) force-darken or scrim the window, which is
-             what made cards and their text come out the same colour there. -->
-        <item name="android:forceDarkAllowed">false</item>
-        <item name="android:enforceNavigationBarContrast">false</item>
-        <item name="android:enforceStatusBarContrast">false</item>
     </style>
+
+    <style name="Theme.Bitstream" parent="Base.Theme.Bitstream" />
 
     <!-- Cold-start window: the brand mark on the app's ink background until the
          first Compose frame is ready, then it hands over to Theme.Bitstream. -->

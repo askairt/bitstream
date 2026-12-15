@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- forceDarkAllowed and the enforceContrast flags arrived in API 29.
+         windowLightNavigationBar is repeated because a v29 resource replaces the
+         v27 one rather than merging with it.
+
+         The app draws its own dark surfaces. Without these flags, some OEM skins
+         (MIUI, ColorOS, One UI) force-darken or scrim the window, which is what
+         made cards and their text come out the same colour there. -->
+    <style name="Theme.Bitstream" parent="Base.Theme.Bitstream">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+    </style>
+</resources>
