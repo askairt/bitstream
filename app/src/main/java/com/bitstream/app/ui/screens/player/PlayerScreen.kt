@@ -131,6 +131,10 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
+import io.github.ivorisnoob.smoothmotion.media3.SmoothMotionConfig
+import io.github.ivorisnoob.smoothmotion.ui.bindSmoothMotion
+import io.github.ivorisnoob.smoothmotion.ui.unbindSmoothMotion
 import com.bitstream.app.R
 import com.bitstream.app.data.SettingsPrefs
 import com.bitstream.app.data.WatchEntry
@@ -722,12 +726,35 @@ fun PlayerScreen(
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
-            .apply {
-                setMediaItem(mediaItem)
-                setPlaybackSpeed(SettingsPrefs.playbackSpeed(context))
-                prepare()
-                playWhenReady = true
+    }
+
+    // Optional GPU frame interpolation. Media3 decides on the first prepare whether
+    // video goes through an effect pipeline, so it has to be installed before that.
+    // A GPU without the required features leaves this null and playback is normal.
+    val smoothMotion = remember(exo) {
+        runCatching {
+            if (SmoothMotion.isSupported(context)) {
+                SmoothMotion.install(
+                    exo,
+                    context,
+                    SmoothMotionConfig(
+                        enabled = SettingsPrefs.smoothMotion(context),
+                        maxFps = 60
+                    )
+                )
+            } else {
+                null
             }
+        }.getOrNull()
+    }
+
+    // The initial media item waits for the effect to be installed; later changes are
+    // handled by the mediaItem effect below.
+    LaunchedEffect(exo) {
+        exo.setMediaItem(mediaItem)
+        exo.setPlaybackSpeed(SettingsPrefs.playbackSpeed(context))
+        exo.prepare()
+        exo.playWhenReady = true
     }
 
     // Lock-screen / notification controls. The platform session is claimed here
@@ -866,6 +893,9 @@ fun PlayerScreen(
     var sourceJob by remember { mutableStateOf<Job?>(null) }
     var maxHeight by remember { mutableIntStateOf(0) }
     var videoSize by remember { mutableStateOf<VideoSize?>(null) }
+    // With an interpolation effect installed the player reports videoSize 0x0, so
+    // the resolution badge falls back to the selected video track's format.
+    var trackVideoSize by remember { mutableStateOf<VideoSize?>(null) }
     var controlsEpoch by remember { mutableIntStateOf(0) }
     var seekFlash by remember { mutableStateOf<String?>(null) }
     // Resume hint shown briefly after restoring the saved position.
@@ -1281,6 +1311,15 @@ fun PlayerScreen(
 
             override fun onTracksChanged(tracks: Tracks) {
                 trackInfo = tracks
+                trackVideoSize = tracks.groups
+                    .firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
+                    ?.let { group ->
+                        (0 until group.length)
+                            .firstOrNull { group.isTrackSelected(it) }
+                            ?.let { index -> group.getTrackFormat(index) }
+                            ?.takeIf { it.width > 0 && it.height > 0 }
+                            ?.let { VideoSize(it.width, it.height) }
+                    }
             }
         }
         exo.addListener(listener)
@@ -1874,11 +1913,13 @@ fun PlayerScreen(
         onDispose {
             persistProgressNow()
             scrobbler.stopAsync()
+            // Release the interpolation engine before the player it is attached to.
+            smoothMotion?.release()
             exo.release()
         }
     }
 
-    val resolutionLabel = videoSize
+    val resolutionLabel = (videoSize ?: trackVideoSize)
         ?.takeIf { it.width > 0 && it.height > 0 }
         ?.let { "${it.width}×${it.height}" }
 
@@ -2018,6 +2059,7 @@ fun PlayerScreen(
                     applySubtitleLayout(this, subtitleLayout)
                     playerView = this
                     player = exo
+                    smoothMotion?.let { bindSmoothMotion(it) }
                 }
             },
             update = { view ->
@@ -2025,12 +2067,16 @@ fun PlayerScreen(
                 // same resizeMode/keepScreenOn still triggers a requestLayout, and
                 // this block runs on every recompose (for example when the controls
                 // toggle), which showed up as a hitch on each tap.
-                if (view.player !== exo) view.player = exo
+                if (view.player !== exo) {
+                    view.player = exo
+                    smoothMotion?.let { view.bindSmoothMotion(it) }
+                }
                 if (view.keepScreenOn != keepScreenOnPref) view.keepScreenOn = keepScreenOnPref
                 if (view.resizeMode != ASPECT_MODES[aspectIndex]) {
                     view.resizeMode = ASPECT_MODES[aspectIndex]
                 }
             },
+            onRelease = { view -> if (smoothMotion != null) view.unbindSmoothMotion() },
             modifier = Modifier.fillMaxSize()
         )
 

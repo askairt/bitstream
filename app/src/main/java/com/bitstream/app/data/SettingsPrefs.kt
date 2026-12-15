@@ -21,6 +21,7 @@ object SettingsPrefs {
     private const val KEY_SKIP_STAMPS = "skip_stamps_enabled"
     private const val KEY_VOLUME_BOOST = "volume_boost_db"
     private const val KEY_BUFFER_PROFILE = "buffer_profile"
+    private const val KEY_SMOOTH_MOTION = "smooth_motion"
 
     // Controls
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -127,8 +128,14 @@ object SettingsPrefs {
         prefs(ctx).edit().putInt(KEY_BUFFER_PROFILE, value.coerceIn(0, BUFFER_PROFILES.size - 1)).apply()
     }
 
-    fun keepScreenOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_KEEP_SCREEN_ON, true)
+    /** GPU frame interpolation (Smooth motion). Off by default: it costs battery. */
+    fun smoothMotion(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_SMOOTH_MOTION, false)
 
+    fun setSmoothMotion(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_SMOOTH_MOTION, value).apply()
+    }
+
+    fun keepScreenOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_KEEP_SCREEN_ON, true)
     fun setKeepScreenOn(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
     }

@@ -1,0 +1,79 @@
+# Smooth motion (frame interpolation)
+
+An optional player feature that turns 24, 25 or 30 fps video into 60 fps by
+drawing in-between frames on the GPU. It is off by default: it costs battery and
+makes the phone warmer.
+
+## What it uses
+
+- Library: [Ivorisnoob/smoothmotion-android](https://github.com/Ivorisnoob/smoothmotion-android),
+  Apache-2.0. It is a port of `open-svpflow`, an independent reimplementation of
+  SmoothVideo Project's method. It estimates motion block by block on the GPU and
+  warps each new frame along it; it does not blend two frames together.
+- Needs OpenGL ES 3.2. On a phone without it, or with a driver that rejects the
+  shaders, `SmoothMotion.isSupported(context)` is false and nothing is installed.
+- It times frames to the display and asks for the higher refresh rate itself.
+- It backs off by itself for live streams, HDR, battery saver, a warm phone, and
+  when more than 10% of frames drop over about ten seconds.
+
+## Costs it imposed on the app
+
+- **Media3 1.9.3 to 1.11.0.** The library is tested against 1.11.0 and uses the
+  effect pipeline. The app's `media3` version in `gradle/libs.versions.toml` was
+  raised to match.
+- **minSdk 23 to 24.** The library requires 24. The version catalog and
+  `AGENTS.md` were updated.
+
+## Where it is wired
+
+`ui/screens/player/PlayerScreen.kt`:
+
+- `SmoothMotion.install(player, context, SmoothMotionConfig(enabled, maxFps = 60))`
+  runs right after `ExoPlayer.Builder(...).build()` and before the first
+  `prepare()`. Media3 decides on the first prepare whether video goes through an
+  effect pipeline, so installing later throws. The initial media item and
+  `prepare()` were moved into a one-shot `LaunchedEffect` so the install still
+  happens first.
+- `smoothMotion?.release()` runs before `exo.release()`.
+- The `PlayerView` is bound with `bindSmoothMotion` after its player is set, and
+  unbound in `onRelease`.
+- **The player reports a video size of 0x0 while the effect is in the pipeline**,
+  so the resolution badge falls back to the selected video track's `Format`
+  (`trackVideoSize` in `onTracksChanged`). `bindSmoothMotion` keeps the picture's
+  aspect and zoom correct.
+
+`ui/screens/settings/PlayerSettingsScreen.kt`:
+
+- A **Smooth motion** switch under Playback, shown only where
+  `SmoothMotion.isSupported` is true. The stored choice is
+  `SettingsPrefs.smoothMotion`.
+
+## Device check
+
+The emulator cannot run the engine (no ES 3.2); test on a phone with a 90 or
+120 Hz screen.
+
+```bash
+adb logcat -s SmoothMotion
+```
+
+Look for `Installed`, `Motion engine: compute (GLES 3.2)`, `Interpolating up to
+60 fps`, then a counters line every ten seconds with `out=` near the screen rate.
+
+Then confirm the acceptance points:
+
+1. With it off, playback is exactly as before: seek, quality switch, next
+   episode, picture-in-picture and rotation.
+2. With it on, a 24 or 30 fps video plays at 60 and the status line says so.
+3. Subtitles do not regress: delay, a side-loaded track, the sync screen, and the
+   embedded caption position.
+4. The resolution badge still shows the real size.
+5. A 60 fps video reads "Not needed"; battery saver reads "Paused: battery
+   saver"; a live stream reads "Paused: live stream".
+
+## Removing it
+
+Delete the `smoothmotion` version and libraries from the catalog, the two
+`implementation` lines, the install/release/bind/unbind calls, the
+`trackVideoSize` fallback, the settings switch and its strings, and the credit
+line. Put Media3 and minSdk back if nothing else needs them.

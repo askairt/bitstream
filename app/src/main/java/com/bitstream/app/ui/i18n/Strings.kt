@@ -572,7 +572,10 @@ data class BitStringsExtra2(
     val filterEnabled: String = "Enabled",
     val filterDisabled: String = "Disabled",
     val clearFilter: String = "Clear filter",
-    val noInstalledExtensions: String = "No extensions installed yet."
+    val noInstalledExtensions: String = "No extensions installed yet.",
+    val smoothMotion: String = "Smooth motion",
+    val smoothMotionDesc: String = "Draw in-between frames on the GPU so 24/30 fps video plays at 60 fps. Uses more battery.",
+    val smoothMotionUnsupported: String = "Not supported by this phone's graphics."
 )
 
 val EnglishStrings = BitStrings(
