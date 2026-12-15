@@ -112,15 +112,15 @@ Fast compile check while iterating (cheaper than a full APK):
 cd /root/bitstream && ANDROID_HOME=/opt/android-sdk ./gradlew :app:compileDebugKotlin --console=plain
 ```
 
-The app's unit tests cover subtitle format detection and cue timing, and CI runs
-them on every push and pull request:
+The app's unit tests cover subtitle format detection and cue timing. Run them
+before committing:
 
 ```bash
 cd /root/bitstream && ANDROID_HOME=/opt/android-sdk ./gradlew :app:testDebugUnitTest --console=plain
 ```
 
 Every `scripts/build.sh` run also guards the produced APK with
-`scripts/dex_guard.py`, and CI does the same on the debug APK. The guard fails
+`scripts/dex_guard.py`. The guard fails
 when a method declares more argument registers (`ins`) than the verifier
 accepts, which is the limit that once shipped a player `VerifyError`. Treat a
 failure as a build failure: split the method. Run it by hand on any APK or dex:

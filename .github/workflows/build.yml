@@ -1,9 +1,9 @@
 name: Build
 
+# Verification happens locally, through scripts/build.sh, the unit tests and
+# lintRelease; this workflow is here only for a manual run from the Actions tab.
+# Pushing or opening a pull request does not start it.
 on:
-  push:
-    branches: [ main ]
-  pull_request:
   workflow_dispatch:
 
 # A newer commit on the same branch makes the running build pointless.
