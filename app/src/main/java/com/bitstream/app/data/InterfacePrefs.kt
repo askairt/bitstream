@@ -33,6 +33,8 @@ object InterfacePrefs {
     private const val KEY_PLAYER_TITLE = "player_show_title"
     private const val KEY_PLAYER_LOCK = "player_show_lock"
     private const val KEY_PLAYER_MORE = "player_show_more"
+    private const val KEY_STATS_X = "stats_x"
+    private const val KEY_STATS_Y = "stats_y"
     private const val KEY_EFFECTS = "effects_mode"
 
     /** Minimum poster width in dp, from compact to large. */
@@ -213,6 +215,19 @@ object InterfacePrefs {
     fun setPlayerShowMore(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_PLAYER_MORE, value).apply()
         revisionState.intValue++
+    }
+
+    /** Last drag position of the live stats readout, in dp from the top-left. */
+    fun statsX(ctx: Context): Float = prefs(ctx).getFloat(KEY_STATS_X, 16f)
+
+    fun setStatsX(ctx: Context, value: Float) {
+        prefs(ctx).edit().putFloat(KEY_STATS_X, value).apply()
+    }
+
+    fun statsY(ctx: Context): Float = prefs(ctx).getFloat(KEY_STATS_Y, 64f)
+
+    fun setStatsY(ctx: Context, value: Float) {
+        prefs(ctx).edit().putFloat(KEY_STATS_Y, value).apply()
     }
 
     /**

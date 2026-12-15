@@ -15,11 +15,14 @@ import android.hardware.display.DisplayManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Rational
 import android.util.TypedValue
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -40,6 +43,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +66,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -99,6 +104,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -108,6 +115,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -505,10 +514,12 @@ fun PlayerScreen(
     val showPlayerMore = remember { InterfacePrefs.playerShowMore(context) }
     // Live stats overlay: toggled here so the sheet switch applies without reopening.
     var showStatsOverlay by remember { mutableStateOf(InterfacePrefs.playerShowStats(context)) }
-    val screenHz = remember {
-        context.getSystemService(DisplayManager::class.java)
-            ?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
-    }
+    // Smooth motion choices are hoisted so the player sheet, the engine and the
+    // display mode lock all read the same values.
+    var smoothEnabled by remember { mutableStateOf(SettingsPrefs.smoothMotion(context)) }
+    var smoothCap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
+    // Follows the panel's actual mode, so the readout does not lie after a switch.
+    val screenHz = rememberDisplayRefreshRate(context)
     val bufferProfile = remember { SettingsPrefs.BUFFER_PROFILES[SettingsPrefs.bufferProfile(context)] }
 
     // The currently playing stream; swapping a source / episode replaces this.
@@ -759,14 +770,30 @@ fun PlayerScreen(
                     exo,
                     context,
                     SmoothMotionConfig(
-                        enabled = SettingsPrefs.smoothMotion(context),
-                        maxFps = SettingsPrefs.smoothMotionEngineCap(context)
+                        enabled = smoothEnabled,
+                        maxFps = if (smoothCap == 0) 120 else smoothCap
                     )
                 )
             } else {
                 null
             }
         }.getOrNull()
+    }
+
+    // Ask the panel to run in a mode that matches the engine's output. Without
+    // this a 120 Hz phone can stay at 90 or 60 and the output beats against the
+    // panel, which is exactly the periodic hitch the user feels.
+    LaunchedEffect(smoothEnabled, smoothCap, activity) {
+        val maxHz = maxDisplayHz(context)
+        val target = when {
+            !smoothEnabled -> 0f
+            smoothCap == 0 -> maxHz
+            else -> minOf(smoothCap.toFloat(), maxHz)
+        }
+        applyPreferredMode(activity, target)
+    }
+    DisposableEffect(activity) {
+        onDispose { applyPreferredMode(activity, 0f) }
     }
 
     // Status and counters are collected inside the small composables that show
@@ -2607,11 +2634,7 @@ fun PlayerScreen(
                 onOpen = {
                     pauseForSheet()
                     showSmoothSheet = true
-                },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                    .padding(start = 16.dp, top = 64.dp)
+                }
             )
         }
 
@@ -3237,13 +3260,11 @@ fun PlayerScreen(
                     delay(500)
                 }
             }
-            var enabled by remember { mutableStateOf(smoothMotion.enabled) }
-            var cap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
             var showStats by remember { mutableStateOf(showStatsOverlay) }
             val effectiveCap = when {
-                screenHz <= 0f -> if (cap == 0) 120 else cap
-                cap == 0 -> screenHz.roundToInt()
-                else -> minOf(cap, screenHz.roundToInt())
+                screenHz <= 0f -> if (smoothCap == 0) 120 else smoothCap
+                smoothCap == 0 -> screenHz.roundToInt()
+                else -> minOf(smoothCap, screenHz.roundToInt())
             }
             PickerOverlay(
                 windowInsets = rememberSymmetricSafeDrawing(),
@@ -3284,9 +3305,9 @@ fun PlayerScreen(
                             modifier = Modifier.weight(1f)
                         )
                         BitToggle(
-                            checked = enabled,
+                            checked = smoothEnabled,
                             onCheckedChange = {
-                                enabled = it
+                                smoothEnabled = it
                                 smoothMotion.enabled = it
                                 SettingsPrefs.setSmoothMotion(context, it)
                             }
@@ -3338,24 +3359,24 @@ fun PlayerScreen(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            ChoicePill(label = s.extra2.smMatchScreen, selected = cap == 0) {
-                                cap = 0
+                            ChoicePill(label = s.extra2.smMatchScreen, selected = smoothCap == 0) {
+                                smoothCap = 0
                                 smoothMotion.maxFps = 120
                                 SettingsPrefs.setSmoothMotionMaxFps(context, 0)
                             }
                             listOf(60, 90, 120).forEach { value ->
-                                ChoicePill(label = "$value", selected = cap == value) {
-                                    cap = value
+                                ChoicePill(label = "$value", selected = smoothCap == value) {
+                                    smoothCap = value
                                     smoothMotion.maxFps = value
                                     SettingsPrefs.setSmoothMotionMaxFps(context, value)
                                 }
                             }
                         }
                         val screenRounded = screenHz.roundToInt()
-                        if (cap != 0 && screenRounded > cap) {
+                        if (smoothCap != 0 && screenRounded > smoothCap) {
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = s.extra2.smCapJudder(cap, screenRounded),
+                                text = s.extra2.smCapJudder(smoothCap, screenRounded),
                                 color = Color(0xFFFFB74D),
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -4724,18 +4745,21 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
 private fun fmtFps(value: Float): String = String.format(Locale.US, "%.2f", value)
 
 /**
- * A plain readout of what the interpolation engine is doing: two monospace lines,
- * no decoration, meant to be read. It stays put while the rest of the chrome is
- * hidden. Tapping opens the full sheet.
+ * A plain readout of what the interpolation engine is doing. Drag it anywhere on
+ * the screen; tap it to expand the counters. It is deliberately not a decorated
+ * card: it is meant to be read, and it stays put while the rest of the chrome is
+ * hidden.
  */
 @Composable
-private fun TelemetryOverlay(
+private fun BoxScope.TelemetryOverlay(
     smoothMotion: SmoothMotion,
     screenHz: Float,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    onOpen: () -> Unit
 ) {
     val s = LocalStrings.current
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
     val status by smoothMotion.status.collectAsState()
     var stats by remember { mutableStateOf<SmoothStats?>(null) }
     LaunchedEffect(smoothMotion) {
@@ -4744,28 +4768,108 @@ private fun TelemetryOverlay(
             delay(500)
         }
     }
+    var expanded by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var offset by remember {
+        mutableStateOf(
+            with(density) {
+                Offset(
+                    InterfacePrefs.statsX(context).dp.toPx(),
+                    InterfacePrefs.statsY(context).dp.toPx()
+                )
+            }
+        )
+    }
+    val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
+    val screenHeight = with(density) { configuration.screenHeightDp.dp.toPx() }
+    fun clamp(value: Offset): Offset = Offset(
+        value.x.coerceIn(0f, (screenWidth - size.width).coerceAtLeast(0f)),
+        value.y.coerceIn(0f, (screenHeight - size.height).coerceAtLeast(0f))
+    )
+    LaunchedEffect(screenWidth, screenHeight, size) {
+        offset = clamp(offset)
+    }
     val active = status is FrameInterpolationStatus.Active
-    Pressable(onClick = onOpen, modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0x99000000))
-                .padding(horizontal = 10.dp, vertical = 7.dp)
-        ) {
+    Column(
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
+            .onSizeChanged { size = it }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragEnd = {
+                        with(density) {
+                            InterfacePrefs.setStatsX(context, offset.x.toDp().value)
+                            InterfacePrefs.setStatsY(context, offset.y.toDp().value)
+                        }
+                    }
+                ) { change, drag ->
+                    change.consume()
+                    offset = clamp(offset + drag)
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures { expanded = !expanded }
+            }
+            .widthIn(max = 300.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x99000000))
+            .padding(horizontal = 10.dp, vertical = 7.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = smoothStatusText(status),
                 color = if (active) BitCyan else Color.White,
                 style = MaterialTheme.typography.labelMedium,
                 fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (expanded) "▾" else "⋯",
+                color = Color(0xFF9AA3B2),
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+        telemetryDetail(s.extra2, stats, screenHz)?.let { detail ->
+            Text(
+                text = detail,
+                color = Color(0xFF9AA3B2),
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
                 maxLines = 1
             )
-            telemetryDetail(s.extra2, stats, screenHz)?.let { detail ->
+        }
+        if (expanded) {
+            Spacer(Modifier.height(10.dp))
+            StatGrid(
+                listOf(
+                    s.extra2.smSource to (
+                        stats?.let { s.extra2.smFpsText(fmtFps(it.sourceFps)) } ?: "-"
+                        ),
+                    s.extra2.smOutput to (
+                        stats?.let { s.extra2.smFpsText(it.outputFps.toString()) } ?: "-"
+                        ),
+                    s.extra2.smTarget to (
+                        stats?.let { s.extra2.smFpsText(it.targetFps.toString()) } ?: "-"
+                        ),
+                    s.extra2.smScreen to s.extra2.smHzText(screenHz.roundToInt().toString()),
+                    s.extra2.smSynthesized to (stats?.synthesized?.toString() ?: "-"),
+                    s.extra2.smEmitted to (stats?.emitted?.toString() ?: "-"),
+                    s.extra2.smPairs to (stats?.pairs?.toString() ?: "-"),
+                    s.extra2.smUnmatched to (
+                        stats?.unmatchedPercent?.takeIf { it >= 0 }?.let { "$it%" } ?: "-"
+                        )
+                )
+            )
+            Spacer(Modifier.height(10.dp))
+            Pressable(onClick = onOpen) {
                 Text(
-                    text = detail,
-                    color = Color(0xFF9AA3B2),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1
+                    text = s.extra2.smOpenSheet,
+                    color = BitCyan,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -4814,3 +4918,57 @@ private fun snapshotStats(control: FrameInterpolationControl): SmoothStats = Smo
     engine = control.engine,
     active = control.active
 )
+
+/** The highest refresh rate the panel advertises, used for "Match screen". */
+private fun maxDisplayHz(context: Context): Float {
+    val display = context.getSystemService(DisplayManager::class.java)
+        ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return 120f
+    return runCatching { display.supportedModes.maxOf { it.refreshRate } }.getOrDefault(120f)
+}
+
+/**
+ * Sets the window's preferred display mode to the closest rate. The system may
+ * ignore it on some phones, but where it works the panel and the interpolated
+ * output run at the same rate, which is what removes the periodic hitch.
+ */
+private fun applyPreferredMode(activity: Activity?, targetHz: Float) {
+    val window = activity?.window ?: return
+    val display = activity.getSystemService(DisplayManager::class.java)
+        ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+    val modes = runCatching { display.supportedModes }.getOrNull() ?: return
+    if (modes.isEmpty()) return
+    val attrs = window.attributes
+    if (targetHz <= 0f) {
+        attrs.preferredDisplayModeId = 0
+    } else {
+        val best = modes.minByOrNull { abs(it.refreshRate - targetHz) } ?: return
+        attrs.preferredDisplayModeId = best.modeId
+    }
+    window.attributes = attrs
+}
+
+/** The panel's current refresh rate, updated when the system switches modes. */
+@Composable
+private fun rememberDisplayRefreshRate(context: Context): Float {
+    val manager = remember(context) { context.getSystemService(DisplayManager::class.java) }
+    var hz by remember {
+        mutableFloatStateOf(
+            manager?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
+        )
+    }
+    DisposableEffect(manager) {
+        if (manager == null) return@DisposableEffect onDispose {}
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY) {
+                    hz = manager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: hz
+                }
+            }
+        }
+        manager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        onDispose { manager.unregisterDisplayListener(listener) }
+    }
+    return hz
+}

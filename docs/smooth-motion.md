@@ -48,6 +48,21 @@ makes the phone warmer.
   `SmoothMotion.isSupported` is true. The stored choice is
   `SettingsPrefs.smoothMotion`.
 
+## Panel matching
+
+A 120 Hz phone does not have to run at 120: the system can keep the app at 90 or
+60. If the engine targets 120 while the panel sits at 60, every output frame
+lands on one or two refreshes and the picture hitches. While the player is open,
+the app therefore sets the window's `preferredDisplayModeId` to the supported
+mode closest to the engine target (the highest mode for Match screen) and clears
+it on exit. The stats readout follows the panel's real mode through
+`DisplayManager.DisplayListener`, so `screen` is the current mode, not the
+capability.
+
+If the readout still hitches with `output` and `screen` equal, the panel is not
+the problem: the GPU is missing frames. Lower the cap (120 to 90 to 60) or the
+video resolution until `output` holds steady.
+
 ## In the player
 
 - An icon-only chip sits at the top of the left track rail, above CC. It tints

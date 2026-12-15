@@ -29,9 +29,10 @@ on top of anything else and the same slot is reused as the chrome changes.
 - **Top band** (`TopStart`, gradient): back, title and source (optional), the
   resolution pill, the lock (optional). It is one row, so it never grows taller
   than the content it is set to show.
-- **Telemetry** (`TopStart`, below the top band, optional): a two-line monospace
-  readout of the interpolation stats. It is outside the controls, so it can be
-  watched with the chrome hidden.
+- **Telemetry** (`TopStart`, draggable, optional): a two-line monospace readout of
+  the interpolation stats. It is outside the controls, so it can be watched with
+  the chrome hidden. Drag it anywhere on the screen (the position is remembered);
+  tap it to expand into the full counters, with a link to the sheet.
 - **Transient notices** (`TopCenter`): resume and auto-next share one column
   with an 8 dp gap. They used to sit at the same offset and overlap.
 - **Left rail** (`CenterStart`, between the telemetry and the bottom band):
