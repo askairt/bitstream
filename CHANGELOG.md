@@ -3,6 +3,48 @@
 All notable changes to this project are documented here.
 Version format: `YYYY.MM.DD-HHMM` (full date + time).
 
+## 2026.12.15-1304
+
+### Added
+- Smooth motion, optional GPU frame interpolation for 24-30 fps video: a chip in
+  the player, a draggable live stats readout, and a dedicated Settings > Smooth
+  motion page with the panel rate, the frame rate cap, the learned rate, the
+  automatic step down and a stop-instead-of-stutter fallback.
+- A player rebuilt around one bottom action bar and a settings gear, inspired by
+  ExoPlayer and MX Player. The top band holds back, title, resolution, lock and
+  the gear; the bottom band holds the seek bar, a centred action row and the
+  contextual skip chip. The gear groups Playback, Tracks, Motion and Tools.
+- Pinch to zoom the video from fit to 3x, with the factor in the centre HUD.
+- External players now receive a formatted title (SxxExx, Exx or year), the
+  request headers including Referer, and the current playback position.
+- Trakt: device-code sign-in, an account store, scrobbling start, pause and stop,
+  token refresh and an in-app scrobble switch.
+- The Sources screen is rebuilt as Extensions, with sorting, filtering,
+  multi-select, bulk uninstall, enable, disable and update, and an Extensions tab.
+- A translation workbench, with Indonesian, Spanish, Portuguese and French at
+  100% and the remaining languages falling back to English per key.
+- Telegram community links in the app.
+
+### Changed
+- The player stats readout is a dense two-column monospace table instead of
+  separate metric cards.
+- Media3 is 1.11.0 and minSdk is 24, both required by the interpolation engine.
+- While the player is open the display mode is locked to the engine target, at
+  the panel's current resolution, so output and panel stay aligned.
+
+### Fixed
+- A player VerifyError on some devices: the back handler now lives in a small
+  composable and the chrome is split into smaller ones, keeping the main method
+  under ART's verification limits.
+- Haptics: the app now declares VIBRATE, so the haptics switch actually vibrates.
+- The duplicate smooth motion switch was removed from Player settings; the
+  dedicated page is the single entry point.
+
+### Performance
+- Smooth motion steps 120 to 90 to 60 within about 1.5 s when the phone cannot
+  hold the target, then stops instead of dropping frames, and remembers the rate
+  the phone held so the next video starts there.
+
 ## 2026.12.14-2021
 
 ### Added
