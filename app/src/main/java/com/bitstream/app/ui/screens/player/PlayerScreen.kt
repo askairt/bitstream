@@ -176,6 +176,7 @@ import com.bitstream.app.engine.SubtitleParserFactoryImpl
 import com.bitstream.app.engine.SubtitlePrefs
 import com.bitstream.app.engine.SubtitleFileRef
 import com.bitstream.app.engine.SubtitleFiles
+import com.bitstream.app.engine.subtitleLineAt
 import com.bitstream.app.engine.SubtitleTitleState
 import com.bitstream.app.engine.SubtitleStyle
 import com.bitstream.app.engine.SubtitleAuthKind
@@ -4829,9 +4830,7 @@ private fun PlayerSubtitleOverlay(
     // The line to show right now: the last cue that has started once the delay is
     // added. Cues without a duration stay up until the next one.
     val line = remember(cues, positionMs, offsetMs) {
-        val at = positionMs + offsetMs
-        (cues.lastOrNull { at >= it.startMs && at < it.endMs }
-            ?: cues.lastOrNull { at >= it.startMs && it.durationMs <= 0L })?.text
+        subtitleLineAt(cues, positionMs, offsetMs)?.text
     }
 
     if (line != null) {

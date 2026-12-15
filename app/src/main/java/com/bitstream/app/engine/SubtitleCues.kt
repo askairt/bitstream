@@ -26,6 +26,20 @@ data class SubtitleCue(
 }
 
 /**
+ * The line to show for [positionMs], with the per-title [offsetMs] added. The
+ * offset is what the sync screen edits: a positive delay adds to the position,
+ * so the line appears earlier. Cues without a duration stay up until the next
+ * one, which is how side-loaded SRT files usually end.
+ *
+ * Kept as a plain function so the timing rule can be tested without the player.
+ */
+fun subtitleLineAt(cues: List<SubtitleCue>, positionMs: Long, offsetMs: Long): SubtitleCue? {
+    val at = positionMs + offsetMs
+    return cues.lastOrNull { at >= it.startMs && at < it.endMs }
+        ?: cues.lastOrNull { at >= it.startMs && it.durationMs <= 0L }
+}
+
+/**
  * Reads a side-loaded subtitle and returns its cues (best effort). Used to show
  * the subtitle list in the sync screen, like CloudStream's offset dialog.
  */
