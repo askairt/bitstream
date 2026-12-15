@@ -79,6 +79,7 @@ import java.util.Locale
 fun SettingsScreen(
     onOpenProviders: () -> Unit,
     onOpenPlayerSettings: () -> Unit,
+    onOpenSmoothMotion: () -> Unit,
     onOpenSubtitleSettings: () -> Unit,
     onOpenOnlineSubtitles: () -> Unit,
     onOpenLanguage: () -> Unit,
@@ -228,6 +229,8 @@ fun SettingsScreen(
                 SettingsRow(s.sourceProvider, s.sourceProviderDesc, onOpenProviders)
                 RowDivider()
                 SettingsRow(s.player, s.playerDesc, onOpenPlayerSettings)
+                RowDivider()
+                SettingsRow(s.extra2.smoothMotion, s.extra2.smoothMotionDesc, onOpenSmoothMotion)
                 RowDivider()
                 SettingsRow(s.subtitleSettings, s.subtitleSettingsDesc, onOpenSubtitleSettings)
                 RowDivider()

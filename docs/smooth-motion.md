@@ -42,11 +42,15 @@ makes the phone warmer.
   (`trackVideoSize` in `onTracksChanged`). `bindSmoothMotion` keeps the picture's
   aspect and zoom correct.
 
-`ui/screens/settings/PlayerSettingsScreen.kt`:
+`ui/screens/settings/SmoothMotionSettingsScreen.kt`:
 
-- A **Smooth motion** switch under Playback, shown only where
-  `SmoothMotion.isSupported` is true. The stored choice is
-  `SettingsPrefs.smoothMotion`.
+- A dedicated **Smooth motion** page under Settings > Playback owns every control:
+  the support and panel status, the on/off switch, the frame rate cap with its
+  trade-off, the automatic step-down and guard rules, the pause reasons, and the
+  battery and engine notes. The quick switch in Player settings and the sheet in
+  the player write the same two prefs.
+- The stored choice is `SettingsPrefs.smoothMotion`; the cap is
+  `SettingsPrefs.smoothMotionMaxFps` (0 = match screen).
 
 ## Panel matching
 
@@ -65,9 +69,9 @@ video resolution until `output` holds steady.
 
 ## In the player
 
-- An icon-only chip sits at the top of the left track rail, above CC. It tints
-  cyan while interpolation is running. It is only shown when the effect was
-  installed and the setting allows it.
+- An icon-only chip sits in the bottom action bar. It tints cyan while
+  interpolation is running. It is only shown when the effect was installed and
+  the setting allows it.
 - Tapping it opens a sheet with the live state, an on/off switch, a **Match
   screen / 60 / 90 / 120** cap, a **Stats on screen** switch and a two-column
   panel of live counters: source and output fps, target, screen Hz, frames
@@ -85,8 +89,8 @@ video resolution until `output` holds steady.
 
 ## Interface settings
 
-Settings > Interface > Player now also covers the title, the lock, the More
-button, the smooth motion chip, the live stats overlay and an **Icon-only
+Settings > Interface > Player now also covers the title, the lock, the settings
+gear, the smooth motion chip, the live stats overlay and an **Icon-only
 buttons** switch. With icon-only on, the player chips drop their labels and
 their icons grow from 20 dp to 22 dp over a stronger scrim, so an unlabelled row
 still reads clearly.

@@ -626,6 +626,24 @@ data class BitStringsExtra2(
     val smShortEmitted: String = "emit",
     val smShortPairs: String = "pair",
     val smShortUnmatched: String = "miss",
+    val smStatusSection: String = "Status",
+    val smSupportedDevice: String = "Supported by this phone",
+    val smPanelNow: (String) -> String = { hz -> "Now $hz Hz" },
+    val smPanelMax: (String) -> String = { hz -> "Up to $hz Hz" },
+    val smInterpolationSection: String = "Interpolation",
+    val smToggleDesc: String =
+        "Draw extra frames between the real ones. The video keeps its timing, the motion looks smoother.",
+    val smToggleStatsDesc: String = "Show the live readout on top of the video while it plays.",
+    val smCapOptionDesc: String =
+        "Match screen uses the panel's own rate, which gives the most even pacing. A fixed cap is easier on the GPU.",
+    val smAutoSection: String = "Automatic step down",
+    val smGuardNote: String =
+        "If more than 10% of frames are dropped, the engine pauses instead of showing stutter.",
+    val smPauseSection: String = "When it pauses",
+    val smNotesSection: String = "Notes",
+    val smBatteryNote: String =
+        "Interpolation uses more battery and can warm the phone. Pausing on battery saver and heat is automatic.",
+    val smEngineNote: (String) -> String = { v -> "Engine built for Media3 $v." },
     val playerShowTitleLabel: String = "Title and source",
     val playerShowTitleDesc: String = "The title and source line at the top of the player.",
     val playerShowLockLabel: String = "Lock button",
