@@ -1,0 +1,14 @@
+{
+  "lang": "fr",
+  "extra2": {
+    "playbackSettings": "Réglages de lecture",
+    "playbackSection": "Lecture",
+    "tracksSection": "Pistes",
+    "toolsSection": "Outils",
+    "aspectLabel": "Format d'image",
+    "playerActionBarLabel": "Barre d'actions",
+    "playerActionBarDesc": "La rangée de boutons rapides sous la barre de progression.",
+    "playerShowGearLabel": "Engrenage des réglages",
+    "playerShowGearDesc": "L'engrenage qui ouvre toutes les options de lecture dans une feuille."
+  }
+}

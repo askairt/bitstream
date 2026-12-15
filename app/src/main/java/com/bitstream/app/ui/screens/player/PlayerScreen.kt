@@ -512,7 +512,7 @@ fun PlayerScreen(
     val showSmoothChip = remember { InterfacePrefs.playerShowSmooth(context) }
     val showPlayerTitle = remember { InterfacePrefs.playerShowTitle(context) }
     val showPlayerLock = remember { InterfacePrefs.playerShowLock(context) }
-    val showPlayerMore = remember { InterfacePrefs.playerShowMore(context) }
+    val showPlayerSettings = remember { InterfacePrefs.playerShowMore(context) }
     // Live stats overlay: toggled here so the sheet switch applies without reopening.
     var showStatsOverlay by remember { mutableStateOf(InterfacePrefs.playerShowStats(context)) }
     // Smooth motion choices are hoisted so the player sheet, the engine and the
@@ -928,14 +928,14 @@ fun PlayerScreen(
     var showEpisodeSheet by remember { mutableStateOf(false) }
     var showBoostSheet by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
-    var showMoreSheet by remember { mutableStateOf(false) }
+    var showSettingsSheet by remember { mutableStateOf(false) }
     var showSmoothSheet by remember { mutableStateOf(false) }
     // Any picker/sheet open. While one is open the player gestures are disabled
     // and Back closes the sheet instead of leaving the player.
     val anySheetOpen = showSubtitleSheet || showSourceSheet || showQualitySheet ||
         showSpeedSheet || showSyncSheet || showAudioSheet || showSubtitleStyleSheet ||
         showDownloadSheet || showImportLinkSheet || showEpisodeSheet ||
-        showBoostSheet || showSleepSheet || showMoreSheet || showSmoothSheet
+        showBoostSheet || showSleepSheet || showSettingsSheet || showSmoothSheet
     // Sleep timer: ms still left to play before pausing. 0 = off.
     var sleepRemainingMs by remember { mutableLongStateOf(0L) }
     // True = stop when the current episode finishes instead of a fixed countdown.
@@ -1894,9 +1894,9 @@ fun PlayerScreen(
     // Keyed on controlsEpoch (bumped whenever the controls are shown) instead of
     // controlsVisible, so the screen body does not subscribe to the visibility
     // flag; reading it inside the block is not a composition read.
-    LaunchedEffect(controlsEpoch, isPlaying, playbackError, controlsTimeoutSec, showSyncSheet, showEpisodeSheet, showMoreSheet, showSmoothSheet) {
+    LaunchedEffect(controlsEpoch, isPlaying, playbackError, controlsTimeoutSec, showSyncSheet, showEpisodeSheet, showSettingsSheet, showSmoothSheet) {
         if (controlsVisible && isPlaying && playbackError == null && controlsTimeoutSec > 0 &&
-            !showSyncSheet && !showEpisodeSheet && !showMoreSheet && !showSmoothSheet
+            !showSyncSheet && !showEpisodeSheet && !showSettingsSheet && !showSmoothSheet
         ) {
             delay(controlsTimeoutSec * 1000L)
             controlsVisible = false
@@ -2063,7 +2063,7 @@ fun PlayerScreen(
                 showEpisodeSheet = false
                 showBoostSheet = false
                 showSleepSheet = false
-                showMoreSheet = false
+                showSettingsSheet = false
                 showSmoothSheet = false
                 resumeAfterSheetIfNeeded()
             }
@@ -2644,6 +2644,18 @@ fun PlayerScreen(
                         lockHintEpoch++
                     }
                 }
+                if (showPlayerSettings) {
+                    Spacer(Modifier.width(10.dp))
+                    CircleButton(
+                        R.drawable.ic_player_settings,
+                        size = 40,
+                        contentDescription = s.extra2.playbackSettings
+                    ) {
+                        pauseForSheet()
+                        showSettingsSheet = true
+                        bumpControls()
+                    }
+                }
             }
         }
 
@@ -2658,28 +2670,6 @@ fun PlayerScreen(
                     showSmoothSheet = true
                 }
             )
-        }
-
-        // More tools, tucked right under the lock so the action bar stays short.
-        // Holds download, sleep timer, picture-in-picture and external player.
-        AnimatedVisibility(
-            visible = controlsVisible && !locked && showPlayerMore,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(rememberSymmetricSafeDrawing())
-                .padding(top = 56.dp, end = 16.dp)
-        ) {
-            CircleButton(
-                R.drawable.ic_player_more,
-                size = 40,
-                contentDescription = s.extra.moreActions
-            ) {
-                pauseForSheet()
-                showMoreSheet = true
-                bumpControls()
-            }
         }
 
         // Center transport controls (hidden while the sync panel is open).
@@ -2900,7 +2890,7 @@ fun PlayerScreen(
 
         // Short playback settings, on the right edge, vertically centred. Optional
         // (Settings > Interface).
-        val railRightTop = if (showPlayerMore) 104.dp else 72.dp
+        val railRightTop = 72.dp
         AnimatedVisibility(
             visible = controlsVisible && !locked && showToolRail,
             enter = fadeIn(),
@@ -3600,19 +3590,124 @@ fun PlayerScreen(
             }
         }
 
-        if (showMoreSheet) {
-            // Only the rarely-used tools live here, so the video stays clear on the
-            // sides. Picking an item closes the sheet and resumes playback.
+        if (showSettingsSheet) {
+            // One hub for everything the player can change, like ExoPlayer's
+            // settings menu and MX Player's options list. The direct buttons on the
+            // action bar are shortcuts into these same sheets, so there is one
+            // implementation per concern.
             val closeAndResume = {
-                showMoreSheet = false
+                showSettingsSheet = false
                 resumeAfterSheetIfNeeded()
             }
+            // Opening a subsection keeps the pause; the sub-sheet resumes on close.
+            val into: () -> Unit = { showSettingsSheet = false }
             PickerOverlay(
                 windowInsets = rememberSymmetricSafeDrawing(),
-                title = s.extra.moreActions,
+                title = s.extra2.playbackSettings,
                 subtitle = playingTitle,
                 onClose = closeAndResume
             ) {
+                SheetSection(s.extra2.playbackSection)
+                MoreActionRow(
+                    R.drawable.ic_player_speed,
+                    s.speed,
+                    speedLabel(SPEEDS[speedIndex])
+                ) {
+                    into()
+                    showSpeedSheet = true
+                }
+                Spacer(Modifier.height(8.dp))
+                MoreActionRow(
+                    R.drawable.ic_player_aspect,
+                    s.extra2.aspectLabel,
+                    ASPECT_LABELS[aspectIndex]
+                ) {
+                    aspectIndex = (aspectIndex + 1) % ASPECT_MODES.size
+                    bumpControls()
+                }
+                if (videoHeights.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    MoreActionRow(
+                        R.drawable.ic_player_quality,
+                        s.quality,
+                        if (maxHeight > 0) "${maxHeight}p" else s.auto
+                    ) {
+                        into()
+                        showQualitySheet = true
+                    }
+                }
+                if (apiName != null && !currentData.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    MoreActionRow(R.drawable.ic_player_sources, s.source) {
+                        into()
+                        showSourceSheet = true
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                MoreActionRow(
+                    R.drawable.ic_player_volume,
+                    s.extra.volumeBoost,
+                    s.extra.volumeBoostDb(volumeBoostDb)
+                ) {
+                    into()
+                    showBoostSheet = true
+                }
+
+                Spacer(Modifier.height(18.dp))
+                SheetSection(s.extra2.tracksSection)
+                MoreActionRow(R.drawable.ic_player_cc, s.subtitles, activeSubtitle) {
+                    into()
+                    showSubtitleSheet = true
+                }
+                if (audioEntries.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    MoreActionRow(R.drawable.ic_player_audio, s.audio, activeAudio) {
+                        into()
+                        showAudioSheet = true
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                MoreActionRow(R.drawable.ic_player_subtitle_style, s.subtitleStyle) {
+                    into()
+                    showSubtitleStyleSheet = true
+                }
+                if (selectedSideSubtitleUrl != null) {
+                    Spacer(Modifier.height(8.dp))
+                    MoreActionRow(
+                        R.drawable.ic_player_sync,
+                        s.subtitleSync,
+                        if (subOffset == 0L) null else subtitleOffsetText(subOffset)
+                    ) {
+                        into()
+                        syncEditMs = subOffset
+                        // Set before the sheet composes, like the left-rail button.
+                        syncPosition = exo.currentPosition.coerceAtLeast(0L)
+                        showSyncSheet = true
+                    }
+                }
+
+                if (smoothMotion != null) {
+                    Spacer(Modifier.height(18.dp))
+                    SheetSection(s.extra2.smoothMotion)
+                    MoreActionRow(
+                        R.drawable.ic_player_smooth,
+                        s.extra2.smoothMotion,
+                        null
+                    ) {
+                        into()
+                        showSmoothSheet = true
+                    }
+                }
+
+                Spacer(Modifier.height(18.dp))
+                SheetSection(s.extra2.toolsSection)
+                if (episodeList.isNotEmpty()) {
+                    MoreActionRow(R.drawable.ic_player_episodes, s.episodes) {
+                        into()
+                        showEpisodeSheet = true
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 MoreActionRow(
                     R.drawable.ic_player_download,
                     when {
@@ -3652,13 +3747,13 @@ fun PlayerScreen(
                     }
                 ) {
                     // The sleep sheet resumes playback on its own close.
-                    showMoreSheet = false
+                    showSettingsSheet = false
                     showSleepSheet = true
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     Spacer(Modifier.height(8.dp))
                     MoreActionRow(R.drawable.ic_player_pip, s.extra.pictureInPicture) {
-                        showMoreSheet = false
+                        showSettingsSheet = false
                         resumeAfterSheetIfNeeded()
                         enterPip()
                     }
@@ -3667,7 +3762,7 @@ fun PlayerScreen(
                 MoreActionRow(R.drawable.ic_player_external, s.extra.externalPlayer) {
                     // Handing the stream to another app must silence the internal
                     // player; resuming it here left both playing at once.
-                    showMoreSheet = false
+                    showSettingsSheet = false
                     resumeAfterSheet = false
                     sheetPauseHeld = false
                     runCatching { exo.pause() }
@@ -3686,7 +3781,7 @@ fun PlayerScreen(
                     confirmRemoveDownload = false
                     OfflineStore.remove(context, variant.url)
                     downloadState = Download.STATE_STOPPED
-                    showMoreSheet = false
+                    showSettingsSheet = false
                     resumeAfterSheetIfNeeded()
                 },
                 onCancel = { confirmRemoveDownload = false }
@@ -3999,7 +4094,7 @@ private fun OptionChip(
     }
 }
 
-/** One row inside the player's More sheet: icon, label and optional value. */
+/** One row inside the player's playback settings sheet: icon, label, value. */
 @Composable
 private fun MoreActionRow(
     icon: Int,
@@ -4020,6 +4115,18 @@ private fun MoreActionRow(
             )
         },
         onClick = onClick
+    )
+}
+
+/** A small muted section heading inside the player settings sheet. */
+@Composable
+private fun SheetSection(title: String) {
+    Text(
+        text = title,
+        color = Color(0xFF9AA3B2),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(bottom = 10.dp)
     )
 }
 

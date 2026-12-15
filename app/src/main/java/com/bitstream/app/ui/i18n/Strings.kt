@@ -637,7 +637,16 @@ data class BitStringsExtra2(
     val playerStatsLabel: String = "Live stats overlay",
     val playerStatsDesc: String = "A small readout of the interpolation stats while a video plays.",
     val playerSmoothChipLabel: String = "Smooth motion button",
-    val playerSmoothChipDesc: String = "The interpolation chip at the top of the player's left rail."
+    val playerSmoothChipDesc: String = "The interpolation chip at the top of the player's left rail.",
+    val playbackSettings: String = "Playback settings",
+    val playbackSection: String = "Playback",
+    val tracksSection: String = "Tracks",
+    val toolsSection: String = "Tools",
+    val aspectLabel: String = "Aspect ratio",
+    val playerActionBarLabel: String = "Action bar",
+    val playerActionBarDesc: String = "The row of quick buttons under the seek bar.",
+    val playerShowGearLabel: String = "Settings gear",
+    val playerShowGearDesc: String = "The gear that opens every playback option in one sheet."
 )
 
 val EnglishStrings = BitStrings(

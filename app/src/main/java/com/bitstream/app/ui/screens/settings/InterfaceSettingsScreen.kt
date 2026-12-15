@@ -60,8 +60,6 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     var playerSource by remember { mutableStateOf(InterfacePrefs.playerShowSource(context)) }
     var playerEpisode by remember { mutableStateOf(InterfacePrefs.playerShowEpisode(context)) }
     var playerResolution by remember { mutableStateOf(InterfacePrefs.playerShowResolution(context)) }
-    var playerTrackRail by remember { mutableStateOf(InterfacePrefs.playerShowTrackRail(context)) }
-    var playerToolRail by remember { mutableStateOf(InterfacePrefs.playerShowToolRail(context)) }
     var playerProgress by remember { mutableStateOf(InterfacePrefs.playerShowProgress(context)) }
     var playerChips by remember { mutableStateOf(InterfacePrefs.playerShowChips(context)) }
     var playerIconsOnly by remember { mutableStateOf(InterfacePrefs.playerIconsOnly(context)) }
@@ -196,24 +194,6 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
             }
             RowDivider()
             ToggleRow(
-                s.extra.playerShowTrackRail,
-                s.extra.playerShowTrackRailDesc,
-                playerTrackRail
-            ) {
-                playerTrackRail = it
-                InterfacePrefs.setPlayerShowTrackRail(context, it)
-            }
-            RowDivider()
-            ToggleRow(
-                s.extra.playerShowToolRail,
-                s.extra.playerShowToolRailDesc,
-                playerToolRail
-            ) {
-                playerToolRail = it
-                InterfacePrefs.setPlayerShowToolRail(context, it)
-            }
-            RowDivider()
-            ToggleRow(
                 s.extra.playerShowProgress,
                 s.extra.playerShowProgressDesc,
                 playerProgress
@@ -222,7 +202,7 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
                 InterfacePrefs.setPlayerShowProgress(context, it)
             }
             RowDivider()
-            ToggleRow(s.extra.playerShowChips, s.extra.playerShowChipsDesc, playerChips) {
+            ToggleRow(s.extra2.playerActionBarLabel, s.extra2.playerActionBarDesc, playerChips) {
                 playerChips = it
                 InterfacePrefs.setPlayerShowChips(context, it)
             }
@@ -237,7 +217,7 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
                 InterfacePrefs.setPlayerShowLock(context, it)
             }
             RowDivider()
-            ToggleRow(s.extra2.playerShowMoreLabel, s.extra2.playerShowMoreDesc, playerMore) {
+            ToggleRow(s.extra2.playerShowGearLabel, s.extra2.playerShowGearDesc, playerMore) {
                 playerMore = it
                 InterfacePrefs.setPlayerShowMore(context, it)
             }
