@@ -1,0 +1,7 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "smHardMotion": "Movimento difícil: %1$s% do quadro não tem boa correspondência, então artefatos são mais prováveis.",
+    "smCapJudder": "%1$s fps em uma tela de %2$s Hz pode engasgar. Igualar à tela dá ritmo uniforme."
+  }
+}

@@ -137,6 +137,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import io.github.ivorisnoob.smoothmotion.media3.FrameInterpolationControl
 import io.github.ivorisnoob.smoothmotion.media3.FrameInterpolationStatus
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotion
 import io.github.ivorisnoob.smoothmotion.media3.SmoothMotionConfig
@@ -220,8 +221,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -770,12 +769,9 @@ fun PlayerScreen(
         }.getOrNull()
     }
 
-    // Live status for the player chip and the sheet. Null when the device does
-    // not support the engine, so the chip is hidden.
-    val smoothStatusFlow: StateFlow<FrameInterpolationStatus?> = remember(smoothMotion) {
-        smoothMotion?.status ?: MutableStateFlow(null)
-    }
-    val smoothStatus by smoothStatusFlow.collectAsState()
+    // Status and counters are collected inside the small composables that show
+    // them (the chip, the telemetry overlay, the sheet), so a 500 ms stats tick
+    // does not recompose the whole player.
 
     // The initial media item waits for the effect to be installed; later changes are
     // handled by the mediaItem effect below.
@@ -873,27 +869,6 @@ fun PlayerScreen(
     var showSleepSheet by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
     var showSmoothSheet by remember { mutableStateOf(false) }
-    // Snapshot of the engine counters while the sheet is open; the control object
-    // is written on the GL thread, so the sheet polls it into state.
-    var smoothStats by remember { mutableStateOf<SmoothStats?>(null) }
-    LaunchedEffect(showSmoothSheet, showStatsOverlay, smoothMotion) {
-        if (!showSmoothSheet && !showStatsOverlay) return@LaunchedEffect
-        val control = smoothMotion?.control ?: return@LaunchedEffect
-        while (true) {
-            smoothStats = SmoothStats(
-                sourceFps = control.sourceFps,
-                outputFps = control.outputFps,
-                targetFps = control.targetFps,
-                synthesized = control.synthesized,
-                emitted = control.emitted,
-                pairs = control.pairs,
-                unmatchedPercent = control.unmatchedPercent,
-                engine = control.engine,
-                active = control.active
-            )
-            delay(500)
-        }
-    }
     // Any picker/sheet open. While one is open the player gestures are disabled
     // and Back closes the sheet instead of leaving the player.
     val anySheetOpen = showSubtitleSheet || showSourceSheet || showQualitySheet ||
@@ -2579,8 +2554,7 @@ fun PlayerScreen(
         // can be watched with the chrome hidden, and taps through to the full sheet.
         if (showStatsOverlay && smoothMotion != null) {
             TelemetryOverlay(
-                status = smoothStatus,
-                stats = smoothStats,
+                smoothMotion = smoothMotion,
                 screenHz = screenHz,
                 onOpen = {
                     pauseForSheet()
@@ -2773,12 +2747,7 @@ fun PlayerScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (smoothMotion != null && showSmoothChip) {
-                    OptionChip(
-                        icon = R.drawable.ic_player_smooth,
-                        label = null,
-                        active = smoothStatus is FrameInterpolationStatus.Active,
-                        contentDescription = s.extra2.smoothMotion
-                    ) {
+                    SmoothMotionChip(smoothMotion) {
                         pauseForSheet()
                         showSmoothSheet = true
                         bumpControls()
@@ -3212,7 +3181,14 @@ fun PlayerScreen(
         }
 
         if (showSmoothSheet && smoothMotion != null) {
-            val stats = smoothStats
+            val status by smoothMotion.status.collectAsState()
+            var stats by remember { mutableStateOf<SmoothStats?>(null) }
+            LaunchedEffect(smoothMotion) {
+                while (true) {
+                    stats = snapshotStats(smoothMotion.control)
+                    delay(500)
+                }
+            }
             var enabled by remember { mutableStateOf(smoothMotion.enabled) }
             var cap by remember { mutableIntStateOf(SettingsPrefs.smoothMotionMaxFps(context)) }
             var showStats by remember { mutableStateOf(showStatsOverlay) }
@@ -3231,9 +3207,9 @@ fun PlayerScreen(
                 }
             ) {
                 Text(
-                    text = smoothStatusText(smoothStatus),
+                    text = smoothStatusText(status),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = if (smoothStatus is FrameInterpolationStatus.Active) {
+                    color = if (status is FrameInterpolationStatus.Active) {
                         BitCyan
                     } else {
                         Color.White
@@ -3327,6 +3303,15 @@ fun PlayerScreen(
                                 }
                             }
                         }
+                        val screenRounded = screenHz.roundToInt()
+                        if (cap != 0 && screenRounded > cap) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = s.extra2.smCapJudder(cap, screenRounded),
+                                color = Color(0xFFFFB74D),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -3362,6 +3347,15 @@ fun PlayerScreen(
                     value = stats?.engine?.takeIf { it.isNotBlank() } ?: "-",
                     modifier = Modifier.fillMaxWidth()
                 )
+                val unmatched = stats?.unmatchedPercent ?: -1
+                if (unmatched >= 8) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = s.extra2.smHardMotion(unmatched),
+                        color = Color(0xFFFFB74D),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
 
@@ -4688,13 +4682,20 @@ private fun fmtFps(value: Float): String = String.format(Locale.US, "%.2f", valu
  */
 @Composable
 private fun TelemetryOverlay(
-    status: FrameInterpolationStatus?,
-    stats: SmoothStats?,
+    smoothMotion: SmoothMotion,
     screenHz: Float,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val s = LocalStrings.current
+    val status by smoothMotion.status.collectAsState()
+    var stats by remember { mutableStateOf<SmoothStats?>(null) }
+    LaunchedEffect(smoothMotion) {
+        while (true) {
+            stats = snapshotStats(smoothMotion.control)
+            delay(500)
+        }
+    }
     val active = status is FrameInterpolationStatus.Active
     Pressable(onClick = onOpen, modifier = modifier) {
         Column(
@@ -4735,3 +4736,33 @@ private fun telemetryDetail(
     val unmatched = if (stats.unmatchedPercent >= 0) "${stats.unmatchedPercent}%" else null
     return listOfNotNull(hz, frames, unmatched).joinToString(" · ")
 }
+
+/**
+ * The player chip. It collects the status itself, so a status change repaints the
+ * chip and not the whole player.
+ */
+@Composable
+private fun SmoothMotionChip(smoothMotion: SmoothMotion, onClick: () -> Unit) {
+    val s = LocalStrings.current
+    val status by smoothMotion.status.collectAsState()
+    OptionChip(
+        icon = R.drawable.ic_player_smooth,
+        label = null,
+        active = status is FrameInterpolationStatus.Active,
+        contentDescription = s.extra2.smoothMotion,
+        onClick = onClick
+    )
+}
+
+/** One read of the engine counters, shared by the overlay and the sheet. */
+private fun snapshotStats(control: FrameInterpolationControl): SmoothStats = SmoothStats(
+    sourceFps = control.sourceFps,
+    outputFps = control.outputFps,
+    targetFps = control.targetFps,
+    synthesized = control.synthesized,
+    emitted = control.emitted,
+    pairs = control.pairs,
+    unmatchedPercent = control.unmatchedPercent,
+    engine = control.engine,
+    active = control.active
+)
