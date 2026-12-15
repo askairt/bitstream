@@ -43,6 +43,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -1050,6 +1051,10 @@ fun PlayerScreen(
     var speedBoost by remember { mutableStateOf(false) }
     var hudBrightness by remember { mutableFloatStateOf(-1f) }
     var hudVolume by remember { mutableFloatStateOf(-1f) }
+    // Pinch to zoom: 1 = fit, up to 3x. Reset back to 1 when the pinch ends near
+    // the bottom, so it can never get stuck slightly zoomed.
+    var videoZoom by remember { mutableFloatStateOf(1f) }
+    var hudZoom by remember { mutableFloatStateOf(-1f) }
     var seekPreviewMs by remember { mutableStateOf<Long?>(null) }
     val lastTapMs = remember { mutableLongStateOf(0L) }
 
@@ -2212,7 +2217,11 @@ fun PlayerScreen(
                 }
             },
             onRelease = { view -> if (smoothMotion != null) view.unbindSmoothMotion() },
-            modifier = Modifier.fillMaxSize()
+            // Pinch to zoom scales the video surface; side-loaded captions are a
+            // separate Compose overlay, so they stay crisp and in place.
+            modifier = Modifier
+                .fillMaxSize()
+                .scale(videoZoom)
         )
 
         // Side-loaded subtitles are drawn here so the delay applies live and the
@@ -2280,6 +2289,7 @@ fun PlayerScreen(
                         var mode = 0 // 0 none, 1 seek, 2 volume, 3 brightness
                         var longPress = false
                         var aborted = false
+                        var pinching = false
                         var volumeLevel = 0f
                         val slop = 26f
 
@@ -2295,6 +2305,28 @@ fun PlayerScreen(
                                 }
                                 continue
                             }
+                            // Two or more fingers: pinch to zoom. It takes over from
+                            // seek, volume, brightness and the long-press boost.
+                            if (event.changes.count { it.pressed } >= 2) {
+                                if (!pinching) {
+                                    pinching = true
+                                    if (longPress) {
+                                        stopSpeedBoost()
+                                        longPress = false
+                                    }
+                                    mode = 0
+                                    seekPreviewMs = null
+                                }
+                                val step = event.calculateZoom()
+                                if (step != 1f) {
+                                    videoZoom = (videoZoom * step).coerceIn(1f, 3f)
+                                    hudZoom = videoZoom
+                                }
+                                event.changes.forEach { it.consume() }
+                                lastPos = event.changes.first().position
+                                continue
+                            }
+                            if (pinching) break
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             // A child (slider/button) is handling this pointer: back off.
                             if (change.isConsumed) {
@@ -2345,14 +2377,18 @@ fun PlayerScreen(
                         } else if (mode == 1) {
                             seekPreviewMs?.let { exo.seekTo(it) }
                             seekPreviewMs = null
-                        } else if (mode == 0 && !aborted && !inSystemGestureEdge) {
+                        } else if (mode == 0 && !aborted && !pinching && !inSystemGestureEdge) {
                             val held = System.currentTimeMillis() - startTime
                             if (held < 450L) {
                                 handleTap(lastPos.x, size.width)
                             }
                         }
+                        // Snap a near-fit pinch back to exactly fit, so it never
+                        // stays slightly zoomed after the fingers lift.
+                        if (pinching && videoZoom < 1.05f) videoZoom = 1f
                         hudBrightness = -1f
                         hudVolume = -1f
+                        hudZoom = -1f
                     }
                 }
         )
@@ -2383,7 +2419,8 @@ fun PlayerScreen(
         GestureHudLayer(
             speedBoost = { speedBoost },
             brightness = { hudBrightness },
-            volume = { hudVolume }
+            volume = { hudVolume },
+            zoom = { hudZoom }
         )
 
         // Seek preview while dragging (its own scope, so it redraws per drag
@@ -4109,7 +4146,8 @@ private fun ErrorButton(label: String, onClick: () -> Unit) {
 private fun BoxScope.GestureHudLayer(
     speedBoost: () -> Boolean,
     brightness: () -> Float,
-    volume: () -> Float
+    volume: () -> Float,
+    zoom: () -> Float = { -1f }
 ) {
     when {
         speedBoost() -> GestureHud(
@@ -4118,6 +4156,15 @@ private fun BoxScope.GestureHudLayer(
             level = null,
             modifier = Modifier.align(Alignment.Center).offset(y = (-104).dp)
         )
+        zoom() >= 0f -> {
+            val value = zoom()
+            GestureHud(
+                icon = R.drawable.ic_player_aspect,
+                label = String.format(Locale.US, "%.2f×", value),
+                level = null,
+                modifier = Modifier.align(Alignment.Center).offset(y = (-104).dp)
+            )
+        }
         brightness() >= 0f -> {
             val level = brightness()
             GestureHud(
