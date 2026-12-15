@@ -36,7 +36,7 @@ clear on both sides.
   up. A pinch shows the zoom factor in that slot too.
 - **Bottom band** (`BottomStart`, gradient): the contextual skip button, then the
   seek bar with the elapsed time on the left and the duration on the right, then
-  the action bar. The action bar is one right-aligned, scrollable row of the
+  the action bar. The action bar is one centred, scrollable row of the
   frequent buttons: smooth motion (optional), subtitles, audio, speed, aspect,
   quality, source, next episode and episodes.
 
