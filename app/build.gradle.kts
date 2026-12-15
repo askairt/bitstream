@@ -178,4 +178,7 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.datasource.okhttp)
+    // Optional GPU frame interpolation (Smooth motion). See docs/smooth-motion.md.
+    implementation(libs.smoothmotion.media3)
+    implementation(libs.smoothmotion.ui)
 }
