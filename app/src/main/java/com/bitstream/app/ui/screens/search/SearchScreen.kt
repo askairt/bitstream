@@ -27,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -65,6 +67,7 @@ import com.bitstream.app.ui.theme.CloudMuted
 import com.bitstream.app.ui.theme.Ink
 import com.bitstream.app.ui.theme.InkSurface
 import com.bitstream.app.ui.theme.InkSurfaceVariant
+import com.bitstream.app.ui.theme.Motion
 import com.bitstream.app.ui.theme.rememberPosterMinWidth
 import com.bitstream.app.ui.theme.SmoothCornerShape
 import kotlinx.coroutines.delay
@@ -288,18 +291,31 @@ private fun BlankState(
 
 @Composable
 private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    // The colour used to switch in the same frame as the tap, with no animation,
+    // while the chip also jumped to bold: the label's width changed and pushed
+    // every chip after it. The colour carries the selection now, and the weight
+    // stays put so the row never reflows.
+    val bg by animateColorAsState(
+        targetValue = if (selected) BitCyan else InkSurfaceVariant,
+        animationSpec = tween(Motion.Standard),
+        label = "filterChipBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) Ink else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(Motion.Standard),
+        label = "filterChipFg"
+    )
     Pressable(onClick = onClick) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(if (selected) BitCyan else InkSurfaceVariant)
+                .background(bg)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text(
                 text = label,
-                color = if (selected) Ink else MaterialTheme.colorScheme.onSurface,
+                color = fg,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1
             )
         }
