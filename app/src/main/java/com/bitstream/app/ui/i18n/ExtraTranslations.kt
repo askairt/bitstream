@@ -131,7 +131,10 @@ private val EXTRA2_ID = BitStringsExtra2(
     filterEnabled = "Aktif",
     filterDisabled = "Mati",
     clearFilter = "Hapus filter",
-    noInstalledExtensions = "Belum ada extension terpasang."
+    noInstalledExtensions = "Belum ada extension terpasang.",
+    smoothMotion = "Gerak halus",
+    smoothMotionDesc = "Bikin frame tambahan di GPU supaya video 24/30 fps tampil 60 fps. Lebih boros baterai.",
+    smoothMotionUnsupported = "Tidak didukung grafis ponsel ini."
 )
 
 private val EXTRA_ID = BitStringsExtra(
