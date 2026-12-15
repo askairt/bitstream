@@ -189,7 +189,16 @@ private val EXTRA2_ID = BitStringsExtra2(
     playerStatsLabel = "Overlay statistik",
     playerStatsDesc = "Tampilan kecil statistik interpolasi saat video diputar.",
     playerSmoothChipLabel = "Tombol gerak halus",
-    playerSmoothChipDesc = "Chip interpolasi di rail kiri pemutar."
+    playerSmoothChipDesc = "Chip interpolasi di rail kiri pemutar.",
+    playbackSettings = "Setelan pemutaran",
+    playbackSection = "Pemutaran",
+    tracksSection = "Trek",
+    toolsSection = "Alat",
+    aspectLabel = "Rasio aspek",
+    playerActionBarLabel = "Bilah aksi",
+    playerActionBarDesc = "Deretan tombol cepat di bawah bilah geser.",
+    playerShowGearLabel = "Gir setelan",
+    playerShowGearDesc = "Gir yang membuka semua opsi pemutaran dalam satu panel."
 )
 
 private val EXTRA_ID = BitStringsExtra(
@@ -5278,6 +5287,15 @@ private val EXTRA2_ES = BitStringsExtra2(
     smShortEmitted = "emit",
     smShortPairs = "pair",
     smShortUnmatched = "miss",
+    playbackSettings = "Ajustes de reproducción",
+    playbackSection = "Reproducción",
+    tracksSection = "Pistas",
+    toolsSection = "Herramientas",
+    aspectLabel = "Relación de aspecto",
+    playerActionBarLabel = "Barra de acciones",
+    playerActionBarDesc = "La fila de botones rápidos bajo la barra de progreso.",
+    playerShowGearLabel = "Engranaje de ajustes",
+    playerShowGearDesc = "El engranaje que abre todas las opciones de reproducción en una hoja.",
 )
 
 private val EXTRA2_PT = BitStringsExtra2(
@@ -5423,6 +5441,15 @@ private val EXTRA2_PT = BitStringsExtra2(
     smShortEmitted = "emit",
     smShortPairs = "pair",
     smShortUnmatched = "miss",
+    playbackSettings = "Ajustes de reprodução",
+    playbackSection = "Reprodução",
+    tracksSection = "Faixas",
+    toolsSection = "Ferramentas",
+    aspectLabel = "Proporção da imagem",
+    playerActionBarLabel = "Barra de ações",
+    playerActionBarDesc = "A fila de botões rápidos abaixo da barra de progresso.",
+    playerShowGearLabel = "Engrenagem de ajustes",
+    playerShowGearDesc = "A engrenagem que abre todas as opções de reprodução em uma folha.",
 )
 
 private val EXTRA2_FR = BitStringsExtra2(
@@ -5568,6 +5595,15 @@ private val EXTRA2_FR = BitStringsExtra2(
     smShortEmitted = "emit",
     smShortPairs = "pair",
     smShortUnmatched = "miss",
+    playbackSettings = "Réglages de lecture",
+    playbackSection = "Lecture",
+    tracksSection = "Pistes",
+    toolsSection = "Outils",
+    aspectLabel = "Format d'image",
+    playerActionBarLabel = "Barre d'actions",
+    playerActionBarDesc = "La rangée de boutons rapides sous la barre de progression.",
+    playerShowGearLabel = "Engrenage des réglages",
+    playerShowGearDesc = "L'engrenage qui ouvre toutes les options de lecture dans une feuille.",
 )
 
 private val EXTRA2_DE = BitStringsExtra2(

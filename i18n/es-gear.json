@@ -1,0 +1,14 @@
+{
+  "lang": "es",
+  "extra2": {
+    "playbackSettings": "Ajustes de reproducción",
+    "playbackSection": "Reproducción",
+    "tracksSection": "Pistas",
+    "toolsSection": "Herramientas",
+    "aspectLabel": "Relación de aspecto",
+    "playerActionBarLabel": "Barra de acciones",
+    "playerActionBarDesc": "La fila de botones rápidos bajo la barra de progreso.",
+    "playerShowGearLabel": "Engranaje de ajustes",
+    "playerShowGearDesc": "El engranaje que abre todas las opciones de reproducción en una hoja."
+  }
+}

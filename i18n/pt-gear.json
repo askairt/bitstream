@@ -1,0 +1,14 @@
+{
+  "lang": "pt",
+  "extra2": {
+    "playbackSettings": "Ajustes de reprodução",
+    "playbackSection": "Reprodução",
+    "tracksSection": "Faixas",
+    "toolsSection": "Ferramentas",
+    "aspectLabel": "Proporção da imagem",
+    "playerActionBarLabel": "Barra de ações",
+    "playerActionBarDesc": "A fila de botões rápidos abaixo da barra de progresso.",
+    "playerShowGearLabel": "Engrenagem de ajustes",
+    "playerShowGearDesc": "A engrenagem que abre todas as opções de reprodução em uma folha."
+  }
+}
