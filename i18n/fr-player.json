@@ -1,0 +1,19 @@
+{
+  "lang": "fr",
+  "extra2": {
+    "smMatchScreen": "Suivre l'écran",
+    "smShowStats": "Stats à l'écran",
+    "playerShowTitleLabel": "Titre et source",
+    "playerShowTitleDesc": "Le titre et la ligne de source en haut du lecteur.",
+    "playerShowLockLabel": "Bouton de verrouillage",
+    "playerShowLockDesc": "Le cadenas qui masque les commandes du lecteur.",
+    "playerShowMoreLabel": "Bouton Plus",
+    "playerShowMoreDesc": "Téléchargement, minuteur, image dans l'image et lecteur externe.",
+    "playerIconsOnlyLabel": "Boutons icône seule",
+    "playerIconsOnlyDesc": "Masque les libellés des boutons. Les icônes grossissent pour rester lisibles.",
+    "playerStatsLabel": "Superposition de statistiques",
+    "playerStatsDesc": "Un petit affichage des statistiques d'interpolation pendant la lecture.",
+    "playerSmoothChipLabel": "Bouton mouvement fluide",
+    "playerSmoothChipDesc": "La puce d'interpolation en haut de la barre gauche."
+  }
+}

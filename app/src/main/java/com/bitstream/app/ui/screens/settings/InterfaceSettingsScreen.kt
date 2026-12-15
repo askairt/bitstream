@@ -64,6 +64,12 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     var playerToolRail by remember { mutableStateOf(InterfacePrefs.playerShowToolRail(context)) }
     var playerProgress by remember { mutableStateOf(InterfacePrefs.playerShowProgress(context)) }
     var playerChips by remember { mutableStateOf(InterfacePrefs.playerShowChips(context)) }
+    var playerIconsOnly by remember { mutableStateOf(InterfacePrefs.playerIconsOnly(context)) }
+    var playerStats by remember { mutableStateOf(InterfacePrefs.playerShowStats(context)) }
+    var playerSmooth by remember { mutableStateOf(InterfacePrefs.playerShowSmooth(context)) }
+    var playerTitle by remember { mutableStateOf(InterfacePrefs.playerShowTitle(context)) }
+    var playerLock by remember { mutableStateOf(InterfacePrefs.playerShowLock(context)) }
+    var playerMore by remember { mutableStateOf(InterfacePrefs.playerShowMore(context)) }
 
     Column(
         modifier = Modifier
@@ -219,6 +225,36 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
             ToggleRow(s.extra.playerShowChips, s.extra.playerShowChipsDesc, playerChips) {
                 playerChips = it
                 InterfacePrefs.setPlayerShowChips(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra2.playerShowTitleLabel, s.extra2.playerShowTitleDesc, playerTitle) {
+                playerTitle = it
+                InterfacePrefs.setPlayerShowTitle(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra2.playerShowLockLabel, s.extra2.playerShowLockDesc, playerLock) {
+                playerLock = it
+                InterfacePrefs.setPlayerShowLock(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra2.playerShowMoreLabel, s.extra2.playerShowMoreDesc, playerMore) {
+                playerMore = it
+                InterfacePrefs.setPlayerShowMore(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra2.playerIconsOnlyLabel, s.extra2.playerIconsOnlyDesc, playerIconsOnly) {
+                playerIconsOnly = it
+                InterfacePrefs.setPlayerIconsOnly(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra2.playerStatsLabel, s.extra2.playerStatsDesc, playerStats) {
+                playerStats = it
+                InterfacePrefs.setPlayerShowStats(context, it)
+            }
+            RowDivider()
+            ToggleRow(s.extra2.playerSmoothChipLabel, s.extra2.playerSmoothChipDesc, playerSmooth) {
+                playerSmooth = it
+                InterfacePrefs.setPlayerShowSmooth(context, it)
             }
         }
 

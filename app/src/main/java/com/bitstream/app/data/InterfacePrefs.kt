@@ -27,6 +27,12 @@ object InterfacePrefs {
     private const val KEY_PLAYER_TOOL_RAIL = "player_show_tool_rail"
     private const val KEY_PLAYER_PROGRESS = "player_show_progress"
     private const val KEY_PLAYER_CHIPS = "player_show_chips"
+    private const val KEY_PLAYER_ICONS_ONLY = "player_icons_only"
+    private const val KEY_PLAYER_STATS = "player_show_stats"
+    private const val KEY_PLAYER_SMOOTH = "player_show_smooth"
+    private const val KEY_PLAYER_TITLE = "player_show_title"
+    private const val KEY_PLAYER_LOCK = "player_show_lock"
+    private const val KEY_PLAYER_MORE = "player_show_more"
     private const val KEY_EFFECTS = "effects_mode"
 
     /** Minimum poster width in dp, from compact to large. */
@@ -158,6 +164,54 @@ object InterfacePrefs {
 
     fun setPlayerShowChips(ctx: Context, value: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_PLAYER_CHIPS, value).apply()
+        revisionState.intValue++
+    }
+
+    /** Player buttons show only icons, with no text label. */
+    fun playerIconsOnly(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_ICONS_ONLY, false)
+
+    fun setPlayerIconsOnly(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_ICONS_ONLY, value).apply()
+        revisionState.intValue++
+    }
+
+    /** A small live stats overlay while a video plays. */
+    fun playerShowStats(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_STATS, false)
+
+    fun setPlayerShowStats(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_STATS, value).apply()
+        revisionState.intValue++
+    }
+
+    /** Show the smooth motion chip in the player's track rail. */
+    fun playerShowSmooth(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_SMOOTH, true)
+
+    fun setPlayerShowSmooth(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_SMOOTH, value).apply()
+        revisionState.intValue++
+    }
+
+    /** The title and source line in the player's top bar. */
+    fun playerShowTitle(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_TITLE, true)
+
+    fun setPlayerShowTitle(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_TITLE, value).apply()
+        revisionState.intValue++
+    }
+
+    /** The lock button in the player's top bar. */
+    fun playerShowLock(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_LOCK, true)
+
+    fun setPlayerShowLock(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_LOCK, value).apply()
+        revisionState.intValue++
+    }
+
+    /** The More button that opens the rare tools. */
+    fun playerShowMore(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_PLAYER_MORE, true)
+
+    fun setPlayerShowMore(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PLAYER_MORE, value).apply()
         revisionState.intValue++
     }
 

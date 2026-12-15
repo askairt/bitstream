@@ -136,12 +136,22 @@ object SettingsPrefs {
         prefs(ctx).edit().putBoolean(KEY_SMOOTH_MOTION, value).apply()
     }
 
-    /** Output cap for smooth motion: 60, 90 or 120. The library clamps to 60..120. */
+    /** Output cap for smooth motion: 0 matches the screen, otherwise 60, 90 or 120. */
     fun smoothMotionMaxFps(ctx: Context): Int =
-        prefs(ctx).getInt(KEY_SMOOTH_MOTION_MAX_FPS, 60).coerceIn(60, 120)
+        prefs(ctx).getInt(KEY_SMOOTH_MOTION_MAX_FPS, 0).coerceIn(0, 120)
 
     fun setSmoothMotionMaxFps(ctx: Context, value: Int) {
-        prefs(ctx).edit().putInt(KEY_SMOOTH_MOTION_MAX_FPS, value.coerceIn(60, 120)).apply()
+        prefs(ctx).edit().putInt(KEY_SMOOTH_MOTION_MAX_FPS, value.coerceIn(0, 120)).apply()
+    }
+
+    /**
+     * The cap the engine should be installed with. 0 (match screen) becomes 120,
+     * which the library clamps to the display's rate: 90 on a 90 Hz screen, so the
+     * output equals the panel and every frame is shown for the same time.
+     */
+    fun smoothMotionEngineCap(ctx: Context): Int {
+        val stored = smoothMotionMaxFps(ctx)
+        return if (stored == 0) 120 else stored
     }
 
     fun keepScreenOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_KEEP_SCREEN_ON, true)
