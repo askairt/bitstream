@@ -112,6 +112,16 @@ Fast compile check while iterating (cheaper than a full APK):
 cd /root/bitstream && ANDROID_HOME=/opt/android-sdk ./gradlew :app:compileDebugKotlin --console=plain
 ```
 
+Every `scripts/build.sh` run also guards the produced APK with
+`scripts/dex_guard.py`, and CI does the same on the debug APK. The guard fails
+when a method declares more argument registers (`ins`) than the verifier
+accepts, which is the limit that once shipped a player `VerifyError`. Treat a
+failure as a build failure: split the method. Run it by hand on any APK or dex:
+
+```bash
+scripts/dex_guard.py app/build/outputs/apk/debug/app-universal-debug.apk
+```
+
 ### Versioning
 Format `YYYY.MM.DD-HHMM`, generated at build time, overridable with `-v`. The
 in-app updater compares the numeric stamp.
