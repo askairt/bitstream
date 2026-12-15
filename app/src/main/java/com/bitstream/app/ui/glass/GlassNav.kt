@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -98,6 +99,24 @@ private val GlassNavTint = Color(0xFF121212).copy(alpha = 0.40f)
 
 private val BarHeight = 66.dp
 private val PillHeight = 42.dp
+
+/**
+ * The bar's motion. The travel and the label share a spring, so the pill and the
+ * label it wraps settle together instead of arriving on two different curves.
+ * The width follows the measured label through a faster, critically damped
+ * spring: it tracks the expansion closely enough that the text never leaves the
+ * pill, but it never snaps either.
+ */
+private val NavTravelSpring = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)
+private val NavWidthSpring = spring<Float>(dampingRatio = 1f, stiffness = 2_400f)
+
+/**
+ * How much closer another tab has to be before the pill switches to it while
+ * dragging. The tab that lights up expands its label, which shifts the row under
+ * the finger; without the margin the pill could flip back and forth at a
+ * boundary.
+ */
+private val NavSwitchHysteresis = 10.dp
 
 /** The selection pill's contact shadow, a touch tighter than the bar's. */
 private val PillShadow = Shadow(
@@ -205,8 +224,14 @@ fun BitGlassNavigationBar(
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var hovering by remember { mutableIntStateOf(activeIndex) }
+    // What the bar shows as selected. While dragging it is the tab under the
+    // pill, so the label and the bright icon travel with it instead of staying
+    // behind on the old tab; the page only changes when the drag is released.
+    val visualIndex = if (dragging) hovering else activeIndex
 
-    fun nearestIndex(x: Float): Int {
+    val switchHysteresisPx = with(density) { NavSwitchHysteresis.toPx() }
+
+    fun nearestIndex(x: Float, from: Int = -1): Int {
         var best = 0
         var bestDistance = Float.MAX_VALUE
         for (i in 0 until tabCount) {
@@ -216,23 +241,39 @@ fun BitGlassNavigationBar(
                 best = i
             }
         }
+        // Only leave [from] when another tab is clearly closer, otherwise the
+        // label that expands under the finger could bounce the choice back.
+        if (from in 0 until tabCount && best != from &&
+            abs(localCenter(from) - x) - bestDistance < switchHysteresisPx
+        ) {
+            return from
+        }
         return best
     }
 
     val barHeightPx = with(density) { BarHeight.toPx() }
     val pillHeightPx = with(density) { PillHeight.toPx() }
     // The pill follows the measured centre every frame, so when the selected
-    // label expands and every tab shifts, it stays aligned. A one-off target left
-    // it at the old position. While dragging it tracks the finger on a stiff
-    // spring; once released it eases to the active tab.
+    // label expands and every tab shifts, it stays aligned. While dragging it
+    // tracks the finger on a stiff spring; once released it eases to the active
+    // tab on the same spring as the label, so the two settle together.
     val pillCenter by animateFloatAsState(
         targetValue = if (dragging) dragX else localCenter(activeIndex),
         animationSpec = if (dragging) {
             spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessHigh)
         } else {
-            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium)
+            NavTravelSpring
         },
         label = "navPillCenter"
+    )
+    // The width comes from the measured tab so the pill wraps the label exactly,
+    // but through a fast spring: reading it raw snapped the pill to the new
+    // tab's collapsed width the instant the selection changed, before the pill
+    // had moved, and stepped at every tab boundary while dragging.
+    val pillWidth by animateFloatAsState(
+        targetValue = widths.getOrElse(visualIndex) { 0f }.coerceAtLeast(1f),
+        animationSpec = NavWidthSpring,
+        label = "navPillWidth"
     )
     val lift by animateFloatAsState(
         targetValue = if (dragging) 1f else 0f,
@@ -254,8 +295,10 @@ fun BitGlassNavigationBar(
                     },
                     onDragEnd = {
                         dragging = false
-                        val nearest = nearestIndex(dragX)
-                        if (nearest != activeIndex) onSelect(items[nearest].first)
+                        // The label already moved to the tab under the pill, so
+                        // commit what the bar is showing rather than recomputing
+                        // it from the finger position.
+                        if (hovering != activeIndex) onSelect(items[hovering].first)
                     },
                     onDragCancel = { dragging = false },
                     onHorizontalDrag = { change, _ ->
@@ -263,7 +306,7 @@ fun BitGlassNavigationBar(
                         val left = localCenter(0)
                         val right = localCenter(tabCount - 1)
                         dragX = change.position.x.coerceIn(left, right)
-                        val nearest = nearestIndex(dragX)
+                        val nearest = nearestIndex(dragX, from = hovering)
                         if (nearest != hovering) {
                             hovering = nearest
                             haptics.play(Haptic.Tick)
@@ -272,23 +315,17 @@ fun BitGlassNavigationBar(
                 )
             }
     ) {
-        // The moving selection pill, behind the icons.
+        // The moving selection pill, behind the icons. Hidden until the tabs are
+        // measured, otherwise the first frames draw a one-pixel sliver at the
+        // left edge of the bar.
         Box(
             modifier = Modifier
                 .pillPlacement(
                     center = { Offset(pillCenter, barHeightPx / 2f) },
-                    // The width is read straight from the measured tab, on layout,
-                    // so the pill wraps the label exactly while it expands instead
-                    // of chasing it on a second animation.
-                    size = {
-                        Size(
-                            widths.getOrElse(if (dragging) hovering else activeIndex) { 1f }
-                                .coerceAtLeast(1f),
-                            pillHeightPx
-                        )
-                    }
+                    size = { Size(pillWidth, pillHeightPx) }
                 )
                 .graphicsLayer {
+                    alpha = if (measured) 1f else 0f
                     scaleX = 1f + 0.06f * lift
                     scaleY = 1f + 0.10f * lift
                 }
@@ -332,7 +369,7 @@ fun BitGlassNavigationBar(
                 GlassNavItem(
                     icon = icon,
                     label = label,
-                    selected = active == tab,
+                    selected = visualIndex == index,
                     onMeasured = { centerX, width ->
                         centers[index] = centerX
                         widths[index] = width
@@ -354,10 +391,12 @@ private fun GlassNavItem(
     val haptics = rememberHaptics()
     val color by animateColorAsState(
         targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
+        animationSpec = tween(durationMillis = 180),
         label = "glassNavColor"
     )
     val scale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.94f,
+        animationSpec = NavTravelSpring,
         label = "glassNavScale"
     )
 
@@ -387,8 +426,17 @@ private fun GlassNavItem(
             )
             AnimatedVisibility(
                 visible = selected,
-                enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-                exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+                // The label opens after the pill has mostly arrived, so the pill
+                // slides as one compact object and then wraps the label instead
+                // of a label expanding at a destination the pill has not reached.
+                enter = expandHorizontally(
+                    animationSpec = tween(durationMillis = 190, delayMillis = 90),
+                    expandFrom = Alignment.Start
+                ) + fadeIn(tween(durationMillis = 140, delayMillis = 90)),
+                exit = shrinkHorizontally(
+                    animationSpec = tween(durationMillis = 140),
+                    shrinkTowards = Alignment.Start
+                ) + fadeOut(tween(durationMillis = 110))
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.width(8.dp))
